@@ -1,5 +1,42 @@
 @import "./styles/variables.css";
 
+.seo-content-skip-link {
+  position: fixed;
+  z-index: 1000;
+  top: 12px;
+  left: 12px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: #fff;
+  color: #020817;
+  transform: translateY(-160%);
+}
+
+#seo-fallback {
+  max-width: 960px;
+  margin: 24px auto;
+  padding: 24px;
+  color: #e2e8f0;
+  font: 16px/1.6 system-ui, sans-serif;
+}
+
+#seo-fallback a {
+  color: #93c5fd;
+}
+
+#seo-fallback nav {
+  display: flex;
+  gap: 20px;
+}
+
+#seo-fallback ul {
+  padding-left: 24px;
+}
+
+.seo-content-skip-link:focus {
+  transform: translateY(0);
+}
+
 .app-layout {
   --content-sidebar-offset: calc(var(--sidebar-width) + 40px);
 }

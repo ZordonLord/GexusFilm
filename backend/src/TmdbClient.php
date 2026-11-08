@@ -22,7 +22,7 @@ class TmdbClient implements ContentSourceInterface
 
     private ?string $caBundle;
 
-    private function request(string $endpoint, array $params = []): array
+    private function request(string $endpoint, array $params = [], bool $notFoundIsExpected = false): array
     {
         $params['api_key'] = $this->apiKey;
         $params['language'] = 'ru-RU';
@@ -63,6 +63,10 @@ class TmdbClient implements ContentSourceInterface
 
         $httpCode = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
         curl_close($ch);
+
+        if ($httpCode === 404 && $notFoundIsExpected) {
+            throw new \App\Exception\NotFoundException('Requested media was not found.');
+        }
 
         if ($httpCode === 408 || $httpCode === 504) {
             throw new UpstreamTimeoutException('TMDB request timed out.');
@@ -132,7 +136,7 @@ class TmdbClient implements ContentSourceInterface
         return $this->request("/movie/$id", [
             'append_to_response' => 'credits,videos,images,recommendations,release_dates,watch/providers,alternative_titles,translations',
             'include_image_language' => 'ru,en,null',
-        ]);
+        ], true);
     }
 
     public function getMovieCollection(int $id): array
@@ -197,7 +201,7 @@ class TmdbClient implements ContentSourceInterface
         return $this->request("/tv/$id", [
             'append_to_response' => 'credits,videos,images,recommendations,watch/providers,alternative_titles,translations,content_ratings',
             'include_image_language' => 'ru,en,null',
-        ]);
+        ], true);
     }
 
     public function getTvSeason(int $seriesId, int $seasonNumber): array

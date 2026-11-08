@@ -7,6 +7,7 @@ namespace App\Tests;
 use App\Exception\ServiceUnavailableException;
 use App\Exception\UpstreamException;
 use App\Exception\UpstreamTimeoutException;
+use App\Exception\NotFoundException;
 use App\Http\ExceptionHandler;
 use App\Infrastructure\Resilience\CircuitBreaker;
 use App\Infrastructure\Resilience\FileRequestLimiter;
@@ -37,6 +38,17 @@ final class ResilienceTest extends TestCase
         self::assertSame(502, http_response_code());
         self::assertStringContainsString('UPSTREAM_ERROR', $body);
         self::assertStringNotContainsString('private upstream details', $body);
+    }
+
+    public function testNotFoundMediaUsesTheNotFoundApiStatus(): void
+    {
+        ob_start();
+        ExceptionHandler::handle(new NotFoundException('private upstream detail'));
+        $body = ob_get_clean();
+
+        self::assertSame(404, http_response_code());
+        self::assertStringContainsString('NOT_FOUND', $body);
+        self::assertStringNotContainsString('private upstream detail', $body);
     }
 
     public function testSingleflightReusesShortLivedResultForSameKey(): void

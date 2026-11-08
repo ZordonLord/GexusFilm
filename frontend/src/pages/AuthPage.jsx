@@ -16,7 +16,6 @@ export default function AuthPage() {
   const [submitting, setSubmitting] = useState(false);
   const [notice, setNotice] = useState("");
   const { setUser } = useAuth();
-
   useEffect(() => {
     let active = true;
     getCurrentUser()

@@ -1,0 +1,413 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Seo;
+
+use App\Exception\NotFoundException;
+use App\Exception\UpstreamException;
+
+final class SiteRenderer
+{
+    private const SITE_URL = 'https://film.gexus.ru';
+    private const SITE_DESCRIPTION = 'Ищите фильмы и сериалы по жанрам и подборкам. Изучайте описания, рейтинги и даты выхода на GexusFilm.';
+    private const STATIC_SITEMAP_PATHS = ['/movies', '/tv'];
+    private const NOINDEX_PATHS = ['/discover', '/search', '/auth', '/profile', '/favorites', '/history'];
+
+    public function __construct(private string $indexPath)
+    {
+    }
+
+    /** Формирует доступную без JavaScript HTML-страницу с метаданными и содержимым. */
+    public function render(string $path, array $query, callable $loadPageData): string
+    {
+        $html = file_get_contents($this->indexPath);
+
+        if ($html === false) {
+            throw new \RuntimeException('The frontend HTML entry file could not be read.');
+        }
+
+        try {
+            [$metadata, $content, $status] = $this->resolvePage($path, $query, $loadPageData);
+        } catch (NotFoundException) {
+            [$metadata, $content, $status] = $this->errorPage(
+                'Страница не найдена — GexusFilm',
+                'Страница не найдена.',
+                'Страница не найдена',
+                404,
+            );
+        } catch (\App\Exception\ServiceUnavailableException) {
+            [$metadata, $content, $status] = $this->errorPage(
+                'Страница временно недоступна — GexusFilm',
+                'Данные временно недоступны. Попробуйте открыть страницу позже.',
+                'Страница временно недоступна',
+                503,
+            );
+            header('Retry-After: 60');
+        } catch (UpstreamException) {
+            [$metadata, $content, $status] = $this->errorPage(
+                'Страница временно недоступна — GexusFilm',
+                'Данные временно недоступны. Попробуйте открыть страницу позже.',
+                'Страница временно недоступна',
+                503,
+            );
+            header('Retry-After: 60');
+        } catch (\Throwable $exception) {
+            error_log('SEO page rendering failed: ' . $exception::class);
+            [$metadata, $content, $status] = $this->errorPage(
+                'Страница временно недоступна — GexusFilm',
+                'Данные временно недоступны. Попробуйте открыть страницу позже.',
+                'Страница временно недоступна',
+                503,
+            );
+            header('Retry-After: 60');
+        }
+
+        $html = $this->replaceTitle($html, $metadata['title']);
+        $html = $this->replaceDescription($html, $metadata['description']);
+        $html = $this->removeDuplicateSocialTags($html);
+        $html = str_replace('<!-- SEO_DYNAMIC_METADATA -->', $this->renderHead($metadata), $html);
+        $html = str_replace('<!-- SEO_RENDERED_CONTENT -->', $content, $html);
+
+        http_response_code($status);
+        header('Content-Type: text/html; charset=utf-8');
+
+        return $html;
+    }
+
+    /** Создаёт sitemap только из канонических страниц для публичной индексации. */
+    public function renderSeoFile(string $path, ?callable $loadCatalog = null): ?string
+    {
+        if ($path === '/robots.txt') {
+            header('Content-Type: text/plain; charset=utf-8');
+
+            return "User-agent: *\nAllow: /\nDisallow: /api/\n\nSitemap: " . self::SITE_URL . "/sitemap.xml\n";
+        }
+
+        if ($path === '/sitemap.xml') {
+            header('Content-Type: application/xml; charset=utf-8');
+            $urls = ['<url><loc>' . self::SITE_URL . '/</loc></url>'];
+            if ($loadCatalog !== null) {
+                foreach (self::STATIC_SITEMAP_PATHS as $pagePath) {
+                    try {
+                        $data = $loadCatalog($pagePath);
+                    } catch (\Throwable $exception) {
+                        error_log('Sitemap catalogue check failed: ' . $exception::class);
+                        continue;
+                    }
+
+                    if (
+                        !is_array($data['results'] ?? null)
+                        || $data['results'] === []
+                        || $this->hasNoResults($data)
+                    ) {
+                        continue;
+                    }
+
+                    $urls[] = '<url><loc>' . self::SITE_URL . $pagePath . '</loc></url>';
+                }
+            }
+
+            return '<?xml version="1.0" encoding="UTF-8"?>' . "\n"
+                . '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
+                . implode('', $urls)
+                . '</urlset>';
+        }
+
+        return null;
+    }
+
+    private function hasNoResults(array $data): bool
+    {
+        return isset($data['total_results']) && (int) $data['total_results'] === 0;
+    }
+
+    private function resolvePage(string $path, array $query, callable $loadPageData): array
+    {
+        if ($path === '/') {
+            $feeds = [];
+            foreach (['/movies' => 'Фильмы в тренде', '/tv' => 'Сериалы в тренде'] as $route => $title) {
+                try {
+                    $data = $loadPageData($route);
+                } catch (\Throwable $exception) {
+                    error_log('Homepage media feed unavailable: ' . $exception::class);
+                    continue;
+                }
+
+                $results = is_array($data['results'] ?? null) ? $data['results'] : [];
+                $feeds[] = '<section><h2>' . $this->escape($title) . '</h2>'
+                    . $this->renderMediaList($results) . '</section>';
+            }
+
+            return [[
+                'title' => 'Фильмы и сериалы — GexusFilm',
+                'description' => self::SITE_DESCRIPTION,
+                'robots' => 'index,follow',
+                'type' => 'website',
+                'image' => self::SITE_URL . '/logo.png',
+                'canonical' => self::SITE_URL . '/',
+            ], $this->renderHomeContent($feeds), 200];
+        }
+
+        if ($path === '/movies' || $path === '/tv') {
+            $label = $path === '/movies' ? 'фильмов' : 'сериалов';
+            $titleLabel = $path === '/movies' ? 'Фильмы' : 'Сериалы';
+            $defaultType = $path === '/movies' ? 'movie' : 'tv';
+            $normalizedQuery = $query;
+            if (($normalizedQuery['type'] ?? null) === $defaultType) {
+                unset($normalizedQuery['type']);
+            }
+            $noindex = $normalizedQuery !== [];
+            $metadata = [
+                'title' => $titleLabel . ' по жанрам и подборкам — GexusFilm',
+                'description' => 'Выбирайте ' . $label . ' из каталога GexusFilm. Ищите по жанрам и знакомьтесь с описаниями, рейтингами и датами выхода.',
+                'robots' => $noindex ? 'noindex,follow' : 'index,follow',
+                'type' => 'website',
+                'image' => self::SITE_URL . '/logo.png',
+            ];
+
+            $pageData = $noindex ? [] : $loadPageData($path);
+            $results = is_array($pageData['results'] ?? null) ? $pageData['results'] : [];
+
+            if (!$noindex) {
+                $metadata['canonical'] = self::SITE_URL . $path;
+            }
+
+            return [$metadata, $this->renderCatalogContent($titleLabel, $label, $results), 200];
+        }
+
+        if (
+            in_array($path, self::NOINDEX_PATHS, true)
+            || $path === '/discover'
+            || str_contains($path, '/season/')
+        ) {
+            return [[
+                'title' => 'GexusFilm — каталог фильмов и сериалов',
+                'description' => self::SITE_DESCRIPTION,
+                'robots' => 'noindex,follow',
+                'type' => 'website',
+                'image' => self::SITE_URL . '/logo.png',
+            ], '', 200];
+        }
+
+        if ($path === '/movie' || $path === '/tv') {
+            return $this->errorPage(
+                'Страница не найдена — GexusFilm',
+                'Страница не найдена.',
+                'Страница не найдена',
+                404,
+            );
+        }
+
+        if (preg_match('#^/(movie|tv)/([^/]+)$#', $path, $matches) === 1) {
+            $type = $matches[1];
+            $id = filter_var($matches[2], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+
+            if ($id === false) {
+                throw new NotFoundException('Requested media was not found.');
+            }
+
+            $media = $loadPageData($type, $id);
+
+            if (!isset($media['id']) || (int) $media['id'] !== $id) {
+                throw new NotFoundException('Requested media was not found.');
+            }
+
+            $title = trim((string) ($media['title'] ?? $media['name'] ?? ''));
+            if ($title === '') {
+                throw new NotFoundException('Requested media was not found.');
+            }
+            $originalTitle = trim((string) ($media['original_title'] ?? $media['original_name'] ?? ''));
+            $releaseDate = (string) ($media['release_date'] ?? $media['first_air_date'] ?? '');
+            $year = preg_match('/^\d{4}/', $releaseDate) === 1 ? substr($releaseDate, 0, 4) : '';
+            $overview = trim((string) ($media['overview'] ?? ''));
+            $description = $this->truncate(
+                $overview !== '' ? $overview : 'Описание фильма или сериала «' . $title . '» на GexusFilm.',
+                240,
+            );
+            $imagePath = (string) ($media['poster_path'] ?? $media['backdrop_path'] ?? '');
+            $image = preg_match('#^/[A-Za-z0-9_-]+\.(?:jpe?g|png|webp)$#i', $imagePath) === 1
+                ? self::SITE_URL . '/tmdb-image/w500/' . substr($imagePath, 1)
+                : self::SITE_URL . '/logo.png';
+            $canonical = self::SITE_URL . '/' . $type . '/' . $id;
+            $mediaType = $type === 'movie' ? 'Фильм' : 'Сериал';
+            $content = $this->renderNavigation()
+                . '<main id="seo-content"><article><h1>' . $this->escape($title)
+                . ($year !== '' ? ' (' . $this->escape($year) . ')' : '')
+                . '</h1>';
+            $content .= '<p>' . $mediaType
+                . ($year !== '' ? ' · ' . $this->escape($year) : '') . '</p>';
+
+            if ($originalTitle !== '' && $originalTitle !== $title) {
+                $content .= '<p>Оригинальное название: ' . $this->escape($originalTitle) . '</p>';
+            }
+
+            $content .= '<h2>Описание</h2><p>'
+                . $this->escape($overview !== '' ? $overview : 'Описание пока недоступно.')
+                . '</p></article></main>';
+
+            return [[
+                'title' => $this->truncate(
+                    $title . ($year !== '' ? ' (' . $year . ')' : '') . ' — GexusFilm',
+                    120,
+                ),
+                'description' => $description,
+                'robots' => $overview !== ''
+                    ? 'index,follow'
+                    : 'noindex,follow',
+                'type' => $type === 'movie' ? 'video.movie' : 'video.tv_show',
+                'image' => $image,
+                'canonical' => $canonical,
+            ], $content, 200];
+        }
+
+        return $this->errorPage(
+            'Страница не найдена — GexusFilm',
+            'Страница не найдена.',
+            'Страница не найдена',
+            404,
+        );
+    }
+
+    private function renderHomeContent(array $feeds): string
+    {
+        return $this->renderNavigation()
+            . '<main id="seo-content"><h1>Фильмы и сериалы: каталог, подборки и описания — GexusFilm</h1>'
+            . '<p>Находите фильмы и сериалы по жанрам и подборкам. Знакомьтесь с описаниями, рейтингами и датами выхода.</p>'
+            . implode('', $feeds)
+            . '<p><a href="/movies">Перейти к каталогу фильмов</a></p>'
+            . '<p><a href="/tv">Перейти к каталогу сериалов</a></p></main>';
+    }
+
+    private function renderCatalogContent(string $title, string $label, array $items): string
+    {
+        return $this->renderNavigation()
+            . '<main id="seo-content"><h1>' . $this->escape($title) . ' в каталоге GexusFilm</h1>'
+            . '<p>Ищите ' . $label . ' по жанрам и знакомьтесь с описаниями, рейтингами и датами выхода.</p>'
+            . $this->renderMediaList($items)
+            . '</main>';
+    }
+
+    private function renderNavigation(): string
+    {
+        return '<header><a href="/" aria-label="GexusFilm — главная">GexusFilm</a><nav aria-label="Основная навигация">'
+            . '<a href="/movies">Фильмы</a> <a href="/tv">Сериалы</a>'
+            . '</nav></header>';
+    }
+
+    private function renderMediaList(array $items): string
+    {
+        if ($items === []) {
+            return '';
+        }
+
+        $html = '<ul>';
+        foreach (array_slice($items, 0, 20) as $item) {
+            $id = filter_var($item['id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+            $type = ($item['media_type'] ?? '') === 'tv' || (isset($item['name']) && !isset($item['title']))
+                ? 'tv'
+                : 'movie';
+            $title = trim((string) ($item['title'] ?? $item['name'] ?? ''));
+            if ($id === false || $title === '') {
+                continue;
+            }
+
+            $releaseDate = (string) ($item['release_date'] ?? $item['first_air_date'] ?? '');
+            $year = preg_match('/^\d{4}/', $releaseDate) === 1 ? substr($releaseDate, 0, 4) : '';
+            $html .= '<li><a href="/' . $type . '/' . $id . '">' . $this->escape($title) . '</a>'
+                . ($year !== '' ? ' <span>' . $this->escape($year) . '</span>' : '')
+                . '</li>';
+        }
+
+        return $html . '</ul>';
+    }
+
+    private function errorPage(string $title, string $description, string $heading, int $status): array
+    {
+        return [[
+            'title' => $title,
+            'description' => $description,
+            'robots' => 'noindex,nofollow',
+            'type' => 'website',
+            'image' => self::SITE_URL . '/logo.png',
+        ], '<main id="seo-content"><h1>' . $this->escape($heading) . '</h1></main>', $status];
+    }
+
+    private function renderHead(array $metadata): string
+    {
+        $tags = [
+            '<meta name="robots" content="' . $this->escape($metadata['robots']) . '">',
+            '<meta property="og:site_name" content="GexusFilm">',
+            '<meta property="og:locale" content="ru_RU">',
+            '<meta property="og:type" content="' . $this->escape($metadata['type']) . '">',
+            '<meta property="og:title" content="' . $this->escape($metadata['title']) . '">',
+            '<meta property="og:description" content="' . $this->escape($metadata['description']) . '">',
+            '<meta property="og:image" content="' . $this->escape($metadata['image']) . '">',
+            '<meta property="og:image:alt" content="Обложка: ' . $this->escape($metadata['title']) . '">',
+            '<meta name="twitter:card" content="summary_large_image">',
+            '<meta name="twitter:title" content="' . $this->escape($metadata['title']) . '">',
+            '<meta name="twitter:description" content="' . $this->escape($metadata['description']) . '">',
+        ];
+
+        if (isset($metadata['canonical'])) {
+            array_splice($tags, 1, 0, [
+                '<link rel="canonical" href="' . $this->escape($metadata['canonical']) . '">',
+            ]);
+            $tags[] = '<meta property="og:url" content="' . $this->escape($metadata['canonical']) . '">';
+        }
+
+        return implode("\n    ", $tags);
+    }
+
+    private function removeDuplicateSocialTags(string $html): string
+    {
+        $patterns = [
+            '#<meta\s+name="robots"[^>]*\s*/?>#i',
+            '#<link\s+rel="canonical"[^>]*\s*/?>#i',
+            '#<meta\s+property="og:[^"]+"[^>]*\s*/?>#i',
+            '#<meta\s+name="twitter:[^"]+"[^>]*\s*/?>#i',
+        ];
+
+        foreach ($patterns as $pattern) {
+            $html = preg_replace($pattern, '', $html) ?? $html;
+        }
+
+        return $html;
+    }
+
+    private function replaceTitle(string $html, string $title): string
+    {
+        return preg_replace_callback(
+            '#<title>.*?</title>#is',
+            fn (): string => '<title>' . $this->escape($title) . '</title>',
+            $html,
+            1,
+        ) ?? $html;
+    }
+
+    private function replaceDescription(string $html, string $description): string
+    {
+        return preg_replace_callback(
+            '#<meta\s+name="description"\s+content="[^"]*"\s*/?>#i',
+            fn (): string => '<meta name="description" content="' . $this->escape($description) . '">',
+            $html,
+            1,
+        ) ?? $html;
+    }
+
+    private function escape(string $value): string
+    {
+        return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    }
+
+    private function truncate(string $value, int $length): string
+    {
+        $plainText = trim(preg_replace('/\s+/u', ' ', strip_tags($value)) ?? '');
+
+        if (mb_strlen($plainText, 'UTF-8') <= $length) {
+            return $plainText;
+        }
+
+        return rtrim(mb_substr($plainText, 0, $length - 1, 'UTF-8')) . '…';
+    }
+}

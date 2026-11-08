@@ -53,7 +53,7 @@ export default function Hero({
       <section className="home-hero home-hero--state" role="status">
         <div className="home-hero__state-content">
           <span className="home-hero__eyebrow">GexusFilm</span>
-          <h1>Выберите фильм для сегодняшнего вечера</h1>
+          <h2>Выберите фильм для сегодняшнего вечера</h2>
           <p>Подборка временно недоступна, но каталог и поиск помогут найти контент вручную.</p>
           <div className="home-hero__actions">
             <Link className="home-hero__button home-hero__button--primary" to="/search">Открыть поиск</Link>
@@ -73,7 +73,7 @@ export default function Hero({
       <section className="home-hero home-hero--state" role="status">
         <div className="home-hero__state-content">
           <span className="home-hero__eyebrow">GexusFilm</span>
-          <h1>Найдите, что посмотреть сегодня</h1>
+          <h2>Найдите, что посмотреть сегодня</h2>
           <p>Откройте каталог и сузьте выбор по типу, жанру, году и рейтингу.</p>
           <Link className="home-hero__button home-hero__button--primary" to="/discover">Открыть каталог</Link>
         </div>
@@ -143,9 +143,9 @@ export default function Hero({
               </span>
             </div>
 
-            <h1 id="home-hero-title" className="home-hero__title">
+            <h2 id="home-hero-title" className="home-hero__title">
               {title}
-            </h1>
+            </h2>
 
             <p className="home-hero__overview">{overview}</p>
 

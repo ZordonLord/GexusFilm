@@ -1,0 +1,206 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests;
+
+use App\Exception\NotFoundException;
+use App\Exception\UpstreamException;
+use App\Seo\SiteRenderer;
+use PHPUnit\Framework\TestCase;
+
+final class SiteRendererTest extends TestCase
+{
+    private SiteRenderer $renderer;
+
+    protected function setUp(): void
+    {
+        $this->renderer = new SiteRenderer(dirname(__DIR__, 2) . '/frontend/index.html');
+    }
+
+    public function testHomeContainsOneDescriptiveHeadingCanonicalAndCrawlableLinks(): void
+    {
+        $html = $this->renderer->render('/', [], static fn (string $path): array => match ($path) {
+            '/movies' => ['results' => [['id' => 42, 'title' => 'Verified movie', 'overview' => 'Verified movie overview']]],
+            '/tv' => ['results' => [['id' => 84, 'name' => 'Verified TV show', 'overview' => 'Verified TV overview']]],
+            default => ['results' => []],
+        });
+
+        self::assertSame(200, http_response_code());
+        self::assertSame(1, preg_match_all('/<h1\b/i', $html));
+        self::assertStringContainsString('Фильмы и сериалы: каталог, подборки и описания — GexusFilm', $html);
+        self::assertStringContainsString('href="https://film.gexus.ru/"', $html);
+        self::assertStringContainsString('href="/movie/42">Verified movie</a>', $html);
+        self::assertStringContainsString('href="/tv/84">Verified TV show</a>', $html);
+        self::assertSame(1, substr_count($html, '<h1'));
+        self::assertStringContainsString('content="index,follow"', $html);
+        self::assertStringNotContainsString('SEO_DYNAMIC_METADATA', $html);
+        self::assertStringNotContainsString('SEO_RENDERED_CONTENT', $html);
+    }
+
+    public function testCatalogUsesRealItemsInServerRenderedLinksAndIndexesOnlyDefaultRoute(): void
+    {
+        $data = ['results' => [
+            ['id' => 42, 'title' => 'Матрица', 'release_date' => '1999-03-31'],
+        ]];
+        $loaderCalls = 0;
+        $loader = static function (string $path) use ($data, &$loaderCalls): array {
+            $loaderCalls++;
+            self::assertSame('/movies', $path);
+
+            return $data;
+        };
+        $html = $this->renderer->render('/movies', [], $loader);
+
+        self::assertSame(1, $loaderCalls);
+        self::assertStringContainsString('<h1>Фильмы в каталоге GexusFilm</h1>', $html);
+        self::assertStringContainsString('href="/movie/42">Матрица</a>', $html);
+        self::assertStringContainsString('content="https://film.gexus.ru/movies"', $html);
+        self::assertSame(200, http_response_code());
+
+        $filtered = $this->renderer->render('/movies', ['sort_by' => 'year.desc'], static function (): array {
+            self::fail('Filtered catalog pages must not fetch results for indexing.');
+        });
+
+        self::assertStringContainsString('content="noindex,follow"', $filtered);
+        self::assertStringNotContainsString('rel="canonical"', $filtered);
+    }
+
+    public function testMediaPageEscapesUntrustedFieldsAndIncludesUniqueSocialMetadata(): void
+    {
+        $html = $this->renderer->render('/movie/42', [], static fn (): array => [
+            'id' => 42,
+            'title' => 'Title <script>alert(1)</script>',
+            'original_title' => 'Original "Title"',
+            'release_date' => '1999-03-31',
+            'overview' => 'Description with & <unsafe> content.',
+            'poster_path' => '/poster_42.jpg',
+        ]);
+
+        self::assertSame(200, http_response_code());
+        self::assertStringContainsString('Title &lt;script&gt;alert(1)&lt;/script&gt;', $html);
+        self::assertStringContainsString('Title &lt;script&gt;alert(1)&lt;/script&gt; (1999)', $html);
+        self::assertStringContainsString('Description with &amp; &lt;unsafe&gt; content.', $html);
+        self::assertStringContainsString('content="https://film.gexus.ru/movie/42"', $html);
+        self::assertStringContainsString('content="https://film.gexus.ru/tmdb-image/w500/poster_42.jpg"', $html);
+        self::assertStringNotContainsString('<script>alert(1)</script>', $html);
+        self::assertSame(1, preg_match_all('/<meta name="description"/i', $html));
+        self::assertSame(1, preg_match_all('/<link rel="canonical"/i', $html));
+    }
+
+    public function testMissingMediaReturnsNoindex404WithoutCanonical(): void
+    {
+        $html = $this->renderer->render('/movie/999', [], static function (): array {
+            throw new NotFoundException('Not found');
+        });
+
+        self::assertSame(404, http_response_code());
+        self::assertStringContainsString('<h1>Страница не найдена</h1>', $html);
+        self::assertStringContainsString('content="noindex,nofollow"', $html);
+        self::assertStringNotContainsString('rel="canonical"', $html);
+    }
+
+    public function testUpstreamFailureReturnsTemporaryErrorInsteadOfFalseNotFound(): void
+    {
+        $html = $this->renderer->render('/tv/42', [], static function (): array {
+            throw new UpstreamException('private upstream detail');
+        });
+
+        self::assertSame(503, http_response_code());
+        self::assertStringContainsString('<h1>Страница временно недоступна</h1>', $html);
+        self::assertStringContainsString('content="noindex,nofollow"', $html);
+        self::assertStringNotContainsString('private upstream detail', $html);
+    }
+
+    public function testMediaWithoutOverviewIsNoindexAndHasUsefulDescription(): void
+    {
+        $html = $this->renderer->render('/tv/84', [], static fn (): array => [
+            'id' => 84,
+            'name' => 'Название сериала',
+            'first_air_date' => '2024-01-01',
+        ]);
+
+        self::assertSame(200, http_response_code());
+        self::assertStringContainsString('content="noindex,follow"', $html);
+        self::assertStringContainsString('Описание фильма или сериала «Название сериала» на GexusFilm', $html);
+        self::assertStringContainsString('content="video.tv_show"', $html);
+        self::assertStringContainsString('content="https://film.gexus.ru/tv/84"', $html);
+    }
+
+    public function testMediaRoutesWithInvalidIdentifiersReturnNoindex404(): void
+    {
+        $html = $this->renderer->render('/movie/nope', [], static function (): array {
+            self::fail('Invalid media IDs must not call the external source.');
+        });
+
+        self::assertSame(404, http_response_code());
+        self::assertStringContainsString('<h1>Страница не найдена</h1>', $html);
+        self::assertStringContainsString('content="noindex,nofollow"', $html);
+    }
+
+    public function testUnknownPageReturnsNoindex404(): void
+    {
+        $html = $this->renderer->render('/unknown-route', [], static function (): array {
+            self::fail('An unknown page must not fetch external content.');
+        });
+
+        self::assertSame(404, http_response_code());
+        self::assertStringContainsString('content="noindex,nofollow"', $html);
+        self::assertStringContainsString('<h1>Страница не найдена</h1>', $html);
+    }
+
+    public function testSearchAndTechnicalPagesAreNoindexWithoutCanonical(): void
+    {
+        foreach (['/search', '/discover', '/auth', '/profile', '/favorites', '/history'] as $path) {
+            $html = $this->renderer->render($path, ['q' => 'matrix'], static fn (): array => []);
+
+            self::assertStringContainsString('content="noindex,follow"', $html, $path);
+            if (in_array($path, ['/search', '/discover'], true)) {
+                self::assertStringNotContainsString('rel="canonical"', $html, $path);
+            }
+        }
+
+        self::assertSame(1, substr_count($this->renderer->render('/search?q=matrix', [], static fn (): array => []), '<meta name="description"'));
+    }
+
+    public function testRobotsAndSitemapExposeOnlyCanonicalIndexableRoutes(): void
+    {
+        $robots = $this->renderer->renderSeoFile('/robots.txt');
+        $catalogFeed = static fn (string $path): array => ['results' => [
+            ['id' => $path === '/movies' ? 1 : 2],
+        ]];
+        $sitemap = $this->renderer->renderSeoFile('/sitemap.xml', $catalogFeed);
+
+        self::assertStringContainsString('Sitemap: https://film.gexus.ru/sitemap.xml', $robots);
+        self::assertStringContainsString('Disallow: /api/', $robots);
+        self::assertStringContainsString('<loc>https://film.gexus.ru/</loc>', $sitemap);
+        self::assertStringContainsString('<loc>https://film.gexus.ru/movies</loc>', $sitemap);
+        self::assertStringContainsString('<loc>https://film.gexus.ru/tv</loc>', $sitemap);
+        self::assertStringNotContainsString('/search', $sitemap);
+        self::assertStringNotContainsString('/movie/', $sitemap);
+
+        $partialSitemap = $this->renderer->renderSeoFile('/sitemap.xml', static function (string $path): array {
+            if ($path === '/tv') {
+                throw new UpstreamException('Upstream unavailable');
+            }
+
+            return ['results' => [['id' => 1]]];
+        });
+        self::assertStringContainsString('<loc>https://film.gexus.ru/movies</loc>', $partialSitemap);
+        self::assertStringNotContainsString('<loc>https://film.gexus.ru/tv</loc>', $partialSitemap);
+
+        $emptySitemap = $this->renderer->renderSeoFile('/sitemap.xml', static fn (): array => ['results' => []]);
+        self::assertStringContainsString('<loc>https://film.gexus.ru/</loc>', $emptySitemap);
+        self::assertStringNotContainsString('<loc>https://film.gexus.ru/movies</loc>', $emptySitemap);
+
+        $noResultsSitemap = $this->renderer->renderSeoFile('/sitemap.xml', static fn (): array => [
+            'results' => [['id' => 1]],
+            'total_results' => 0,
+        ]);
+        self::assertStringNotContainsString('<loc>https://film.gexus.ru/movies</loc>', $noResultsSitemap);
+
+        $emptySitemap = $this->renderer->renderSeoFile('/sitemap.xml', static fn (): array => ['results' => []]);
+        self::assertStringContainsString('<loc>https://film.gexus.ru/</loc>', $emptySitemap);
+        self::assertStringNotContainsString('<loc>https://film.gexus.ru/movies</loc>', $emptySitemap);
+    }
+}

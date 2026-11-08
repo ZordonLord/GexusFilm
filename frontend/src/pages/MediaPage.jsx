@@ -6,7 +6,7 @@ import { useParams } from "react-router-dom";
 import { getMovie, getMovieCollection, getTvShow, recordMediaVisit } from "../services/api";
 import { getTmdbImageUrl } from "../utils/tmdbImage";
 import { useAuth } from "../contexts/useAuth";
-
+import PageMetadata from "../components/PageMetadata";
 import Header from "../components/Header";
 import Sidebar from "../components/Sidebar";
 import Footer from "../components/Footer";
@@ -29,12 +29,34 @@ export default function MediaPage() {
   const [collection, setCollection] = useState(null);
   const [loading, setLoading] = useState(true);
   const backdropUrl = getTmdbImageUrl(media?.backdrop_path, "original");
+  const title = media?.title || media?.name || "Страница медиа";
+  const year = (media?.release_date || media?.first_air_date || "").slice(0, 4);
+  const description = media?.overview?.trim() || "";
+  const imagePath = media?.poster_path && /^\/[A-Za-z0-9_-]+\.(?:jpe?g|png|webp)$/i.test(media.poster_path)
+    ? `/tmdb-image/w500/${media.poster_path.slice(1)}`
+    : "/logo.png";
+
+  const metadata = (
+    <PageMetadata
+      title={`${title}${year ? ` (${year})` : ""} — GexusFilm`}
+      description={description || undefined}
+      socialDescription={description || undefined}
+      indexable={Boolean(description)}
+      canonicalPath={media ? `/${type}/${id}` : undefined}
+      imagePath={imagePath}
+      type={type === "tv" ? "video.tv_show" : "video.movie"}
+    />
+  );
+  const missingPageMetadata = (
+    <PageMetadata title="Страница не найдена — GexusFilm" indexable={false} />
+  );
 
   useEffect(() => {
     let active = true;
 
     async function loadMedia() {
       setLoading(true);
+      setMedia(null);
       setCollection(null);
 
       try {
@@ -82,6 +104,7 @@ export default function MediaPage() {
   if (loading) {
     return (
       <div className="media-page-shell">
+        {metadata}
         <Header />
         <div className="media-page-shell__body">
           <Sidebar />
@@ -96,6 +119,7 @@ export default function MediaPage() {
   if (!media) {
     return (
       <div className="media-page-shell">
+        {missingPageMetadata}
         <Header />
         <div className="media-page-shell__body">
           <Sidebar />
@@ -109,6 +133,7 @@ export default function MediaPage() {
 
   return (
     <div className="media-page-shell">
+      {metadata}
       <Header />
 
       <div className="media-page-shell__body">

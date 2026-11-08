@@ -262,9 +262,10 @@ frontend:
 
 ```text
 Browser → Nginx → frontend/dist
-                 └── /api/* → PHP-FPM → backend/public/index.php
-                                      ├── ContentSourceInterface → TMDB
-                                      └── PostgreSQL → snapshots / api_cache
+                 └── SPA fallback and /api/* → PHP-FPM → backend/public/index.php
+                                                        ├── SEO HTML/robots.txt/sitemap.xml
+                                                        ├── ContentSourceInterface → TMDB
+                                                        └── PostgreSQL → snapshots / api_cache
 ```
 
 ### 1. Подготовить backend
@@ -316,8 +317,13 @@ server {
     root /var/www/gexusfilm/frontend/dist;
     index index.html;
 
-    location / {
-        try_files $uri $uri/ /index.html;
+    location = / {
+        include fastcgi_params;
+        fastcgi_param SCRIPT_FILENAME /var/www/gexusfilm/backend/public/index.php;
+        fastcgi_param SCRIPT_NAME /index.php;
+        fastcgi_param DOCUMENT_ROOT /var/www/gexusfilm/backend/public;
+        fastcgi_param REQUEST_URI $request_uri;
+        fastcgi_pass unix:/run/php/php8.3-fpm.sock;
     }
 
     location ^~ /api/ {
@@ -328,8 +334,27 @@ server {
         fastcgi_param REQUEST_URI $request_uri;
         fastcgi_pass unix:/run/php/php8.3-fpm.sock;
     }
+
+    location / {
+        try_files $uri @gexusfilm_front_controller;
+    }
+
+    location @gexusfilm_front_controller {
+        include fastcgi_params;
+        fastcgi_param SCRIPT_FILENAME /var/www/gexusfilm/backend/public/index.php;
+        fastcgi_param SCRIPT_NAME /index.php;
+        fastcgi_param DOCUMENT_ROOT /var/www/gexusfilm/backend/public;
+        fastcgi_param REQUEST_URI $request_uri;
+        fastcgi_pass unix:/run/php/php8.3-fpm.sock;
+    }
 }
 ```
+
+SPA routes MUST fall back to the PHP front controller instead of `index.html` so
+direct visits to public media pages receive route-specific HTML/meta tags, 404
+statuses, `robots.txt`, and `sitemap.xml`. Static asset paths continue to be
+served directly from `frontend/dist`. Use the version-specific live Nginx example
+in Obsidian `01_Projects/GexusFilm/08_ProductionDeployment.md` for deployment.
 
 После проверки конфигурации включите и перезапустите сервисы:
 

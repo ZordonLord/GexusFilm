@@ -111,6 +111,10 @@ export default function HomePage() {
         <Sidebar />
 
         <main className="home-page-shell__main" id="main-content" tabIndex="-1">
+          <section className="home-page__intro" aria-label="О каталоге GexusFilm">
+            <h1>Фильмы и сериалы: каталог, подборки и описания</h1>
+            <p>Находите, что посмотреть, и изучайте актуальные описания фильмов и сериалов.</p>
+          </section>
           <div className="home-page__top">
             <Hero
               items={heroItems}

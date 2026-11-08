@@ -11,6 +11,7 @@ use App\Exception\ValidationException;
 use App\Exception\ConflictException;
 use App\Exception\ForbiddenException;
 use App\Exception\UnauthorizedException;
+use App\Exception\NotFoundException;
 use Throwable;
 use InvalidArgumentException;
 
@@ -76,6 +77,17 @@ class ExceptionHandler
                 'error' => [
                     'code' => 'FORBIDDEN',
                     'message' => $exception->getMessage(),
+                ],
+            ]);
+            return;
+        }
+
+        if ($exception instanceof NotFoundException) {
+            http_response_code(404);
+            self::jsonResponse([
+                'error' => [
+                    'code' => 'NOT_FOUND',
+                    'message' => 'Страница не найдена',
                 ],
             ]);
             return;
