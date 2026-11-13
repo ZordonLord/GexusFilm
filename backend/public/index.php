@@ -177,8 +177,14 @@ if (!$isHealthRoute && !$isOptionsRequest && $isApiRequest) {
         exit;
     }
 
-    if ($path === '/api/auth/register' || $path === '/api/auth/login') {
-        $authAction = $path === '/api/auth/register' ? 'register' : 'login';
+    $authActions = [
+        '/api/auth/register' => 'register',
+        '/api/auth/login' => 'login',
+        '/api/auth/verify-email' => 'verify',
+        '/api/auth/resend-verification' => 'resend',
+    ];
+    if (isset($authActions[$path])) {
+        $authAction = $authActions[$path];
         $authLimits = auth_rate_limit_config();
         try {
             $authResult = auth_rate_limiter()->check(

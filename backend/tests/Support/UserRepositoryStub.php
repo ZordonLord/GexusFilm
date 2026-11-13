@@ -25,9 +25,10 @@ final class UserRepositoryStub implements UserRepositoryInterface
             'email' => $email,
             'password_hash' => $passwordHash,
             'display_name' => $displayName,
+            'email_verified_at' => null,
         ];
 
-        return ['id' => 1, 'email' => $email, 'display_name' => $displayName];
+        return ['id' => 1, 'email' => $email, 'display_name' => $displayName, 'email_verified_at' => null];
     }
 
     public function findPublicById(int $id): ?array

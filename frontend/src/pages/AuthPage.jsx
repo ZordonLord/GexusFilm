@@ -1,7 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 
-import { getCurrentUser, login, register } from "../services/api";
+import { getCurrentUser, login, register, resendVerification, verifyEmail } from "../services/api";
 import Header from "../components/Header";
 import { useAuth } from "../contexts/useAuth";
 
@@ -15,6 +15,14 @@ export default function AuthPage() {
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [notice, setNotice] = useState("");
+  const [step, setStep] = useState("form");
+  const [verificationEmail, setVerificationEmail] = useState("");
+  const [captchaToken, setCaptchaToken] = useState("");
+  const [captchaError, setCaptchaError] = useState("");
+  const captchaContainer = useRef(null);
+  const captchaWidget = useRef(null);
+  const captchaSiteKey = import.meta.env.VITE_TURNSTILE_SITE_KEY || "";
+  const captchaAction = step === "resend" ? "email" : "register";
   const { setUser } = useAuth();
   useEffect(() => {
     let active = true;
@@ -31,42 +39,149 @@ export default function AuthPage() {
     return () => { active = false; };
   }, [navigate]);
 
+  useEffect(() => {
+    const captchaIsVisible = (mode === "register" && step === "form") || step === "resend";
+    if (!captchaSiteKey || !captchaIsVisible || !captchaContainer.current) return undefined;
+
+    let cancelled = false;
+    const renderCaptcha = () => {
+      if (cancelled || !window.turnstile || !captchaContainer.current) return;
+      captchaWidget.current = window.turnstile.render(captchaContainer.current, {
+        sitekey: captchaSiteKey,
+        action: captchaAction,
+        callback: (token) => {
+          setCaptchaToken(token);
+          setCaptchaError("");
+        },
+        "expired-callback": () => setCaptchaToken(""),
+        "error-callback": () => {
+          setCaptchaToken("");
+          setCaptchaError("Не удалось выполнить проверку. Обновите её и попробуйте снова.");
+        },
+      });
+    };
+
+    let script = document.querySelector("script[data-gexus-turnstile]");
+    if (window.turnstile) {
+      renderCaptcha();
+    } else if (!script) {
+      script = document.createElement("script");
+      script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+      script.async = true;
+      script.defer = true;
+      script.dataset.gexusTurnstile = "true";
+      script.addEventListener("load", renderCaptcha, { once: true });
+      script.addEventListener("error", () => setCaptchaError("Не удалось загрузить защиту от ботов."), { once: true });
+      document.head.append(script);
+    } else {
+      script.addEventListener("load", renderCaptcha, { once: true });
+    }
+
+    return () => {
+      cancelled = true;
+      if (captchaWidget.current !== null && window.turnstile) {
+        window.turnstile.remove(captchaWidget.current);
+        captchaWidget.current = null;
+      }
+    };
+  }, [captchaAction, captchaSiteKey, mode, step]);
+
+  const resetCaptcha = () => {
+    setCaptchaToken("");
+    if (captchaWidget.current !== null && window.turnstile) {
+      window.turnstile.reset(captchaWidget.current);
+    }
+  };
+
   const handleSubmit = async (event) => {
     event.preventDefault();
     setSubmitting(true);
     setError("");
     const form = new FormData(event.currentTarget);
-    const payload = {
-      email: form.get("email"),
-      password: form.get("password"),
-    };
-    if (mode === "register") payload.display_name = form.get("display_name");
 
     try {
-      if (mode === "register") {
-        const result = await register(payload);
+      if (step === "verify") {
+        const result = await verifyEmail({
+          email: verificationEmail,
+          code: form.get("code"),
+          password: form.get("password"),
+        });
         setNotice(result.message);
         setMode("login");
+        setStep("form");
+      } else if (step === "resend") {
+        const result = await resendVerification({
+          email: verificationEmail,
+          captcha_token: captchaToken,
+          website: form.get("website"),
+        });
+        setNotice(result.message);
+        setStep("verify");
+        resetCaptcha();
+      } else if (mode === "register") {
+        if (captchaSiteKey && !captchaToken) {
+          setError("Подтвердите, что вы не робот.");
+          return;
+        }
+        const result = await register({
+          email: form.get("email"),
+          password: form.get("password"),
+          display_name: form.get("display_name"),
+          captcha_token: captchaToken,
+          website: form.get("website"),
+        });
+        setVerificationEmail(String(form.get("email")).trim());
+        setNotice(result.message);
+        setStep("verify");
+        resetCaptcha();
       } else {
-        const result = await login(payload);
+        const result = await login({ email: form.get("email"), password: form.get("password") });
         setUser(result.user);
         navigate("/", { replace: true });
       }
     } catch (requestError) {
       const code = requestError.response?.data?.error?.code;
-      if (code === "VALIDATION_ERROR") setError("Проверьте адрес и пароль. Пароль — не менее 12 символов.");
+      if (code === "EMAIL_NOT_VERIFIED") {
+        setVerificationEmail(String(form.get("email")).trim());
+        setNotice("Введите код подтверждения из письма.");
+        setStep("verify");
+      } else if (code === "VALIDATION_ERROR") {
+        const fields = requestError.response?.data?.error?.details?.map((detail) => detail.field) || [];
+        if (fields.includes("captcha")) {
+          setError("Подтвердите, что вы не робот, и повторите попытку.");
+          resetCaptcha();
+        }
+        else if (fields.includes("password")) setError("Пароль должен содержать не менее 8 символов, заглавную и строчную буквы, цифру и символ.");
+        else if (step === "verify") setError("Введите корректный адрес и шестизначный код.");
+        else setError("Проверьте адрес электронной почты и пароль.");
+      }
       else if (code === "RATE_LIMITED") setError("Слишком много попыток. Попробуйте позже.");
+      else if (code === "UNAUTHORIZED" && step === "verify") setError("Код или пароль неверен, срок действия кода истёк либо он уже использован.");
       else if (code === "UNAUTHORIZED") setError("Неверный адрес электронной почты или пароль.");
       else setError("Не удалось выполнить запрос. Попробуйте ещё раз.");
+      if (mode === "register" || step === "resend") resetCaptcha();
     } finally {
       setSubmitting(false);
     }
   };
 
+  const beginResend = () => {
+    setError("");
+    setNotice("");
+    setCaptchaError("");
+    resetCaptcha();
+    setStep("resend");
+  };
+
   const toggleMode = () => {
     setError("");
+    setNotice("");
+    resetCaptcha();
+    setStep("form");
     setMode((current) => current === "login" ? "register" : "login");
   };
+
+  const title = step === "verify" ? "Подтвердите почту" : step === "resend" ? "Отправить код повторно" : mode === "login" ? "С возвращением" : "Создать аккаунт";
 
   return (
     <div className="auth-page">
@@ -74,51 +189,142 @@ export default function AuthPage() {
       <main className="auth-page__main" id="main-content" tabIndex="-1">
         <section className="auth-card" aria-labelledby="auth-title">
           <p className="auth-card__eyebrow">GexusFilm</p>
-          <h1 id="auth-title">{mode === "login" ? "С возвращением" : "Создать аккаунт"}</h1>
+          <h1 id="auth-title">{title}</h1>
           <p className="auth-card__intro">
-            {mode === "login" ? "Войдите, чтобы продолжить." : "Сохраняйте фильмы и сериалы в личных списках."}
+            {step === "verify"
+              ? `Введите код из письма для ${verificationEmail} и пароль, указанный при регистрации.`
+              : step === "resend"
+                ? "Если для этого адреса доступна повторная отправка, мы пришлём новый код."
+                : mode === "login"
+                  ? "Войдите, чтобы продолжить."
+                  : "Сохраняйте фильмы и сериалы в личных списках."}
           </p>
           {status === "loading" ? (
             <p role="status">Проверяем сессию…</p>
           ) : (
-            <form className="auth-form" onSubmit={handleSubmit}>
+            <form className="auth-form" onSubmit={handleSubmit} aria-labelledby="auth-title">
               {notice && <p className="auth-form__notice" role="status">{notice}</p>}
-              {mode === "register" && (
-                <label className="auth-form__field">
-                  <span>Имя <span className="auth-form__optional">(необязательно)</span></span>
-                  <input name="display_name" type="text" autoComplete="name" maxLength={80} />
-                </label>
+              {step === "verify" ? (
+                <>
+                  <label className="auth-form__field" htmlFor="verification-code">
+                    <span>Код подтверждения</span>
+                    <input
+                      id="verification-code"
+                      name="code"
+                      type="text"
+                      inputMode="numeric"
+                      autoComplete="one-time-code"
+                      pattern="[0-9]{6}"
+                      title="Введите шестизначный код из письма."
+                      maxLength={6}
+                      required
+                      aria-describedby="verification-code-hint"
+                    />
+                  </label>
+                  <label className="auth-form__field" htmlFor="verification-password">
+                    <span>Пароль, выбранный при регистрации</span>
+                    <input
+                      id="verification-password"
+                      name="password"
+                      type="password"
+                      autoComplete="new-password"
+                      maxLength={1024}
+                      required
+                    />
+                  </label>
+                  <p id="verification-code-hint" className="auth-form__hint">Код действует 10 минут, используется один раз и подтверждает выбранные вами данные аккаунта.</p>
+                  {error && <p className="auth-form__error" role="alert">{error}</p>}
+                  <button className="auth-form__submit" type="submit" disabled={submitting}>
+                    {submitting ? "Проверяем…" : "Подтвердить почту"}
+                  </button>
+                  <button className="auth-form__secondary" type="button" onClick={beginResend}>
+                    Отправить код повторно
+                  </button>
+                </>
+              ) : step === "resend" ? (
+                <>
+                  <label className="auth-form__field" htmlFor="resend-email">
+                    <span>Электронная почта</span>
+                    <input id="resend-email" name="email" type="email" autoComplete="email" value={verificationEmail} onChange={(event) => setVerificationEmail(event.target.value)} maxLength={254} required />
+                  </label>
+                  <div className="auth-form__honeypot" aria-hidden="true">
+                    <label htmlFor="resend-website">Оставьте это поле пустым</label>
+                    <input id="resend-website" name="website" type="text" tabIndex={-1} autoComplete="off" />
+                  </div>
+                  {captchaSiteKey && (
+                    <div className="auth-form__captcha-wrap">
+                      <div ref={captchaContainer} className="auth-form__captcha" />
+                      <p className="auth-form__hint">Для защиты формы используется Cloudflare Turnstile.</p>
+                    </div>
+                  )}
+                  {captchaError && <p className="auth-form__error" role="alert">{captchaError}</p>}
+                  {error && <p className="auth-form__error" role="alert">{error}</p>}
+                  <button className="auth-form__submit" type="submit" disabled={submitting}>
+                    {submitting ? "Отправляем…" : "Отправить код"}
+                  </button>
+                  <button className="auth-form__secondary" type="button" onClick={() => { setStep("verify"); setError(""); }}>
+                    Вернуться к вводу кода
+                  </button>
+                </>
+              ) : (
+                <>
+                  {mode === "register" && (
+                    <label className="auth-form__field">
+                      <span>Имя <span className="auth-form__optional">(необязательно)</span></span>
+                      <input name="display_name" type="text" autoComplete="name" maxLength={80} />
+                    </label>
+                  )}
+                  <label className="auth-form__field" htmlFor="auth-email">
+                    <span>Электронная почта</span>
+                    <input id="auth-email" name="email" type="email" autoComplete="email" spellCheck="false" maxLength={254} defaultValue={verificationEmail || undefined} required />
+                  </label>
+                  <label className="auth-form__field" htmlFor="auth-password">
+                    <span>Пароль</span>
+                    <input
+                      id="auth-password"
+                      name="password"
+                      type="password"
+                      autoComplete={mode === "login" ? "current-password" : "new-password"}
+                      minLength={mode === "register" ? 8 : undefined}
+                      pattern={mode === "register" ? "(?=.*\\p{Lu})(?=.*\\p{Ll})(?=.*\\p{N})(?=.*[\\p{P}\\p{S}]).{8,}" : undefined}
+                      title="Не менее 8 символов: заглавная и строчная буквы, цифра и символ."
+                      maxLength={1024}
+                      aria-describedby={mode === "register" ? "password-hint" : undefined}
+                      required
+                    />
+                  </label>
+                  {mode === "register" && (
+                    <p id="password-hint" className="auth-form__hint">Не менее 8 символов: заглавная и строчная буквы, цифра и символ.</p>
+                  )}
+                  {mode === "register" && (
+                    <div className="auth-form__honeypot" aria-hidden="true">
+                      <label htmlFor="registration-website">Оставьте это поле пустым</label>
+                      <input id="registration-website" name="website" type="text" tabIndex={-1} autoComplete="off" />
+                    </div>
+                  )}
+                  {mode === "register" && captchaSiteKey && (
+                    <div className="auth-form__captcha-wrap">
+                      <div ref={captchaContainer} className="auth-form__captcha" />
+                      <p className="auth-form__hint">Для защиты формы используется Cloudflare Turnstile.</p>
+                    </div>
+                  )}
+                  {captchaError && <p className="auth-form__error" role="alert">{captchaError}</p>}
+                  {error && <p className="auth-form__error" role="alert">{error}</p>}
+                  <button className="auth-form__submit" type="submit" disabled={submitting}>
+                    {submitting ? "Подождите…" : mode === "login" ? "Войти" : "Зарегистрироваться"}
+                  </button>
+                </>
               )}
-              <label className="auth-form__field">
-                <span>Электронная почта</span>
-                <input name="email" type="email" autoComplete="email" maxLength={254} required />
-              </label>
-              <label className="auth-form__field">
-                <span>Пароль</span>
-                <input
-                  name="password"
-                  type="password"
-                  autoComplete={mode === "login" ? "current-password" : "new-password"}
-                  minLength={mode === "register" ? 12 : undefined}
-                  maxLength={1024}
-                  required
-                />
-              </label>
-              {mode === "register" && (
-                <p className="auth-form__hint">Не менее 12 символов. Используйте уникальный пароль.</p>
-              )}
-              {error && <p className="auth-form__error" role="alert">{error}</p>}
-              <button className="auth-form__submit" type="submit" disabled={submitting}>
-                {submitting ? "Подождите…" : mode === "login" ? "Войти" : "Зарегистрироваться"}
-              </button>
             </form>
           )}
-          <p className="auth-card__switch">
+          {step === "form" ? <p className="auth-card__switch">
             {mode === "login" ? "Впервые здесь? " : "Уже есть аккаунт? "}
             <button type="button" onClick={toggleMode}>
               {mode === "login" ? "Создать аккаунт" : "Войти"}
             </button>
-          </p>
+          </p> : <p className="auth-card__switch">
+            Уже есть аккаунт? <button type="button" onClick={() => { setMode("login"); setStep("form"); setError(""); }}>Войти</button>
+          </p>}
           <Link className="auth-card__back" to="/">Вернуться к каталогу</Link>
         </section>
       </main>

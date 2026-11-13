@@ -23,6 +23,14 @@ function createRouter(): Router
         json_response(auth_controller()->register($params, request_csrf_token()), 202);
     });
 
+    $router->post('/api/auth/verify-email', static function (array $params): void {
+        json_response(auth_controller()->verifyEmail($params, request_csrf_token()));
+    });
+
+    $router->post('/api/auth/resend-verification', static function (array $params): void {
+        json_response(auth_controller()->resendVerification($params, request_csrf_token()), 202);
+    });
+
     $router->post('/api/auth/login', static function (array $params): void {
         json_response(auth_controller()->login($params, request_csrf_token()));
     });

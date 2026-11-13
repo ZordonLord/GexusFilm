@@ -11,6 +11,7 @@ use App\Exception\ValidationException;
 use App\Exception\ConflictException;
 use App\Exception\ForbiddenException;
 use App\Exception\UnauthorizedException;
+use App\Exception\EmailNotVerifiedException;
 use App\Exception\NotFoundException;
 use Throwable;
 use InvalidArgumentException;
@@ -65,6 +66,17 @@ class ExceptionHandler
             self::jsonResponse([
                 'error' => [
                     'code' => 'UNAUTHORIZED',
+                    'message' => $exception->getMessage(),
+                ],
+            ]);
+            return;
+        }
+
+        if ($exception instanceof EmailNotVerifiedException) {
+            http_response_code(403);
+            self::jsonResponse([
+                'error' => [
+                    'code' => 'EMAIL_NOT_VERIFIED',
                     'message' => $exception->getMessage(),
                 ],
             ]);

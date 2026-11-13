@@ -1,0 +1,59 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Infrastructure\Mail;
+
+use App\Exception\ServiceUnavailableException;
+use App\Service\EmailSenderInterface;
+use PHPMailer\PHPMailer\PHPMailer;
+use Throwable;
+
+/** @phpstan-type MailConfig array{host: string, port: int, username: string, password: string, encryption: string, from_address: string, from_name: string} */
+final class SmtpEmailSender implements EmailSenderInterface
+{
+    /** @param array<string, mixed> $config */
+    public function __construct(private array $config)
+    {
+    }
+
+    public function isAvailable(): bool
+    {
+        return trim((string) ($this->config['host'] ?? '')) !== ''
+            && trim((string) ($this->config['username'] ?? '')) !== ''
+            && (string) ($this->config['password'] ?? '') !== ''
+            && filter_var($this->config['from_address'] ?? '', FILTER_VALIDATE_EMAIL) !== false
+            && in_array($this->config['encryption'] ?? '', ['tls', 'ssl'], true);
+    }
+
+    public function sendVerificationCode(string $email, string $code): void
+    {
+        if (!$this->isAvailable()) {
+            throw new ServiceUnavailableException('Email delivery is not configured', 30);
+        }
+
+        try {
+            $mail = new PHPMailer(true);
+            $mail->isSMTP();
+            $mail->Host = (string) $this->config['host'];
+            $mail->SMTPAuth = true;
+            $mail->Username = (string) $this->config['username'];
+            $mail->Password = (string) $this->config['password'];
+            $mail->SMTPSecure = $this->config['encryption'] === 'ssl'
+                ? PHPMailer::ENCRYPTION_SMTPS
+                : PHPMailer::ENCRYPTION_STARTTLS;
+            $mail->Port = (int) $this->config['port'];
+            $mail->Timeout = 5;
+            $mail->getSMTPInstance()->Timelimit = 8;
+            $mail->CharSet = PHPMailer::CHARSET_UTF8;
+            $mail->setFrom((string) $this->config['from_address'], (string) $this->config['from_name']);
+            $mail->addAddress($email);
+            $mail->Subject = 'Код подтверждения GexusFilm';
+            $mail->Body = "Ваш код подтверждения: {$code}\n\nКод действует 10 минут. Если вы не создавали аккаунт, проигнорируйте это письмо.";
+            $mail->send();
+        } catch (Throwable $exception) {
+            error_log('Verification email delivery failed: ' . $exception::class);
+            throw new ServiceUnavailableException('Email delivery failed', 30);
+        }
+    }
+}

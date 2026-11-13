@@ -19,8 +19,10 @@ use App\Http\Controllers\SearchController;
 use App\Http\Controllers\AuthController;
 use App\Http\AuthSession;
 use App\Repository\UserRepository;
+use App\Repository\EmailVerificationRepository;
 use App\Repository\UserMediaRepository;
 use App\Service\AuthService;
+use App\Service\RegistrationService;
 use App\Service\UserMediaService;
 use App\Http\Controllers\UserMediaController;
 use App\Infrastructure\Resilience\FileRateLimiter;
@@ -28,6 +30,9 @@ use App\Infrastructure\Resilience\ProtectedContentSource;
 use App\Infrastructure\Resilience\CircuitBreaker;
 use App\Infrastructure\Resilience\FileRequestLimiter;
 use App\Infrastructure\Resilience\FileSingleflight;
+use App\Infrastructure\Mail\SmtpEmailSender;
+use App\Infrastructure\Security\CloudflareTurnstileVerifier;
+use GuzzleHttp\Client;
 
 function movie_repository(): ?MovieRepository
 {
@@ -119,8 +124,26 @@ function auth_controller(): AuthController
         return $controller;
     }
 
+    $pdo = Database::connect();
+    $users = new UserRepository($pdo);
+    $captchaConfig = turnstile_config();
+    $turnstile = $captchaConfig['configured']
+        ? new CloudflareTurnstileVerifier(
+            new Client(['http_errors' => false]),
+            $captchaConfig['secret_key'],
+            $captchaConfig['allowed_hostnames'],
+        )
+        : null;
+
     $controller = new AuthController(
-        new AuthService(new UserRepository(Database::connect())),
+        new AuthService($users),
+        new RegistrationService(
+            $users,
+            new EmailVerificationRepository($pdo),
+            new SmtpEmailSender(email_delivery_config()),
+            $turnstile,
+            app_environment() !== 'development',
+        ),
         new AuthSession(),
     );
 

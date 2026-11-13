@@ -6,11 +6,15 @@ namespace App\Http\Controllers;
 
 use App\Http\AuthSession;
 use App\Service\AuthService;
+use App\Service\RegistrationService;
 
 final class AuthController
 {
-    public function __construct(private AuthService $auth, private AuthSession $session)
-    {
+    public function __construct(
+        private AuthService $auth,
+        private RegistrationService $registration,
+        private AuthSession $session,
+    ) {
     }
 
     public function csrf(): array
@@ -31,12 +35,21 @@ final class AuthController
     public function register(array $input, string $csrfToken): array
     {
         $this->session->verifyCsrf($csrfToken);
-        $this->auth->register($input);
+        return $this->registration->register($input, (string) ($_SERVER['REMOTE_ADDR'] ?? 'unknown'));
+    }
 
-        return [
-            'status' => 'accepted',
-            'message' => 'Если аккаунт создан, войдите с указанными данными.',
-        ];
+    /** @param array<string, mixed> $input */
+    public function verifyEmail(array $input, string $csrfToken): array
+    {
+        $this->session->verifyCsrf($csrfToken);
+        return $this->registration->verifyEmail($input);
+    }
+
+    /** @param array<string, mixed> $input */
+    public function resendVerification(array $input, string $csrfToken): array
+    {
+        $this->session->verifyCsrf($csrfToken);
+        return $this->registration->resendVerification($input, (string) ($_SERVER['REMOTE_ADDR'] ?? 'unknown'));
     }
 
     /** @param array<string, mixed> $input */

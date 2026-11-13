@@ -38,12 +38,26 @@ CREATE TABLE IF NOT EXISTS users (
     email VARCHAR(254) NOT NULL UNIQUE,
     password_hash TEXT NOT NULL,
     display_name VARCHAR(80),
+    email_verified_at TIMESTAMPTZ,
     region VARCHAR(5) NOT NULL DEFAULT 'RU',
     locale VARCHAR(10) NOT NULL DEFAULT 'ru-RU',
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     CONSTRAINT users_email_lowercase CHECK (email = lower(email))
 );
+
+CREATE TABLE IF NOT EXISTS pending_email_registrations (
+    email VARCHAR(254) PRIMARY KEY CHECK (email = lower(email)),
+    password_hash TEXT NOT NULL,
+    display_name VARCHAR(80),
+    code_hash TEXT NOT NULL,
+    expires_at TIMESTAMPTZ NOT NULL,
+    attempts SMALLINT NOT NULL DEFAULT 0 CHECK (attempts BETWEEN 0 AND 5),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS pending_email_registrations_expiry_idx
+    ON pending_email_registrations (expires_at);
 
 CREATE TABLE IF NOT EXISTS user_lists (
     id BIGSERIAL PRIMARY KEY,

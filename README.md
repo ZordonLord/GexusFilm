@@ -212,6 +212,19 @@ CORS_ALLOWED_ORIGINS=
 `CORS_ALLOWED_ORIGINS` только для реальных origin frontend, если frontend и API
 разнесены по origin. Не используйте wildcard CORS для credentials.
 
+Для регистрации нужен SMTP-сервис с TLS или SSL: задайте `MAIL_HOST`, `MAIL_PORT`,
+`MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_ENCRYPTION` (`tls` или `ssl`) и
+`MAIL_FROM_ADDRESS` в `backend/.env`. Без этих параметров backend не создаёт заявку.
+Письма с кодом не содержат пароля; код действует 10 минут, повторная отправка
+ограничена интервалом в 60 секунд.
+
+В production также обязательна Cloudflare Turnstile: задайте в `backend/.env`
+`TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` и точные домены через
+`TURNSTILE_ALLOWED_HOSTNAMES`. Тот же публичный site key задайте как
+`VITE_TURNSTILE_SITE_KEY` в окружении сборки frontend. В development без этих
+ключей капча отключена, но honeypot и IP rate limits остаются активны. Локальная
+регистрация всё равно требует рабочую SMTP-конфигурацию.
+
 Корневой `.env` в этом варианте не нужен: он используется только для подстановки
 параметров Docker Compose.
 

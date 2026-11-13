@@ -17,7 +17,7 @@ final class UserRepository implements UserRepositoryInterface
     public function findByEmail(string $email): ?array
     {
         $statement = $this->pdo->prepare(
-            'SELECT id, email, password_hash, display_name FROM users WHERE email = :email'
+            'SELECT id, email, password_hash, display_name, email_verified_at FROM users WHERE email = :email'
         );
         $statement->execute(['email' => $email]);
         $user = $statement->fetch();
@@ -31,7 +31,7 @@ final class UserRepository implements UserRepositoryInterface
             $statement = $this->pdo->prepare(
                 'INSERT INTO users (email, password_hash, display_name)
                 VALUES (:email, :password_hash, :display_name)
-                RETURNING id, email, display_name'
+                 RETURNING id, email, display_name, email_verified_at'
             );
             $statement->execute([
                 'email' => $email,
@@ -61,7 +61,7 @@ final class UserRepository implements UserRepositoryInterface
     }
 
     /** @param array<string, mixed> $user
-     *  @return array{id: int, email: string, password_hash?: string, display_name: ?string}
+     *  @return array{id: int, email: string, password_hash?: string, display_name: ?string, email_verified_at?: ?string}
      */
     private function normalizeUser(array $user, bool $includePasswordHash): array
     {
@@ -70,6 +70,12 @@ final class UserRepository implements UserRepositoryInterface
             'email' => (string) $user['email'],
             'display_name' => $user['display_name'] === null ? null : (string) $user['display_name'],
         ];
+
+        if (array_key_exists('email_verified_at', $user)) {
+            $result['email_verified_at'] = $user['email_verified_at'] === null
+                ? null
+                : (string) $user['email_verified_at'];
+        }
 
         if ($includePasswordHash) {
             $result['password_hash'] = (string) $user['password_hash'];

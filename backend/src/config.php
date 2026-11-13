@@ -111,7 +111,41 @@ function auth_rate_limit_config(): array
     return [
         'register' => max(1, (int) env_value('AUTH_RATE_LIMIT_REGISTER', '5')),
         'login' => max(1, (int) env_value('AUTH_RATE_LIMIT_LOGIN', '10')),
+        'verify' => max(1, (int) env_value('AUTH_RATE_LIMIT_VERIFY', '10')),
+        'resend' => max(1, (int) env_value('AUTH_RATE_LIMIT_RESEND', '3')),
         'window_seconds' => max(1, (int) env_value('AUTH_RATE_LIMIT_WINDOW_SECONDS', '60')),
+    ];
+}
+
+/** @return array{host: string, port: int, username: string, password: string, encryption: string, from_address: string, from_name: string} */
+function email_delivery_config(): array
+{
+    return [
+        'host' => env_value('MAIL_HOST'),
+        'port' => max(1, (int) env_value('MAIL_PORT', '587')),
+        'username' => env_value('MAIL_USERNAME'),
+        'password' => env_value('MAIL_PASSWORD'),
+        'encryption' => strtolower(env_value('MAIL_ENCRYPTION', 'tls')),
+        'from_address' => env_value('MAIL_FROM_ADDRESS'),
+        'from_name' => env_value('MAIL_FROM_NAME', 'GexusFilm'),
+    ];
+}
+
+/** @return array{site_key: string, secret_key: string, allowed_hostnames: list<string>, configured: bool} */
+function turnstile_config(): array
+{
+    $siteKey = env_value('TURNSTILE_SITE_KEY');
+    $secretKey = env_value('TURNSTILE_SECRET_KEY');
+    $hostnames = array_values(array_unique(array_filter(
+        array_map('strtolower', array_map('trim', explode(',', env_value('TURNSTILE_ALLOWED_HOSTNAMES')))),
+        static fn (string $hostname): bool => $hostname !== '',
+    )));
+
+    return [
+        'site_key' => $siteKey,
+        'secret_key' => $secretKey,
+        'allowed_hostnames' => $hostnames,
+        'configured' => $siteKey !== '' && $secretKey !== '' && $hostnames !== [],
     ];
 }
 

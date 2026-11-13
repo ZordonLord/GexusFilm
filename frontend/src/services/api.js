@@ -114,6 +114,10 @@ export const getCurrentUser = async () => {
 
 export const register = (data) => authenticatedWrite("post", "/auth/register", data);
 
+export const verifyEmail = (data) => authenticatedWrite("post", "/auth/verify-email", data);
+
+export const resendVerification = (data) => authenticatedWrite("post", "/auth/resend-verification", data);
+
 export const login = (data) => authenticatedWrite("post", "/auth/login", data);
 
 export const logout = () => authenticatedWrite("post", "/auth/logout");
