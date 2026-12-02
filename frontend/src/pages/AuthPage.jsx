@@ -40,7 +40,8 @@ export default function AuthPage() {
   }, [navigate]);
 
   useEffect(() => {
-    const captchaIsVisible = (mode === "register" && step === "form") || step === "resend";
+    const captchaIsVisible = status === "ready"
+      && ((mode === "register" && step === "form") || step === "resend");
     if (!captchaSiteKey || !captchaIsVisible || !captchaContainer.current) return undefined;
 
     let cancelled = false;
@@ -84,7 +85,7 @@ export default function AuthPage() {
         captchaWidget.current = null;
       }
     };
-  }, [captchaAction, captchaSiteKey, mode, step]);
+  }, [captchaAction, captchaSiteKey, mode, status, step]);
 
   const resetCaptcha = () => {
     setCaptchaToken("");
@@ -202,7 +203,7 @@ export default function AuthPage() {
           {status === "loading" ? (
             <p role="status">Проверяем сессию…</p>
           ) : (
-            <form className="auth-form" onSubmit={handleSubmit} aria-labelledby="auth-title">
+            <form key={`${step}-${mode}`} className="auth-form" onSubmit={handleSubmit} aria-labelledby="auth-title">
               {notice && <p className="auth-form__notice" role="status">{notice}</p>}
               {step === "verify" ? (
                 <>

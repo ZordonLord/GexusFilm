@@ -29,7 +29,7 @@ final class SiteRendererTest extends TestCase
         self::assertSame(200, http_response_code());
         self::assertSame(1, preg_match_all('/<h1\b/i', $html));
         self::assertStringContainsString('Фильмы и сериалы: каталог, подборки и описания — GexusFilm', $html);
-        self::assertStringContainsString('href="https://film.gexus.ru/"', $html);
+        self::assertStringContainsString('href="https://gexusfilm.net/"', $html);
         self::assertStringContainsString('href="/movie/42">Verified movie</a>', $html);
         self::assertStringContainsString('href="/tv/84">Verified TV show</a>', $html);
         self::assertSame(1, substr_count($html, '<h1'));
@@ -55,7 +55,7 @@ final class SiteRendererTest extends TestCase
         self::assertSame(1, $loaderCalls);
         self::assertStringContainsString('<h1>Фильмы в каталоге GexusFilm</h1>', $html);
         self::assertStringContainsString('href="/movie/42">Матрица</a>', $html);
-        self::assertStringContainsString('content="https://film.gexus.ru/movies"', $html);
+        self::assertStringContainsString('content="https://gexusfilm.net/movies"', $html);
         self::assertSame(200, http_response_code());
 
         $filtered = $this->renderer->render('/movies', ['sort_by' => 'year.desc'], static function (): array {
@@ -81,8 +81,8 @@ final class SiteRendererTest extends TestCase
         self::assertStringContainsString('Title &lt;script&gt;alert(1)&lt;/script&gt;', $html);
         self::assertStringContainsString('Title &lt;script&gt;alert(1)&lt;/script&gt; (1999)', $html);
         self::assertStringContainsString('Description with &amp; &lt;unsafe&gt; content.', $html);
-        self::assertStringContainsString('content="https://film.gexus.ru/movie/42"', $html);
-        self::assertStringContainsString('content="https://film.gexus.ru/tmdb-image/w500/poster_42.jpg"', $html);
+        self::assertStringContainsString('content="https://gexusfilm.net/movie/42"', $html);
+        self::assertStringContainsString('content="https://gexusfilm.net/tmdb-image/w500/poster_42.jpg"', $html);
         self::assertStringNotContainsString('<script>alert(1)</script>', $html);
         self::assertSame(1, preg_match_all('/<meta name="description"/i', $html));
         self::assertSame(1, preg_match_all('/<link rel="canonical"/i', $html));
@@ -124,7 +124,7 @@ final class SiteRendererTest extends TestCase
         self::assertStringContainsString('content="noindex,follow"', $html);
         self::assertStringContainsString('Описание фильма или сериала «Название сериала» на GexusFilm', $html);
         self::assertStringContainsString('content="video.tv_show"', $html);
-        self::assertStringContainsString('content="https://film.gexus.ru/tv/84"', $html);
+        self::assertStringContainsString('content="https://gexusfilm.net/tv/84"', $html);
     }
 
     public function testMediaRoutesWithInvalidIdentifiersReturnNoindex404(): void
@@ -171,11 +171,11 @@ final class SiteRendererTest extends TestCase
         ]];
         $sitemap = $this->renderer->renderSeoFile('/sitemap.xml', $catalogFeed);
 
-        self::assertStringContainsString('Sitemap: https://film.gexus.ru/sitemap.xml', $robots);
+        self::assertStringContainsString('Sitemap: https://gexusfilm.net/sitemap.xml', $robots);
         self::assertStringContainsString('Disallow: /api/', $robots);
-        self::assertStringContainsString('<loc>https://film.gexus.ru/</loc>', $sitemap);
-        self::assertStringContainsString('<loc>https://film.gexus.ru/movies</loc>', $sitemap);
-        self::assertStringContainsString('<loc>https://film.gexus.ru/tv</loc>', $sitemap);
+        self::assertStringContainsString('<loc>https://gexusfilm.net/</loc>', $sitemap);
+        self::assertStringContainsString('<loc>https://gexusfilm.net/movies</loc>', $sitemap);
+        self::assertStringContainsString('<loc>https://gexusfilm.net/tv</loc>', $sitemap);
         self::assertStringNotContainsString('/search', $sitemap);
         self::assertStringNotContainsString('/movie/', $sitemap);
 
@@ -186,21 +186,21 @@ final class SiteRendererTest extends TestCase
 
             return ['results' => [['id' => 1]]];
         });
-        self::assertStringContainsString('<loc>https://film.gexus.ru/movies</loc>', $partialSitemap);
-        self::assertStringNotContainsString('<loc>https://film.gexus.ru/tv</loc>', $partialSitemap);
+        self::assertStringContainsString('<loc>https://gexusfilm.net/movies</loc>', $partialSitemap);
+        self::assertStringNotContainsString('<loc>https://gexusfilm.net/tv</loc>', $partialSitemap);
 
         $emptySitemap = $this->renderer->renderSeoFile('/sitemap.xml', static fn (): array => ['results' => []]);
-        self::assertStringContainsString('<loc>https://film.gexus.ru/</loc>', $emptySitemap);
-        self::assertStringNotContainsString('<loc>https://film.gexus.ru/movies</loc>', $emptySitemap);
+        self::assertStringContainsString('<loc>https://gexusfilm.net/</loc>', $emptySitemap);
+        self::assertStringNotContainsString('<loc>https://gexusfilm.net/movies</loc>', $emptySitemap);
 
         $noResultsSitemap = $this->renderer->renderSeoFile('/sitemap.xml', static fn (): array => [
             'results' => [['id' => 1]],
             'total_results' => 0,
         ]);
-        self::assertStringNotContainsString('<loc>https://film.gexus.ru/movies</loc>', $noResultsSitemap);
+        self::assertStringNotContainsString('<loc>https://gexusfilm.net/movies</loc>', $noResultsSitemap);
 
         $emptySitemap = $this->renderer->renderSeoFile('/sitemap.xml', static fn (): array => ['results' => []]);
-        self::assertStringContainsString('<loc>https://film.gexus.ru/</loc>', $emptySitemap);
-        self::assertStringNotContainsString('<loc>https://film.gexus.ru/movies</loc>', $emptySitemap);
+        self::assertStringContainsString('<loc>https://gexusfilm.net/</loc>', $emptySitemap);
+        self::assertStringNotContainsString('<loc>https://gexusfilm.net/movies</loc>', $emptySitemap);
     }
 }
