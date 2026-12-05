@@ -314,65 +314,64 @@
   text-decoration: underline;
 }
 
-.movie-details__provider-groups {
+.movie-details__search-links {
   display: grid;
-  gap: 12px;
+  gap: 16px;
 }
 
-.movie-details__provider-group ul {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 140px), 1fr));
-  gap: 10px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.movie-details__provider-group li {
-  min-height: 44px;
+.movie-details__search-query {
+  padding: 14px 16px;
   border: 1px solid var(--border, rgba(255, 255, 255, .12));
-  border-radius: var(--radius-sm, 8px);
+  border-left: 3px solid var(--accent, #22d3ee);
+  border-radius: var(--radius-md, 12px);
   background: rgba(255, 255, 255, .045);
-  color: var(--text-secondary, #cbd5e1);
-  font-size: 12px;
 }
 
-.movie-details__provider-link {
-  display: flex;
-  min-height: 44px;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 8px;
-  border-radius: inherit;
-  color: inherit;
-  text-decoration: none;
+.movie-details__search-query-label {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--text-subtle, #94a3b8);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
 }
 
-.movie-details__provider-link:hover {
-  background: rgba(255, 255, 255, .07);
+.movie-details__search-query p {
+  margin: 0;
   color: var(--text, #f8fafc);
+  font-size: 15px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
 }
 
-.movie-details__provider-link:focus-visible {
-  outline: 3px solid var(--focus-ring-contrast, #bfdbfe);
-  outline-offset: 2px;
+.movie-details__search-hint {
+  margin: 0;
+  color: var(--text-muted, #b6c2d2);
+  font-size: 13px;
+  line-height: 1.5;
 }
 
-.movie-details__provider-link > span:nth-of-type(1) {
-  min-width: 0;
+.movie-details__search-note {
+  margin: 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--border, rgba(255, 255, 255, .12));
+  color: var(--text-muted, #b6c2d2);
+  font-size: 12px;
+  line-height: 1.5;
 }
 
-.movie-details__provider-external {
-  margin-inline-start: auto;
-  color: #bfdbfe;
-  font-size: 14px;
+.movie-details__catalog-search {
+  margin-top: 24px;
+  padding-top: 24px;
+  border-top: 1px solid var(--border, rgba(255, 255, 255, .12));
 }
 
-.movie-details__provider-group img {
-  width: 28px;
-  height: 28px;
-  flex: 0 0 auto;
-  border-radius: 8px;
+.movie-details__catalog-hint {
+  margin: -8px 0 16px;
+  color: var(--text-muted, #b6c2d2);
+  font-size: 13px;
+  line-height: 1.5;
 }
 
 .movie-details__muted,
@@ -647,10 +646,6 @@
 
   .movie-details__watch-columns {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .movie-details__provider-group ul {
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 140px), 1fr));
   }
 
   .movie-details__recommendations {
