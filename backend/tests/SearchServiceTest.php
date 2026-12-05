@@ -325,7 +325,7 @@ final class SearchServiceTest extends TestCase
 
         self::assertCount(3, array_unique($cacheKeys));
         foreach ($cacheKeys as $cacheKey) {
-            self::assertStringStartsWith('cache:discover-tmdb-page-cap-v2:', $cacheKey);
+            self::assertStringStartsWith('cache:discover-tmdb-page-cap-v3:', $cacheKey);
         }
         self::assertCount(3, $source->discoverMovieRequests);
     }

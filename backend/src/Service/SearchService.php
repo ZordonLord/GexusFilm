@@ -48,7 +48,7 @@ final class SearchService implements SearchServiceInterface
     {
         $criteria['page'] = $this->clampRequestedPage($criteria['page'], $criteria['per_page']);
         // Каталожный кэш содержит только выдачу источника; старые локальные ответы не переиспользуются.
-        $cacheKey = CacheKeyFactory::searchQuery('discover-tmdb-page-cap-v2', $criteria);
+        $cacheKey = CacheKeyFactory::searchQuery('discover-tmdb-page-cap-v3', $criteria);
         $cached = $this->getCached($cacheKey);
 
         if ($cached !== null) {
