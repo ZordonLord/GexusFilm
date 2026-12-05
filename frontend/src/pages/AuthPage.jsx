@@ -314,7 +314,7 @@ export default function AuthPage() {
                       type="password"
                       autoComplete="new-password"
                       minLength={8}
-                      pattern="(?=.*\\p{Lu})(?=.*\\p{Ll})(?=.*\\p{N})(?=.*[\\p{P}\\p{S}]).{8,}"
+                      pattern={"(?=.*\\p{Lu})(?=.*\\p{Ll})(?=.*\\p{N})(?=.*[\\p{P}\\p{S}]).{8,}"}
                       title="Не менее 8 символов: заглавная и строчная буквы, цифра и символ."
                       maxLength={1024}
                       required
