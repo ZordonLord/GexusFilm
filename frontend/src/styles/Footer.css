@@ -64,8 +64,8 @@
 
 .site-footer__tmdb img {
   display: block;
-  width: 92px;
-  height: 24px;
+  width: 120px;
+  height: 20px;
   object-fit: contain;
 }
 
@@ -91,6 +91,19 @@
 
 .site-footer__link:hover {
   color: var(--text);
+}
+
+.site-footer__link--button {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.site-footer__link--button:focus-visible {
+  outline: 3px solid var(--focus-ring-contrast);
+  outline-offset: 3px;
 }
 
 @media (max-width: 700px) {

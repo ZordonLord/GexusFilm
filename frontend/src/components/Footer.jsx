@@ -1,5 +1,7 @@
 // Подвал сайта — копирайт и ссылки
 
+import { resetCookieConsent } from "../utils/cookieConsent";
+
 import "../styles/Footer.css";
 
 export default function Footer() {
@@ -21,7 +23,7 @@ export default function Footer() {
           &copy; {year} GexusFilm. Все права защищены.
           <br />
           <a className="site-footer__tmdb" href="https://www.themoviedb.org" target="_blank" rel="noreferrer" aria-label="TMDB — The Movie Database">
-            <img src="https://www.themoviedb.org/assets/2/v4/logos/primary-green.svg" alt="TMDB" width="92" height="24" loading="lazy" onError={(event) => { event.currentTarget.hidden = true; }} />
+            <img src="/tmdb-logo.svg" alt="TMDB" width="120" height="20" loading="lazy" />
             <span>Данные и изображения TMDB</span>
           </a>
           <br />
@@ -43,6 +45,13 @@ export default function Footer() {
           >
             Контакты
           </a>
+          <button
+            type="button"
+            className="site-footer__link site-footer__link--button"
+            onClick={resetCookieConsent}
+          >
+            Настройки куки
+          </button>
         </div>
       </div>
     </footer>

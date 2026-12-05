@@ -379,10 +379,10 @@ sudo systemctl reload nginx
 
 Для production настройте HTTPS (например, через Certbot), firewall и резервное
 копирование PostgreSQL с хранением копии вне сервера и тестом восстановления.
-Production deployment ещё не выполнялся. Перед ним обязательны HTTPS и Secure
-session cookie, явные CORS/proxy/session-storage настройки, резервная копия БД с
-проверенным восстановлением и отдельное решение по password recovery/email
-verification; подробнее — заметки Obsidian `Decisions` и `ProductBacklog`.
+Production deployment выполнен: HTTPS, Secure session cookie, CORS/proxy и
+миграции настроены. Остаются password recovery, проверенный backup/restore и
+финальный session/rate-limit review; подробнее — заметки Obsidian `Decisions` и
+`ProductBacklog`.
 
 ## API
 
@@ -423,6 +423,15 @@ cookie-auth запросы защищены CSRF-токеном из `GET /api/a
 ответов, но не ограничивает полноту поиска и каталога локальными записями.
 Контракт сохраняет формат `page/results/total_pages/total_results`; детали и
 параметры находятся в заметке Obsidian `01_Projects/GexusFilm/06_APIStandards`.
+
+## Cookie consent
+
+Необходимая session cookie нужна для входа и работает без отдельного согласия.
+Согласие требуется только для новых записей избранного и истории посещений;
+удаление уже сохранённых данных доступно без согласия. Выбор хранится в
+`localStorage`; изменить его можно кнопкой «Настройки куки» в подвале. Проверка
+выполняется на frontend; прямой вызов API её не заменяет и не считается
+подтверждением согласия.
 
 ## Проверки
 

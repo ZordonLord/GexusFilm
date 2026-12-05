@@ -158,8 +158,10 @@ export default function MediaHero({ media, type = "movie" }) {
       const nextState = await setFavorite(type, Number(media.id), !isFavorite);
       setIsFavorite(nextState);
       setFavoriteMessage(nextState ? "Добавлено в избранное." : "Удалено из избранного.");
-    } catch {
-      setFavoriteMessage("Не удалось обновить избранное. Попробуйте ещё раз.");
+    } catch (error) {
+      setFavoriteMessage(error?.code === "COOKIE_CONSENT_REQUIRED"
+        ? "Разрешите необязательные функции в настройках куки."
+        : "Не удалось обновить избранное. Попробуйте ещё раз.");
     } finally {
       setFavoritePending(false);
     }

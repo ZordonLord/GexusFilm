@@ -2,6 +2,8 @@
 
 import axios from "axios";
 
+import { hasCookieConsent } from "../utils/cookieConsent";
+
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "";
 
 const api = axios.create({
@@ -96,7 +98,13 @@ export const getTvGenres = () =>
 
 // -- Authentication --
 
-async function authenticatedWrite(method, endpoint, data = {}) {
+async function authenticatedWrite(method, endpoint, data = {}, { requireConsent = false } = {}) {
+  if (requireConsent && !hasCookieConsent()) {
+    const error = new Error("Cookie consent required");
+    error.code = "COOKIE_CONSENT_REQUIRED";
+    throw error;
+  }
+
   const { data: csrf } = await api.get("/auth/csrf");
   const response = await api.request({
     method,
@@ -133,7 +141,7 @@ export const getMediaByType = (mediaType, sourceId) => {
 };
 
 export const recordMediaVisit = (mediaType, sourceId) =>
-  authenticatedWrite("post", `/me/history/${mediaType}/${sourceId}`);
+  authenticatedWrite("post", `/me/history/${mediaType}/${sourceId}`, {}, { requireConsent: true });
 
 export const clearVisitHistory = () => authenticatedWrite("delete", "/me/history");
 
@@ -141,4 +149,9 @@ export const getFavoriteStatus = async (mediaType, sourceId) =>
   (await api.get(`/me/favorites/${mediaType}/${sourceId}`)).data.is_favorite;
 
 export const setFavorite = async (mediaType, sourceId, isFavorite) =>
-  (await authenticatedWrite(isFavorite ? "post" : "delete", `/me/favorites/${mediaType}/${sourceId}`)).is_favorite;
+  (await authenticatedWrite(
+    isFavorite ? "post" : "delete",
+    `/me/favorites/${mediaType}/${sourceId}`,
+    {},
+    { requireConsent: isFavorite },
+  )).is_favorite;

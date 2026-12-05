@@ -12,6 +12,7 @@ import NotFoundPage from "./pages/NotFoundPage";
 import { AuthProvider } from "./contexts/AuthContext";
 import { SidebarProvider } from "./components/SidebarProvider";
 import PageMetadata from "./components/PageMetadata";
+import CookieConsent from "./components/CookieConsent";
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -19,6 +20,14 @@ function ScrollToTop() {
   useEffect(() => {
     window.scrollTo({ top: 0, left: 0, behavior: "auto" });
   }, [pathname]);
+
+  return null;
+}
+
+function RemoveSeoFallback() {
+  useEffect(() => {
+    document.getElementById("seo-fallback")?.remove();
+  }, []);
 
   return null;
 }
@@ -102,6 +111,7 @@ export default function App() {
     <BrowserRouter>
       <RouteMetadata />
       <ScrollToTop />
+      <RemoveSeoFallback />
       <AuthProvider>
         <SidebarProvider>
           <a className="seo-content-skip-link" href="#main-content">
@@ -122,6 +132,7 @@ export default function App() {
           </Routes>
         </SidebarProvider>
       </AuthProvider>
+      <CookieConsent />
     </BrowserRouter>
   );
 }
