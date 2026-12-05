@@ -12,7 +12,6 @@ use App\Repository\UserRepositoryInterface;
 
 final class RegistrationService
 {
-    private const PASSWORD_MAX_BYTES = 1024;
     private const CODE_LENGTH = 6;
     private const CODE_TTL_SECONDS = 600;
     private const CODE_RESEND_COOLDOWN_SECONDS = 60;
@@ -108,7 +107,7 @@ final class RegistrationService
                 ['field' => 'code', 'issue' => 'format'],
             ]);
         }
-        $password = $this->validatePassword($input['password'] ?? null);
+        $password = PasswordPolicy::validate($input['password'] ?? null);
 
         $user = $this->users->findByEmail($email);
         $storedCode = $user === null ? $this->verificationCodes->findActiveCode($email) : null;
@@ -187,7 +186,7 @@ final class RegistrationService
         }
 
         try {
-            $password = $this->validatePassword($password);
+            $password = PasswordPolicy::validate($password);
         } catch (ValidationException) {
             $details[] = ['field' => 'password', 'issue' => 'complexity'];
         }
@@ -216,25 +215,6 @@ final class RegistrationService
         }
 
         return strtolower(trim($email));
-    }
-
-    private function validatePassword(mixed $password): string
-    {
-        if (!is_string($password) || strlen($password) > self::PASSWORD_MAX_BYTES || mb_strlen($password) < 8) {
-            throw new ValidationException('Пароль не соответствует требованиям', [
-                ['field' => 'password', 'issue' => 'complexity'],
-            ]);
-        }
-
-        foreach (['/\p{Lu}/u', '/\p{Ll}/u', '/\p{N}/u', '/[\p{P}\p{S}]/u'] as $requirement) {
-            if (preg_match($requirement, $password) !== 1) {
-                throw new ValidationException('Пароль не соответствует требованиям', [
-                    ['field' => 'password', 'issue' => 'complexity'],
-                ]);
-            }
-        }
-
-        return $password;
     }
 
     /** @return array{status: string, message: string} */

@@ -113,6 +113,8 @@ function auth_rate_limit_config(): array
         'login' => max(1, (int) env_value('AUTH_RATE_LIMIT_LOGIN', '10')),
         'verify' => max(1, (int) env_value('AUTH_RATE_LIMIT_VERIFY', '10')),
         'resend' => max(1, (int) env_value('AUTH_RATE_LIMIT_RESEND', '3')),
+        'forgot' => max(1, (int) env_value('AUTH_RATE_LIMIT_FORGOT', '3')),
+        'reset' => max(1, (int) env_value('AUTH_RATE_LIMIT_RESET', '5')),
         'window_seconds' => max(1, (int) env_value('AUTH_RATE_LIMIT_WINDOW_SECONDS', '60')),
     ];
 }

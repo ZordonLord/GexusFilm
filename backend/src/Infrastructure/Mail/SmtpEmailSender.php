@@ -28,6 +28,24 @@ final class SmtpEmailSender implements EmailSenderInterface
 
     public function sendVerificationCode(string $email, string $code): void
     {
+        $this->sendCode(
+            $email,
+            'Код подтверждения GexusFilm',
+            "Ваш код подтверждения: {$code}\n\nКод действует 10 минут. Если вы не создавали аккаунт, проигнорируйте это письмо.",
+        );
+    }
+
+    public function sendPasswordResetCode(string $email, string $code): void
+    {
+        $this->sendCode(
+            $email,
+            'Сброс пароля GexusFilm',
+            "Код для сброса пароля: {$code}\n\nКод действует 10 минут. Если вы не запрашивали сброс, проигнорируйте это письмо.",
+        );
+    }
+
+    private function sendCode(string $email, string $subject, string $body): void
+    {
         if (!$this->isAvailable()) {
             throw new ServiceUnavailableException('Email delivery is not configured', 30);
         }
@@ -48,11 +66,11 @@ final class SmtpEmailSender implements EmailSenderInterface
             $mail->CharSet = PHPMailer::CHARSET_UTF8;
             $mail->setFrom((string) $this->config['from_address'], (string) $this->config['from_name']);
             $mail->addAddress($email);
-            $mail->Subject = 'Код подтверждения GexusFilm';
-            $mail->Body = "Ваш код подтверждения: {$code}\n\nКод действует 10 минут. Если вы не создавали аккаунт, проигнорируйте это письмо.";
+            $mail->Subject = $subject;
+            $mail->Body = $body;
             $mail->send();
         } catch (Throwable $exception) {
-            error_log('Verification email delivery failed: ' . $exception::class);
+            error_log('Email delivery failed: ' . $exception::class);
             throw new ServiceUnavailableException('Email delivery failed', 30);
         }
     }

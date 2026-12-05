@@ -20,8 +20,10 @@ use App\Http\Controllers\AuthController;
 use App\Http\AuthSession;
 use App\Repository\UserRepository;
 use App\Repository\EmailVerificationRepository;
+use App\Repository\PasswordResetRepository;
 use App\Repository\UserMediaRepository;
 use App\Service\AuthService;
+use App\Service\PasswordResetService;
 use App\Service\RegistrationService;
 use App\Service\UserMediaService;
 use App\Http\Controllers\UserMediaController;
@@ -135,16 +137,25 @@ function auth_controller(): AuthController
         )
         : null;
 
+    $emailSender = new SmtpEmailSender(email_delivery_config());
+
     $controller = new AuthController(
         new AuthService($users),
         new RegistrationService(
             $users,
             new EmailVerificationRepository($pdo),
-            new SmtpEmailSender(email_delivery_config()),
+            $emailSender,
             $turnstile,
             app_environment() !== 'development',
         ),
-        new AuthSession(),
+        new PasswordResetService(
+            $users,
+            new PasswordResetRepository($pdo),
+            $emailSender,
+            $turnstile,
+            app_environment() !== 'development',
+        ),
+        new AuthSession($users),
     );
 
     return $controller;
@@ -158,9 +169,10 @@ function user_media_controller(): UserMediaController
         return $controller;
     }
 
+    $pdo = Database::connect();
     $controller = new UserMediaController(
-        new UserMediaService(new UserMediaRepository(Database::connect())),
-        new AuthSession(),
+        new UserMediaService(new UserMediaRepository($pdo)),
+        new AuthSession(new UserRepository($pdo)),
     );
 
     return $controller;

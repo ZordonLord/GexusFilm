@@ -182,6 +182,8 @@ if (!$isHealthRoute && !$isOptionsRequest && $isApiRequest) {
         '/api/auth/login' => 'login',
         '/api/auth/verify-email' => 'verify',
         '/api/auth/resend-verification' => 'resend',
+        '/api/auth/forgot-password' => 'forgot',
+        '/api/auth/reset-password' => 'reset',
     ];
     if (isset($authActions[$path])) {
         $authAction = $authActions[$path];

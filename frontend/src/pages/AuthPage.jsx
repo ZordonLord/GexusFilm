@@ -1,7 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 
-import { getCurrentUser, login, register, resendVerification, verifyEmail } from "../services/api";
+import {
+  getCurrentUser,
+  login,
+  register,
+  requestPasswordReset,
+  resendVerification,
+  resetPassword,
+  verifyEmail,
+} from "../services/api";
 import Header from "../components/Header";
 import { useAuth } from "../contexts/useAuth";
 
@@ -17,12 +25,13 @@ export default function AuthPage() {
   const [notice, setNotice] = useState("");
   const [step, setStep] = useState("form");
   const [verificationEmail, setVerificationEmail] = useState("");
+  const [resetEmail, setResetEmail] = useState("");
   const [captchaToken, setCaptchaToken] = useState("");
   const [captchaError, setCaptchaError] = useState("");
   const captchaContainer = useRef(null);
   const captchaWidget = useRef(null);
   const captchaSiteKey = import.meta.env.VITE_TURNSTILE_SITE_KEY || "";
-  const captchaAction = step === "resend" ? "email" : "register";
+  const captchaAction = step === "forgot" ? "forgot" : step === "resend" ? "email" : "register";
   const { setUser } = useAuth();
   useEffect(() => {
     let active = true;
@@ -41,7 +50,7 @@ export default function AuthPage() {
 
   useEffect(() => {
     const captchaIsVisible = status === "ready"
-      && ((mode === "register" && step === "form") || step === "resend");
+      && ((mode === "register" && step === "form") || step === "resend" || step === "forgot");
     if (!captchaSiteKey || !captchaIsVisible || !captchaContainer.current) return undefined;
 
     let cancelled = false;
@@ -101,7 +110,32 @@ export default function AuthPage() {
     const form = new FormData(event.currentTarget);
 
     try {
-      if (step === "verify") {
+      if (step === "forgot") {
+        if (captchaSiteKey && !captchaToken) {
+          setError("Подтвердите, что вы не робот.");
+          return;
+        }
+        const email = String(form.get("email")).trim();
+        const result = await requestPasswordReset({
+          email,
+          captcha_token: captchaToken,
+          website: form.get("website"),
+        });
+        setResetEmail(email);
+        setNotice(result.message);
+        setStep("reset");
+        resetCaptcha();
+      } else if (step === "reset") {
+        const result = await resetPassword({
+          email: resetEmail,
+          code: form.get("code"),
+          password: form.get("password"),
+        });
+        setNotice(result.message);
+        setMode("login");
+        setVerificationEmail(resetEmail);
+        setStep("form");
+      } else if (step === "verify") {
         const result = await verifyEmail({
           email: verificationEmail,
           code: form.get("code"),
@@ -153,14 +187,17 @@ export default function AuthPage() {
           resetCaptcha();
         }
         else if (fields.includes("password")) setError("Пароль должен содержать не менее 8 символов, заглавную и строчную буквы, цифру и символ.");
+        else if (fields.includes("code")) setError("Введите шестизначный код из письма.");
         else if (step === "verify") setError("Введите корректный адрес и шестизначный код.");
         else setError("Проверьте адрес электронной почты и пароль.");
       }
       else if (code === "RATE_LIMITED") setError("Слишком много попыток. Попробуйте позже.");
+      else if (code === "SERVICE_UNAVAILABLE") setError("Отправка писем временно недоступна. Попробуйте позже.");
       else if (code === "UNAUTHORIZED" && step === "verify") setError("Код или пароль неверен, срок действия кода истёк либо он уже использован.");
+      else if (code === "UNAUTHORIZED" && step === "reset") setError("Код неверен, срок действия истёк либо он уже использован.");
       else if (code === "UNAUTHORIZED") setError("Неверный адрес электронной почты или пароль.");
       else setError("Не удалось выполнить запрос. Попробуйте ещё раз.");
-      if (mode === "register" || step === "resend") resetCaptcha();
+      if (mode === "register" || step === "resend" || step === "forgot") resetCaptcha();
     } finally {
       setSubmitting(false);
     }
@@ -174,6 +211,14 @@ export default function AuthPage() {
     setStep("resend");
   };
 
+  const beginForgot = () => {
+    setError("");
+    setNotice("");
+    setCaptchaError("");
+    resetCaptcha();
+    setStep("forgot");
+  };
+
   const toggleMode = () => {
     setError("");
     setNotice("");
@@ -182,7 +227,17 @@ export default function AuthPage() {
     setMode((current) => current === "login" ? "register" : "login");
   };
 
-  const title = step === "verify" ? "Подтвердите почту" : step === "resend" ? "Отправить код повторно" : mode === "login" ? "С возвращением" : "Создать аккаунт";
+  const title = step === "verify"
+    ? "Подтвердите почту"
+    : step === "resend"
+      ? "Отправить код повторно"
+      : step === "forgot"
+        ? "Восстановить пароль"
+        : step === "reset"
+          ? "Новый пароль"
+          : mode === "login"
+            ? "С возвращением"
+            : "Создать аккаунт";
 
   return (
     <div className="auth-page">
@@ -196,16 +251,85 @@ export default function AuthPage() {
               ? `Введите код из письма для ${verificationEmail} и пароль, указанный при регистрации.`
               : step === "resend"
                 ? "Если для этого адреса доступна повторная отправка, мы пришлём новый код."
-                : mode === "login"
-                  ? "Войдите, чтобы продолжить."
-                  : "Сохраняйте фильмы и сериалы в личных списках."}
+                : step === "forgot"
+                  ? "Укажите почту аккаунта — мы отправим код для сброса пароля."
+                  : step === "reset"
+                    ? `Введите код из письма для ${resetEmail} и новый пароль.`
+                    : mode === "login"
+                      ? "Войдите, чтобы продолжить."
+                      : "Сохраняйте фильмы и сериалы в личных списках."}
           </p>
           {status === "loading" ? (
             <p role="status">Проверяем сессию…</p>
           ) : (
             <form key={`${step}-${mode}`} className="auth-form" onSubmit={handleSubmit} aria-labelledby="auth-title">
               {notice && <p className="auth-form__notice" role="status">{notice}</p>}
-              {step === "verify" ? (
+              {step === "forgot" ? (
+                <>
+                  <label className="auth-form__field" htmlFor="forgot-email">
+                    <span>Электронная почта</span>
+                    <input id="forgot-email" name="email" type="email" autoComplete="email" spellCheck="false" maxLength={254} defaultValue={verificationEmail || undefined} required />
+                  </label>
+                  <div className="auth-form__honeypot" aria-hidden="true">
+                    <label htmlFor="forgot-website">Оставьте это поле пустым</label>
+                    <input id="forgot-website" name="website" type="text" tabIndex={-1} autoComplete="off" />
+                  </div>
+                  {captchaSiteKey && (
+                    <div className="auth-form__captcha-wrap">
+                      <div ref={captchaContainer} className="auth-form__captcha" />
+                      <p className="auth-form__hint">Для защиты формы используется Cloudflare Turnstile.</p>
+                    </div>
+                  )}
+                  {captchaError && <p className="auth-form__error" role="alert">{captchaError}</p>}
+                  {error && <p className="auth-form__error" role="alert">{error}</p>}
+                  <button className="auth-form__submit" type="submit" disabled={submitting}>
+                    {submitting ? "Отправляем…" : "Отправить код"}
+                  </button>
+                  <button className="auth-form__secondary" type="button" onClick={() => { setMode("login"); setStep("form"); setError(""); }}>
+                    Вернуться к входу
+                  </button>
+                </>
+              ) : step === "reset" ? (
+                <>
+                  <p className="auth-form__hint">Код отправлен на {resetEmail}. Если письма нет, запросите новый код.</p>
+                  <label className="auth-form__field" htmlFor="reset-code">
+                    <span>Код из письма</span>
+                    <input
+                      id="reset-code"
+                      name="code"
+                      type="text"
+                      inputMode="numeric"
+                      autoComplete="one-time-code"
+                      pattern="[0-9]{6}"
+                      title="Введите шестизначный код из письма."
+                      maxLength={6}
+                      required
+                    />
+                  </label>
+                  <label className="auth-form__field" htmlFor="reset-password">
+                    <span>Новый пароль</span>
+                    <input
+                      id="reset-password"
+                      name="password"
+                      type="password"
+                      autoComplete="new-password"
+                      minLength={8}
+                      pattern="(?=.*\\p{Lu})(?=.*\\p{Ll})(?=.*\\p{N})(?=.*[\\p{P}\\p{S}]).{8,}"
+                      title="Не менее 8 символов: заглавная и строчная буквы, цифра и символ."
+                      maxLength={1024}
+                      required
+                    />
+                  </label>
+                  <p className="auth-form__hint">Не менее 8 символов: заглавная и строчная буквы, цифра и символ.</p>
+                  {error && <p className="auth-form__error" role="alert">{error}</p>}
+                  <button className="auth-form__submit" type="submit" disabled={submitting}>
+                    {submitting ? "Сохраняем…" : "Сохранить пароль"}
+                  </button>
+                  <button className="auth-form__secondary" type="button" onClick={beginForgot}>
+                    Запросить новый код
+                  </button>
+                </>
+              ) : step === "verify" ? (
                 <>
                   <label className="auth-form__field" htmlFor="verification-code">
                     <span>Код подтверждения</span>
@@ -296,6 +420,11 @@ export default function AuthPage() {
                   </label>
                   {mode === "register" && (
                     <p id="password-hint" className="auth-form__hint">Не менее 8 символов: заглавная и строчная буквы, цифра и символ.</p>
+                  )}
+                  {mode === "login" && (
+                    <button className="auth-form__secondary" type="button" onClick={beginForgot}>
+                      Забыли пароль?
+                    </button>
                   )}
                   {mode === "register" && (
                     <div className="auth-form__honeypot" aria-hidden="true">

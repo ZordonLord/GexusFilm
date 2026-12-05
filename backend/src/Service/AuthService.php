@@ -19,7 +19,7 @@ final class AuthService
     }
 
     /** @param array<string, mixed> $input
-     *  @return array{id: int, email: string, display_name: ?string}
+     *  @return array{id: int, email: string, display_name: ?string, session_version: int}
      */
     public function login(array $input): array
     {
@@ -46,7 +46,9 @@ final class AuthService
             throw new EmailNotVerifiedException();
         }
 
-        return $this->publicUser($user);
+        return $this->publicUser($user) + [
+            'session_version' => (int) ($user['session_version'] ?? 0),
+        ];
     }
 
     /** @return array{id: int, email: string, display_name: ?string} */

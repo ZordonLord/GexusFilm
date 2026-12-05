@@ -5,11 +5,16 @@ declare(strict_types=1);
 namespace App\Http;
 
 use App\Exception\UnauthorizedException;
+use App\Repository\UserRepositoryInterface;
 use RuntimeException;
 
 final class AuthSession
 {
     private const COOKIE_NAME = 'gexusfilm_session';
+
+    public function __construct(private ?UserRepositoryInterface $users = null)
+    {
+    }
 
     public function start(): void
     {
@@ -52,6 +57,10 @@ final class AuthSession
         $expiresAt = $_SESSION['expires_at'] ?? null;
 
         $isAuthenticated = is_int($userId) && $userId > 0 && is_int($expiresAt) && $expiresAt > time();
+        if ($isAuthenticated && !$this->sessionVersionMatches($userId)) {
+            $isAuthenticated = false;
+        }
+
         if (!$isAuthenticated) {
             $_SESSION = [];
             session_destroy();
@@ -86,7 +95,7 @@ final class AuthSession
         }
     }
 
-    public function authenticate(int $userId): void
+    public function authenticate(int $userId, int $sessionVersion = 0): void
     {
         $this->start();
         if (!session_regenerate_id(true)) {
@@ -95,6 +104,7 @@ final class AuthSession
 
         $_SESSION = [
             'user_id' => $userId,
+            'session_version' => $sessionVersion,
             'csrf_token' => bin2hex(random_bytes(32)),
             'expires_at' => time() + 7200,
         ];
@@ -105,13 +115,31 @@ final class AuthSession
         $this->start();
         $userId = $_SESSION['user_id'] ?? null;
         $expiresAt = $_SESSION['expires_at'] ?? null;
-        if (!is_int($userId) || $userId < 1 || !is_int($expiresAt) || $expiresAt <= time()) {
+        if (
+            !is_int($userId)
+            || $userId < 1
+            || !is_int($expiresAt)
+            || $expiresAt <= time()
+            || !$this->sessionVersionMatches($userId)
+        ) {
             $_SESSION = [];
             session_destroy();
             throw new UnauthorizedException('Требуется вход в аккаунт');
         }
 
         return $userId;
+    }
+
+    private function sessionVersionMatches(int $userId): bool
+    {
+        if ($this->users === null) {
+            return true;
+        }
+
+        $currentVersion = $this->users->findSessionVersion($userId);
+
+        return $currentVersion !== null
+            && $currentVersion === (int) ($_SESSION['session_version'] ?? 0);
     }
 
     public function logout(): void

@@ -39,6 +39,7 @@ CREATE TABLE IF NOT EXISTS users (
     password_hash TEXT NOT NULL,
     display_name VARCHAR(80),
     email_verified_at TIMESTAMPTZ,
+    session_version INTEGER NOT NULL DEFAULT 0,
     region VARCHAR(5) NOT NULL DEFAULT 'RU',
     locale VARCHAR(10) NOT NULL DEFAULT 'ru-RU',
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -58,6 +59,17 @@ CREATE TABLE IF NOT EXISTS pending_email_registrations (
 
 CREATE INDEX IF NOT EXISTS pending_email_registrations_expiry_idx
     ON pending_email_registrations (expires_at);
+
+CREATE TABLE IF NOT EXISTS password_reset_requests (
+    email VARCHAR(254) PRIMARY KEY CHECK (email = lower(email)),
+    code_hash TEXT NOT NULL,
+    expires_at TIMESTAMPTZ NOT NULL,
+    attempts SMALLINT NOT NULL DEFAULT 0 CHECK (attempts BETWEEN 0 AND 5),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS password_reset_requests_expiry_idx
+    ON password_reset_requests (expires_at);
 
 CREATE TABLE IF NOT EXISTS user_lists (
     id BIGSERIAL PRIMARY KEY,

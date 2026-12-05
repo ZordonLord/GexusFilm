@@ -7,6 +7,7 @@ namespace App\Tests;
 use App\Exception\ForbiddenException;
 use App\Exception\UnauthorizedException;
 use App\Http\AuthSession;
+use App\Tests\Support\UserRepositoryStub;
 use PHPUnit\Framework\TestCase;
 
 final class AuthSessionTest extends TestCase
@@ -71,6 +72,29 @@ final class AuthSessionTest extends TestCase
         self::assertNotSame($previousSessionId, session_id());
         self::assertSame(42, $session->requireUserId());
         self::assertArrayNotHasKey('password', $_SESSION);
+    }
+
+    public function testSessionIsRejectedWhenPasswordResetIncrementsVersion(): void
+    {
+        $users = new UserRepositoryStub();
+        $users->storedUser = [
+            'id' => 42,
+            'email' => 'user@example.com',
+            'password_hash' => 'hash',
+            'display_name' => null,
+            'email_verified_at' => '2026-01-01 00:00:00+00',
+            'session_version' => 1,
+        ];
+        $users->sessionVersion = 1;
+        $session = new AuthSession($users);
+        $session->csrfToken();
+        $session->authenticate(42, 1);
+
+        self::assertSame(42, $session->requireUserId());
+
+        $users->sessionVersion = 2;
+
+        self::assertFalse($session->isAuthenticated());
     }
 
     public function testAnonymousSessionCannotReadUserIdentity(): void

@@ -17,7 +17,7 @@ final class UserRepository implements UserRepositoryInterface
     public function findByEmail(string $email): ?array
     {
         $statement = $this->pdo->prepare(
-            'SELECT id, email, password_hash, display_name, email_verified_at FROM users WHERE email = :email'
+            'SELECT id, email, password_hash, display_name, email_verified_at, session_version FROM users WHERE email = :email'
         );
         $statement->execute(['email' => $email]);
         $user = $statement->fetch();
@@ -60,8 +60,17 @@ final class UserRepository implements UserRepositoryInterface
         return $user === false ? null : $this->normalizeUser($user, false);
     }
 
+    public function findSessionVersion(int $id): ?int
+    {
+        $statement = $this->pdo->prepare('SELECT session_version FROM users WHERE id = :id');
+        $statement->execute(['id' => $id]);
+        $version = $statement->fetchColumn();
+
+        return $version === false ? null : (int) $version;
+    }
+
     /** @param array<string, mixed> $user
-     *  @return array{id: int, email: string, password_hash?: string, display_name: ?string, email_verified_at?: ?string}
+     *  @return array{id: int, email: string, password_hash?: string, display_name: ?string, email_verified_at?: ?string, session_version?: int}
      */
     private function normalizeUser(array $user, bool $includePasswordHash): array
     {
@@ -75,6 +84,10 @@ final class UserRepository implements UserRepositoryInterface
             $result['email_verified_at'] = $user['email_verified_at'] === null
                 ? null
                 : (string) $user['email_verified_at'];
+        }
+
+        if (array_key_exists('session_version', $user)) {
+            $result['session_version'] = (int) $user['session_version'];
         }
 
         if ($includePasswordHash) {

@@ -28,7 +28,18 @@ function createRouter(): Router
     });
 
     $router->post('/api/auth/resend-verification', static function (array $params): void {
-        json_response(auth_controller()->resendVerification($params, request_csrf_token()), 202);
+        json_response(
+            auth_controller()->resendVerification($params, request_csrf_token()),
+            202,
+        );
+    });
+
+    $router->post('/api/auth/forgot-password', static function (array $params): void {
+        json_response(auth_controller()->forgotPassword($params, request_csrf_token()), 202);
+    });
+
+    $router->post('/api/auth/reset-password', static function (array $params): void {
+        json_response(auth_controller()->resetPassword($params, request_csrf_token()));
     });
 
     $router->post('/api/auth/login', static function (array $params): void {

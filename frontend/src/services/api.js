@@ -126,6 +126,10 @@ export const verifyEmail = (data) => authenticatedWrite("post", "/auth/verify-em
 
 export const resendVerification = (data) => authenticatedWrite("post", "/auth/resend-verification", data);
 
+export const requestPasswordReset = (data) => authenticatedWrite("post", "/auth/forgot-password", data);
+
+export const resetPassword = (data) => authenticatedWrite("post", "/auth/reset-password", data);
+
 export const login = (data) => authenticatedWrite("post", "/auth/login", data);
 
 export const logout = () => authenticatedWrite("post", "/auth/logout");
