@@ -379,10 +379,10 @@ sudo systemctl reload nginx
 
 Для production настройте HTTPS (например, через Certbot), firewall и резервное
 копирование PostgreSQL с хранением копии вне сервера и тестом восстановления.
-Production deployment выполнен: HTTPS, Secure session cookie, CORS/proxy и
-миграции настроены. Остаются password recovery, проверенный backup/restore и
-финальный session/rate-limit review; подробнее — заметки Obsidian `Decisions` и
-`ProductBacklog`.
+Production deployment выполнен: HTTPS, Secure session cookie, CORS/proxy, миграции
+и ежедневный PostgreSQL backup с проверенным восстановлением настроены. Остаются
+password recovery и финальный session/rate-limit review; подробнее — заметки
+Obsidian `Decisions` и `ProductBacklog`.
 
 ## API
 
