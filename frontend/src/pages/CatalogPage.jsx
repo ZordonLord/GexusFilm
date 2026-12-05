@@ -152,6 +152,7 @@ export default function CatalogPage({ movieOnly = false, tvOnly = false }) {
   // Загрузка контента
   useEffect(() => {
     let cancelled = false;
+    const controller = new AbortController();
 
     async function loadContent() {
       setLoading(true);
@@ -173,27 +174,30 @@ export default function CatalogPage({ movieOnly = false, tvOnly = false }) {
         params.released_only = urlState.releasedOnly ? 1 : 0;
 
         const data = mediaType === "tv"
-          ? await getDiscoverTv(params)
-          : await getDiscoverMovies(params);
+          ? await getDiscoverTv(params, { signal: controller.signal })
+          : await getDiscoverMovies(params, { signal: controller.signal });
 
         if (cancelled) return;
 
         setItems(data.results || []);
         setTotalPages(data.total_pages || 1);
       } catch (error) {
+        if (cancelled) return;
+
         console.error("Ошибка загрузки каталога:", error);
-        if (!cancelled) {
-          setItems([]);
-          setTotalPages(1);
-          setError("Не удалось загрузить каталог. Попробуйте ещё раз.");
-        }
+        setItems([]);
+        setTotalPages(1);
+        setError("Не удалось загрузить каталог. Попробуйте ещё раз.");
       } finally {
         if (!cancelled) setLoading(false);
       }
     }
 
     loadContent();
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
   }, [mediaType, page, perPage, selectedGenres, excludedGenreIds, year, yearFrom, yearTo, minRating, voteCountGte, country, sortBy, urlState.releasedOnly, reloadKey]);
 
   // Сброс страницы при смене фильтров

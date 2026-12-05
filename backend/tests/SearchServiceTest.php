@@ -238,6 +238,45 @@ final class SearchServiceTest extends TestCase
         }
     }
 
+    public function testDiscoverSlicesNonMultiplePerPageAndKeepsPageOffset(): void
+    {
+        foreach (
+            [
+                ['page' => 1, 'first_id' => 1, 'upstream_pages' => [1, 2, 3]],
+                ['page' => 2, 'first_id' => 51, 'upstream_pages' => [3, 4, 5]],
+            ] as $case
+        ) {
+            $source = new StubContentSource();
+            foreach (range(1, 10) as $upstreamPage) {
+                $source->discoverMovieResponses[$upstreamPage] = [
+                    'page' => $upstreamPage,
+                    'results' => array_map(
+                        static fn (int $item): array => ['id' => (($upstreamPage - 1) * 20) + $item],
+                        range(1, 20),
+                    ),
+                    'total_pages' => 10,
+                    'total_results' => 200,
+                ];
+            }
+            $mediaRepository = $this->createMock(MovieRepository::class);
+            $mediaRepository->method('getCachedResponse')->willReturn(null);
+            $mediaRepository->method('saveCachedResponse');
+            $service = new SearchService($source, new SearchRepository($mediaRepository), $mediaRepository);
+
+            $result = $service->discover([
+                'type' => 'movie',
+                'page' => $case['page'],
+                'per_page' => 50,
+                'sort_by' => 'popularity.desc',
+            ]);
+
+            self::assertCount(50, $result['results']);
+            self::assertSame($case['first_id'], $result['results'][0]['id']);
+            self::assertSame($case['first_id'] + 49, $result['results'][49]['id']);
+            self::assertSame($case['upstream_pages'], array_column($source->discoverMovieRequests, 'page'));
+        }
+    }
+
     public function testDiscoverFallsBackToTmdbWhenPostgresIsUnavailable(): void
     {
         $source = new StubContentSource();

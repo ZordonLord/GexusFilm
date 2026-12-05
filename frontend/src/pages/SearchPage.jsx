@@ -87,6 +87,7 @@ export default function SearchPage() {
 
   useEffect(() => {
     let cancelled = false;
+    const controller = new AbortController();
 
     async function loadResults() {
       if (!urlState.query) {
@@ -110,10 +111,10 @@ export default function SearchPage() {
 
       try {
         const response = urlState.type === "all"
-          ? await getMultiSearch(urlState.query, commonParams)
+          ? await getMultiSearch(urlState.query, commonParams, { signal: controller.signal })
           : urlState.type === "person"
-            ? await getPeopleSearch(urlState.query, commonParams)
-            : await getSearch(urlState.query, { ...commonParams, type: urlState.type });
+            ? await getPeopleSearch(urlState.query, commonParams, { signal: controller.signal })
+            : await getSearch(urlState.query, { ...commonParams, type: urlState.type }, { signal: controller.signal });
 
         if (cancelled) return;
         setItems((response.results || []).map((item) => ({
@@ -134,7 +135,10 @@ export default function SearchPage() {
     }
 
     loadResults();
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
   }, [reloadKey, urlState]);
 
   const groupedResults = useMemo(

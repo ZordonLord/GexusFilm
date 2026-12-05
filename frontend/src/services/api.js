@@ -12,8 +12,8 @@ const api = axios.create({
   withCredentials: true,
 });
 
-async function request(endpoint, params = {}) {
-  const response = await api.get(endpoint, { params });
+async function request(endpoint, params = {}, options = {}) {
+  const response = await api.get(endpoint, { params, ...options });
   return response.data;
 }
 
@@ -46,17 +46,17 @@ export const getMovie = (id) =>
 export const getMovieCollection = (id) =>
   request(`/movie-collections/${id}`);
 
-export const getDiscoverMovies = (params = {}) =>
-  request("/discover", { ...params, type: "movie" });
+export const getDiscoverMovies = (params = {}, options = {}) =>
+  request("/discover", { ...params, type: "movie" }, options);
 
-export const getSearch = (query, params = {}) =>
-  request("/search", { ...params, q: query });
+export const getSearch = (query, params = {}, options = {}) =>
+  request("/search", { ...params, q: query }, options);
 
-export const getMultiSearch = (query, params = {}) =>
-  request("/search", { ...params, q: query, type: "all" });
+export const getMultiSearch = (query, params = {}, options = {}) =>
+  request("/search", { ...params, q: query, type: "all" }, options);
 
-export const getPeopleSearch = (query, params = {}) =>
-  request("/search", { ...params, q: query, type: "person" });
+export const getPeopleSearch = (query, params = {}, options = {}) =>
+  request("/search", { ...params, q: query, type: "person" }, options);
 
 export const getMovieGenres = () =>
   request("/genres");
@@ -90,8 +90,8 @@ export const getTvShow = (id) =>
 export const getTvSeason = (seriesId, seasonNumber) =>
   request(`/tv-shows/${seriesId}/season/${seasonNumber}`);
 
-export const getDiscoverTv = (params = {}) =>
-  request("/discover", { ...params, type: "tv" });
+export const getDiscoverTv = (params = {}, options = {}) =>
+  request("/discover", { ...params, type: "tv" }, options);
 
 export const getTvGenres = () =>
   request("/genres", { type: "tv" });

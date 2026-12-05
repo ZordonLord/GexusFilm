@@ -303,7 +303,7 @@ final class SearchService implements SearchServiceInterface
 
         return [
             'page' => $requestedPage,
-            'results' => $results,
+            'results' => array_slice($results, $skipFromFirstPage, $perPage),
             'total_pages' => $this->catalogTotalPages($totalPages, $perPage),
             'total_results' => $totalResults,
         ];
