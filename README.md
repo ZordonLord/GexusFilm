@@ -381,7 +381,7 @@ sudo systemctl reload nginx
 копирование PostgreSQL с хранением копии вне сервера и тестом восстановления.
 Production deployment выполнен: HTTPS, Secure session cookie, CORS/proxy, миграции
 и ежедневный PostgreSQL backup с проверенным восстановлением настроены. Остаются
-password recovery и финальный session/rate-limit review; подробнее — заметки
+финальный session/rate-limit review и e2e-in-CI; подробнее — заметки
 Obsidian `Decisions` и `ProductBacklog`.
 
 ## API
@@ -410,6 +410,8 @@ cookie-auth запросы защищены CSRF-токеном из `GET /api/a
 | `GET /api/auth/csrf` | CSRF-токен и session cookie |
 | `GET /api/auth/session` | Текущий пользователь или `user: null` |
 | `POST /api/auth/register` | Регистрация (нейтральный ответ `202`) |
+| `POST /api/auth/forgot-password` | Запрос кода сброса пароля (нейтральный ответ `202`) |
+| `POST /api/auth/reset-password` | Сброс пароля по email-коду |
 | `POST /api/auth/login` | Вход, серверная сессия |
 | `POST /api/auth/logout` | Выход; требует CSRF |
 | `GET /api/me` | Профиль текущего пользователя |
@@ -463,9 +465,9 @@ npm run build
 
 Каталог, поиск/discover, URL-фильтры, UI состояний и TMDB-пагинация реализованы.
 Реализован первый сквозной этап аккаунтов и пользовательских сценариев: сессии,
-избранное и история посещённых страниц. Незавершённое: восстановление пароля/email
-verification, полноценная продакшен-настройка сессий/rate limit и UX-полировка
-мобильных/краевых состояний; см. [[ProductBacklog]] в Obsidian.
+email verification, восстановление пароля, избранное и история посещённых страниц.
+Незавершённое: полноценная продакшен-настройка сессий/rate limit, e2e-in-CI и
+UX-полировка мобильных/краевых состояний; см. [[ProductBacklog]] в Obsidian.
 
 ### Отложенная инфраструктура
 
