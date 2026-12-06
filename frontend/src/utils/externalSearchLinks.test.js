@@ -1,11 +1,16 @@
 import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
+import path from "node:path";
 import test from "node:test";
+import { fileURLToPath } from "node:url";
 
 import {
   getLegalCatalogLinks,
   getSearchQuery,
   getWatchSearchLinks,
 } from "./externalSearchLinks.js";
+
+const publicDir = fileURLToPath(new URL("../../public", import.meta.url));
 
 const movie = {
   title: "Матрица",
@@ -61,4 +66,14 @@ test("every source uses HTTPS and a unique id", () => {
 
   assert.equal(ids.size, links.length);
   assert.ok(links.every((link) => link.href.startsWith("https://")));
+});
+
+test("every source has a local logo file", () => {
+  const links = [...getWatchSearchLinks(movie, "movie"), ...getLegalCatalogLinks(movie, "movie")];
+
+  for (const link of links) {
+    assert.ok(link.logo, `${link.id} has no logo path`);
+    const logoPath = path.join(publicDir, link.logo.replace(/^\//, ""));
+    assert.ok(existsSync(logoPath), `${link.id} logo is missing: ${logoPath}`);
+  }
 });

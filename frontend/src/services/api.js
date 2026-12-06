@@ -87,9 +87,6 @@ export const getAiringTodayTv = () =>
 export const getTvShow = (id) =>
   request(`/tv-shows/${id}`);
 
-export const getTvSeason = (seriesId, seasonNumber) =>
-  request(`/tv-shows/${seriesId}/season/${seasonNumber}`);
-
 export const getDiscoverTv = (params = {}, options = {}) =>
   request("/discover", { ...params, type: "tv" }, options);
 

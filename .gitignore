@@ -46,6 +46,10 @@ desktop.ini
 # Docker/local data
 data/postgres/
 docker-data/
+
+# Local dev runner
+/dev.ps1
+/.dev-run/
 AI_AGENTS.md
 backend/.phpunit.cache/test-results
 CLAUDE.md

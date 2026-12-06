@@ -151,40 +151,57 @@ function CastSection({ credits }) {
   );
 }
 
+const CREW_JOB_LABELS = {
+  Director: "Режиссёр",
+  Writer: "Сценарий",
+  Screenplay: "Сценарий",
+  Producer: "Продюсер",
+  "Original Music Composer": "Композитор",
+};
+const CREW_JOB_ORDER = ["Режиссёр", "Сценарий", "Продюсер", "Композитор"];
+const MAX_CREW_NAMES_PER_ROLE = 6;
+
+function getCrewGroups(crew) {
+  const groups = new Map();
+
+  for (const person of crew) {
+    const label = CREW_JOB_LABELS[person.job];
+    if (!label || !person.name) continue;
+    if (!groups.has(label)) groups.set(label, new Set());
+    groups.get(label).add(person.name);
+  }
+
+  return CREW_JOB_ORDER
+    .filter((label) => groups.has(label))
+    .map((label) => {
+      const names = Array.from(groups.get(label));
+      const visibleNames = names.slice(0, MAX_CREW_NAMES_PER_ROLE);
+      return {
+        label,
+        names: visibleNames,
+        hiddenCount: names.length - visibleNames.length,
+      };
+    });
+}
+
 function CrewSection({ credits }) {
   const crew = Array.isArray(credits?.crew) ? credits.crew : [];
-  const jobLabels = {
-    Director: "Режиссёр",
-    Writer: "Автор сценария",
-    Screenplay: "Сценарист",
-    Producer: "Продюсер",
-    "Original Music Composer": "Композитор",
-  };
-  const jobOrder = Object.keys(jobLabels);
-  const seen = new Set();
-  const selected = crew
-    .filter((person) => jobOrder.includes(person.job) && person.name)
-    .filter((person) => {
-      const key = `${person.id}:${person.job}`;
-      if (seen.has(key)) return false;
-      seen.add(key);
-      return true;
-    })
-    .sort((a, b) => jobOrder.indexOf(a.job) - jobOrder.indexOf(b.job))
-    .slice(0, 12);
-
-  if (selected.length === 0) return null;
+  const groups = getCrewGroups(crew);
+  if (groups.length === 0) return null;
 
   return (
     <Section title="Съёмочная группа" className="movie-details__section--crew" collapsible>
-      <ul className="movie-details__crew movie-details__crew--editorial">
-        {selected.map((person) => (
-          <li key={person.credit_id || `${person.id}-${person.job}`}>
-            <strong>{person.name}</strong>
-            <span>{jobLabels[person.job]}</span>
-          </li>
+      <dl className="movie-details__crew">
+        {groups.map((group) => (
+          <div className="movie-details__crew-row" key={group.label}>
+            <dt>{group.label}:</dt>
+            <dd>
+              {group.names.join(", ")}
+              {group.hiddenCount > 0 ? ` и ещё ${group.hiddenCount}` : ""}
+            </dd>
+          </div>
         ))}
-      </ul>
+      </dl>
     </Section>
   );
 }
@@ -405,6 +422,7 @@ function LegalCatalogSection({ media, mediaType }) {
               label={link.label}
               description={link.description}
               icon={link.monogram}
+              logoSrc={link.logo}
               accent={link.accent}
               ariaLabel={`${link.label} — искать в каталоге в новой вкладке`}
             />
@@ -465,7 +483,7 @@ function WatchSection({ media, mediaType }) {
           </button>
           <button
             id="watch-tab-search"
-            className="movie-details__tab"
+            className="movie-details__tab movie-details__tab--accent"
             type="button"
             role="tab"
             aria-selected={activeTab === "search"}
@@ -473,7 +491,7 @@ function WatchSection({ media, mediaType }) {
             tabIndex={activeTab === "search" ? 0 : -1}
             onClick={() => setActiveTab("search")}
           >
-            Искать в интернете
+            Искать в интернете бесплатно
           </button>
         </div>
         {activeTab === "official" ? (
@@ -554,16 +572,16 @@ export function MediaDetailsSections({ media, collection, mediaType = "movie" })
   const hasBackdrops = Array.isArray(media.images?.backdrops) && media.images.backdrops.length > 0;
 
   return (
-    <div className="movie-details">
-      <CrewSection credits={media.credits} />
-      <CastSection credits={media.credits} />
+    <div className="movie-details movie-details--watch-first">
+      <WatchSection media={media} mediaType={mediaType} />
       {(hasTrailer || hasBackdrops) && (
         <div className={`movie-details__media-row${hasTrailer && hasBackdrops ? " movie-details__media-row--split" : ""}`}>
-      <TrailerSection videos={media.videos} mediaType={mediaType} />
-      <GallerySection images={media.images} mediaType={mediaType} />
+          <TrailerSection videos={media.videos} mediaType={mediaType} />
+          <GallerySection images={media.images} mediaType={mediaType} />
         </div>
       )}
-      <WatchSection media={media} mediaType={mediaType} />
+      <CastSection credits={media.credits} />
+      <CrewSection credits={media.credits} />
       {mediaType === "movie" && <FranchiseSection media={media} collection={collection} />}
       <RecommendationsSection recommendations={media.recommendations} mediaType={mediaType} />
     </div>

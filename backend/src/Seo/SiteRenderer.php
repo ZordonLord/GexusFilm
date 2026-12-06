@@ -13,6 +13,28 @@ final class SiteRenderer
     private const SITE_DESCRIPTION = 'Ищите фильмы и сериалы по жанрам и подборкам. Изучайте описания, рейтинги и даты выхода на GexusFilm.';
     private const STATIC_SITEMAP_PATHS = ['/movies', '/tv'];
     private const NOINDEX_PATHS = ['/discover', '/search', '/auth', '/profile', '/favorites', '/history'];
+    private const LEGAL_PAGES = [
+        '/privacy' => [
+            'title' => 'Политика конфиденциальности — GexusFilm',
+            'description' => 'Какие данные GexusFilm обрабатывает, зачем они нужны, как хранятся и как управлять согласием.',
+            'heading' => 'Политика конфиденциальности',
+        ],
+        '/terms' => [
+            'title' => 'Пользовательское соглашение — GexusFilm',
+            'description' => 'Условия использования каталога GexusFilm, аккаунта и внешних ссылок.',
+            'heading' => 'Пользовательское соглашение',
+        ],
+        '/copyright' => [
+            'title' => 'Правообладателям — GexusFilm',
+            'description' => 'GexusFilm не размещает видео. Порядок обращения правообладателей и требования к уведомлению.',
+            'heading' => 'Правообладателям',
+        ],
+        '/contacts' => [
+            'title' => 'Контакты — GexusFilm',
+            'description' => 'Контакты GexusFilm для поддержки, правообладателей и вопросов об обработке данных.',
+            'heading' => 'Контакты',
+        ],
+    ];
 
     public function __construct(private string $indexPath)
     {
@@ -87,6 +109,9 @@ final class SiteRenderer
         if ($path === '/sitemap.xml') {
             header('Content-Type: application/xml; charset=utf-8');
             $urls = ['<url><loc>' . self::SITE_URL . '/</loc></url>'];
+            foreach (array_keys(self::LEGAL_PAGES) as $legalPath) {
+                $urls[] = '<url><loc>' . self::SITE_URL . $legalPath . '</loc></url>';
+            }
             if ($loadCatalog !== null) {
                 foreach (self::STATIC_SITEMAP_PATHS as $pagePath) {
                     try {
@@ -174,6 +199,20 @@ final class SiteRenderer
             }
 
             return [$metadata, $this->renderCatalogContent($titleLabel, $label, $results), 200];
+        }
+
+        if (isset(self::LEGAL_PAGES[$path])) {
+            $page = self::LEGAL_PAGES[$path];
+
+            return [[
+                'title' => $page['title'],
+                'description' => $page['description'],
+                'robots' => 'index,follow',
+                'canonical' => self::SITE_URL . $path,
+                'type' => 'website',
+                'image' => self::SITE_URL . '/logo.png',
+            ], '<main><section><h1>' . $this->escape($page['heading']) . '</h1><p>'
+                . $this->escape($page['description']) . '</p></section></main>', 200];
         }
 
         if (

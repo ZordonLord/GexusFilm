@@ -174,6 +174,7 @@ final class SiteRendererTest extends TestCase
         self::assertStringContainsString('Sitemap: https://gexusfilm.net/sitemap.xml', $robots);
         self::assertStringContainsString('Disallow: /api/', $robots);
         self::assertStringContainsString('<loc>https://gexusfilm.net/</loc>', $sitemap);
+        self::assertStringContainsString('<loc>https://gexusfilm.net/privacy</loc>', $sitemap);
         self::assertStringContainsString('<loc>https://gexusfilm.net/movies</loc>', $sitemap);
         self::assertStringContainsString('<loc>https://gexusfilm.net/tv</loc>', $sitemap);
         self::assertStringNotContainsString('/search', $sitemap);
@@ -202,5 +203,27 @@ final class SiteRendererTest extends TestCase
         $emptySitemap = $this->renderer->renderSeoFile('/sitemap.xml', static fn (): array => ['results' => []]);
         self::assertStringContainsString('<loc>https://gexusfilm.net/</loc>', $emptySitemap);
         self::assertStringNotContainsString('<loc>https://gexusfilm.net/movies</loc>', $emptySitemap);
+    }
+
+    public function testLegalPagesAreIndexableAndDoNotLoadCatalogData(): void
+    {
+        $pages = [
+            '/privacy' => 'Политика конфиденциальности',
+            '/terms' => 'Пользовательское соглашение',
+            '/copyright' => 'Правообладателям',
+            '/contacts' => 'Контакты',
+        ];
+
+        foreach ($pages as $path => $heading) {
+            $html = $this->renderer->render($path, [], static function (): array {
+                self::fail('Legal pages must not load media data.');
+            });
+
+            self::assertSame(200, http_response_code());
+            self::assertSame(1, substr_count($html, '<h1'));
+            self::assertStringContainsString('<h1>' . $heading . '</h1>', $html);
+            self::assertStringContainsString('content="index,follow"', $html);
+            self::assertStringContainsString('href="https://gexusfilm.net' . $path . '"', $html);
+        }
     }
 }

@@ -30,6 +30,7 @@ export default function MediaSearchLinks({ media, mediaType = "movie" }) {
               label={link.label}
               description={link.description}
               icon={link.monogram}
+              logoSrc={link.logo}
               accent={link.accent}
               ariaLabel={`${link.label} — искать в новой вкладке`}
             />

@@ -12,7 +12,6 @@ import Sidebar from "../components/Sidebar";
 import Footer from "../components/Footer";
 import MediaHero from "../components/MediaHero";
 import MovieDetailsSections, { MediaDetailsSections } from "../components/MovieDetailsSections";
-import SeasonList from "../components/SeasonList";
 
 import "../styles/MediaPage.css";
 
@@ -150,15 +149,7 @@ export default function MediaPage() {
 
             {type === "movie" && <MovieDetailsSections media={media} collection={collection} />}
 
-            {type === "tv" && (
-              <div className="tv-seasons">
-                <SeasonList
-                  seriesId={media.id}
-                  seasons={media.seasons || []}
-                />
-                <MediaDetailsSections media={media} mediaType="tv" />
-              </div>
-            )}
+            {type === "tv" && <MediaDetailsSections media={media} mediaType="tv" />}
           </div>
 
           <Footer />

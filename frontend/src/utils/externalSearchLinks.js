@@ -4,6 +4,25 @@ import { getMediaTitle, getMediaYear } from "./media.js";
 
 const WATCH_QUERY_SUFFIX = "смотреть онлайн бесплатно";
 
+const SOURCE_LOGOS = {
+  youtube: "/logos/youtube.png",
+  rutube: "/logos/rutube.png",
+  "vk-video": "/logos/vk.png",
+  dzen: "/logos/dzen.png",
+  "ok-video": "/logos/ok.png",
+  "mail-video": "/logos/mailru.png",
+  "yandex-video": "/logos/yandex.png",
+  google: "/logos/google.png",
+  yandex: "/logos/yandex.png",
+  kinopoisk: "/logos/kinopoisk.png",
+  ivi: "/logos/ivi.png",
+  okko: "/logos/okko.png",
+  wink: "/logos/wink.png",
+  kion: "/logos/kion.png",
+  start: "/logos/start.png",
+  premier: "/logos/premier.png",
+};
+
 // Порядок источников задаёт визуальную иерархию: сначала видео, затем веб-поиск.
 const WATCH_SEARCH_SOURCES = [
   {
@@ -193,6 +212,7 @@ function buildLinks(sources, media, mediaType, mode) {
 
   return sources.map((source) => ({
     ...source,
+    logo: SOURCE_LOGOS[source.id] || null,
     href: buildSearchUrl(source, query),
   }));
 }

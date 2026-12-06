@@ -1,5 +1,7 @@
 // Подвал сайта — копирайт и ссылки
 
+import { Link } from "react-router-dom";
+
 import { resetCookieConsent } from "../utils/cookieConsent";
 
 import "../styles/Footer.css";
@@ -33,18 +35,18 @@ export default function Footer() {
 
         {/* Правая часть — ссылки */}
         <div className="site-footer__links">
-          <a
-            href="#"
-            className="site-footer__link"
-          >
+          <Link to="/privacy" className="site-footer__link">
             Политика конфиденциальности
-          </a>
-          <a
-            href="#"
-            className="site-footer__link"
-          >
+          </Link>
+          <Link to="/terms" className="site-footer__link">
+            Пользовательское соглашение
+          </Link>
+          <Link to="/copyright" className="site-footer__link">
+            Правообладателям
+          </Link>
+          <Link to="/contacts" className="site-footer__link">
             Контакты
-          </a>
+          </Link>
           <button
             type="button"
             className="site-footer__link site-footer__link--button"

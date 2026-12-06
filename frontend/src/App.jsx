@@ -8,11 +8,31 @@ import SearchPage from "./pages/SearchPage";
 import AuthPage from "./pages/AuthPage";
 import ProfilePage from "./pages/ProfilePage";
 import UserMediaPage from "./pages/UserMediaPage";
+import LegalPage from "./pages/LegalPage";
 import NotFoundPage from "./pages/NotFoundPage";
 import { AuthProvider } from "./contexts/AuthContext";
 import { SidebarProvider } from "./components/SidebarProvider";
 import PageMetadata from "./components/PageMetadata";
 import CookieConsent from "./components/CookieConsent";
+
+const LEGAL_METADATA = {
+  "/privacy": {
+    title: "Политика конфиденциальности — GexusFilm",
+    description: "Какие данные GexusFilm обрабатывает, зачем они нужны, как хранятся и как управлять согласием.",
+  },
+  "/terms": {
+    title: "Пользовательское соглашение — GexusFilm",
+    description: "Условия использования каталога GexusFilm, аккаунта и внешних ссылок.",
+  },
+  "/copyright": {
+    title: "Правообладателям — GexusFilm",
+    description: "GexusFilm не размещает видео. Порядок обращения правообладателей и требования к уведомлению.",
+  },
+  "/contacts": {
+    title: "Контакты — GexusFilm",
+    description: "Контакты GexusFilm для поддержки, правообладателей и вопросов об обработке данных.",
+  },
+};
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -99,6 +119,16 @@ function RouteMetadata() {
     return <PageMetadata title={`${title} — GexusFilm`} />;
   }
 
+  if (LEGAL_METADATA[pathname]) {
+    return (
+      <PageMetadata
+        {...LEGAL_METADATA[pathname]}
+        indexable
+        canonicalPath={pathname}
+      />
+    );
+  }
+
   if (/^\/(movie|tv)\/[^/]+$/.test(pathname)) {
     return null;
   }
@@ -127,6 +157,10 @@ export default function App() {
             <Route path="/profile" element={<ProfilePage />} />
             <Route path="/favorites" element={<UserMediaPage kind="favorites" />} />
             <Route path="/history" element={<UserMediaPage kind="history" />} />
+            <Route path="/privacy" element={<LegalPage kind="privacy" />} />
+            <Route path="/terms" element={<LegalPage kind="terms" />} />
+            <Route path="/copyright" element={<LegalPage kind="copyright" />} />
+            <Route path="/contacts" element={<LegalPage kind="contacts" />} />
             <Route path="/:type/:id" element={<MediaPage />} />
             <Route path="*" element={<NotFoundPage />} />
           </Routes>

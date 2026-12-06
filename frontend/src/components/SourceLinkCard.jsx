@@ -5,6 +5,7 @@ export default function SourceLinkCard({
   label,
   description,
   icon,
+  logoSrc,
   accent = "#60a5fa",
   ariaLabel,
   compact = false,
@@ -18,7 +19,18 @@ export default function SourceLinkCard({
       style={{ "--source-accent": accent }}
       aria-label={ariaLabel || `${label} — открыть в новой вкладке`}
     >
-      <span className="source-link__icon" aria-hidden="true">{icon}</span>
+      <span className={`source-link__icon${logoSrc ? " source-link__icon--logo" : ""}`} aria-hidden="true">
+        {logoSrc ? (
+          <img
+            className="source-link__logo"
+            src={logoSrc}
+            alt=""
+            width="32"
+            height="32"
+            loading="lazy"
+          />
+        ) : icon}
+      </span>
       <span className="source-link__body">
         <strong>{label}</strong>
         {description ? <span>{description}</span> : null}
