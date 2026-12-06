@@ -27,6 +27,8 @@ use App\Service\PasswordResetService;
 use App\Service\RegistrationService;
 use App\Service\UserMediaService;
 use App\Http\Controllers\UserMediaController;
+use App\Service\AnalyticsService;
+use App\Http\Controllers\AnalyticsController;
 use App\Infrastructure\Resilience\FileRateLimiter;
 use App\Infrastructure\Resilience\ProtectedContentSource;
 use App\Infrastructure\Resilience\CircuitBreaker;
@@ -174,6 +176,19 @@ function user_media_controller(): UserMediaController
         new UserMediaService(new UserMediaRepository($pdo)),
         new AuthSession(new UserRepository($pdo)),
     );
+
+    return $controller;
+}
+
+function analytics_controller(): AnalyticsController
+{
+    static $controller = null;
+
+    if ($controller instanceof AnalyticsController) {
+        return $controller;
+    }
+
+    $controller = new AnalyticsController(new AnalyticsService());
 
     return $controller;
 }

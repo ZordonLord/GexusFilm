@@ -107,6 +107,10 @@ function createRouter(): Router
         ], 200);
     });
 
+    $router->get('/api/analytics/public', static function (array $params): void {
+        json_response(analytics_controller()->getPublicStats());
+    });
+
     $movieController = movie_controller();
     $tvController = tv_controller();
     $searchController = search_controller();

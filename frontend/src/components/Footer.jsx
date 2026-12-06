@@ -2,6 +2,7 @@
 
 import { Link } from "react-router-dom";
 
+import FooterStats from "./FooterStats";
 import { resetCookieConsent } from "../utils/cookieConsent";
 
 import "../styles/Footer.css";
@@ -11,6 +12,9 @@ export default function Footer() {
 
   return (
     <footer className="site-footer">
+      <div className="site-footer__top">
+        <FooterStats />
+      </div>
       <div className="site-footer__inner">
         {/* Левая часть — логотип */}
         <div className="site-footer__brand">

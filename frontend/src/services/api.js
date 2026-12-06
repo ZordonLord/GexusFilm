@@ -156,3 +156,6 @@ export const setFavorite = async (mediaType, sourceId, isFavorite) =>
     {},
     { requireConsent: isFavorite },
   )).is_favorite;
+
+export const getPublicAnalytics = (options = {}) =>
+  request("/analytics/public", {}, { timeout: 5000, ...options });
