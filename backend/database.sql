@@ -89,10 +89,16 @@ CREATE TABLE IF NOT EXISTS list_items (
     media_type VARCHAR(10) NOT NULL CHECK (media_type IN ('movie', 'tv')),
     source VARCHAR(20) NOT NULL DEFAULT 'tmdb',
     source_id BIGINT NOT NULL CHECK (source_id > 0),
+    -- Необязательный список статуса избранного: NULL — «Без списка».
+    list_status VARCHAR(20) DEFAULT NULL
+        CHECK (list_status IN ('watching', 'watched', 'planned', 'dropped')),
     added_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     UNIQUE (list_id, media_type, source, source_id)
 );
 CREATE INDEX IF NOT EXISTS list_items_list_idx ON list_items (list_id, added_at DESC);
+CREATE INDEX IF NOT EXISTS list_items_status_stats_idx
+    ON list_items (media_type, source_id, list_status)
+    WHERE list_status IS NOT NULL;
 
 CREATE TABLE IF NOT EXISTS user_media_history (
     id BIGSERIAL PRIMARY KEY,

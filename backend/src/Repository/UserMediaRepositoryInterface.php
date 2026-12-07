@@ -6,14 +6,32 @@ namespace App\Repository;
 
 interface UserMediaRepositoryInterface
 {
-    /** @return list<array{media_type: string, source_id: int, last_viewed_at: string}> */
+    /** @return list<array{media_type: string, source_id: int, added_at: string, list_status: string|null}> */
     public function getList(int $userId, string $listType): array;
 
     public function contains(int $userId, string $listType, string $mediaType, int $sourceId): bool;
 
-    public function add(int $userId, string $listType, string $mediaType, int $sourceId): void;
+    /**
+     * Текущий список статуса элемента избранного.
+     *
+     * @return array{list_status: string|null}|null null — элемент не в избранном
+     */
+    public function getFavoriteEntry(int $userId, string $mediaType, int $sourceId): ?array;
+
+    public function add(int $userId, string $listType, string $mediaType, int $sourceId, ?string $listStatus = null): void;
 
     public function remove(int $userId, string $listType, string $mediaType, int $sourceId): void;
+
+    /** Назначает или снимает список статуса у элемента избранного. */
+    public function setListStatus(int $userId, string $mediaType, int $sourceId, ?string $listStatus): void;
+
+    /**
+     * Публичная агрегированная статистика по медиа: сколько людей в избранном
+     * и распределение по спискам статуса.
+     *
+     * @return array{favorites: int, watching: int, watched: int, planned: int, dropped: int}
+     */
+    public function getMediaListStats(string $mediaType, int $sourceId): array;
 
     /** @return list<array{media_type: string, source_id: int, last_viewed_at: string}> */
     public function getHistory(int $userId): array;

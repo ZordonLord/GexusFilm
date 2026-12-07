@@ -83,4 +83,31 @@ final class UserMediaRepositoryTest extends TestCase
         $repository->clearHistory($this->firstUserId);
         self::assertCount(0, $repository->getHistory($this->firstUserId));
     }
+
+    public function testListStatusAndPublicStatsAreTrackedPerMedia(): void
+    {
+        $repository = new UserMediaRepository($this->pdo);
+        // Уникальный идентификатор медиа, чтобы не смешиваться с данными разработки.
+        $sourceId = 9_000_000_000 + random_int(1, 999_999_999);
+
+        $repository->add($this->firstUserId, 'favorites', 'movie', $sourceId, 'watching');
+        $repository->add($this->secondUserId, 'favorites', 'movie', $sourceId, 'planned');
+        $repository->setListStatus($this->secondUserId, 'movie', $sourceId, 'dropped');
+
+        self::assertSame(['list_status' => 'watching'], $repository->getFavoriteEntry($this->firstUserId, 'movie', $sourceId));
+        self::assertNull($repository->getFavoriteEntry($this->secondUserId, 'tv', $sourceId));
+
+        $stats = $repository->getMediaListStats('movie', $sourceId);
+        self::assertSame(2, $stats['favorites']);
+        self::assertSame(1, $stats['watching']);
+        self::assertSame(0, $stats['watched']);
+        self::assertSame(0, $stats['planned']);
+        self::assertSame(1, $stats['dropped']);
+
+        $items = $repository->getList($this->firstUserId, 'favorites');
+        self::assertSame('watching', $items[0]['list_status']);
+
+        $repository->setListStatus($this->firstUserId, 'movie', $sourceId, null);
+        self::assertNull($repository->getFavoriteEntry($this->firstUserId, 'movie', $sourceId)['list_status']);
+    }
 }

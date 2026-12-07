@@ -147,15 +147,26 @@ export const recordMediaVisit = (mediaType, sourceId) =>
 export const clearVisitHistory = () => authenticatedWrite("delete", "/me/history");
 
 export const getFavoriteStatus = async (mediaType, sourceId) =>
-  (await api.get(`/me/favorites/${mediaType}/${sourceId}`)).data.is_favorite;
+  (await api.get(`/me/favorites/${mediaType}/${sourceId}`)).data;
 
-export const setFavorite = async (mediaType, sourceId, isFavorite) =>
+export const setFavorite = async (mediaType, sourceId, isFavorite, listStatus) =>
   (await authenticatedWrite(
     isFavorite ? "post" : "delete",
     `/me/favorites/${mediaType}/${sourceId}`,
-    {},
+    listStatus ? { list_status: listStatus } : {},
     { requireConsent: isFavorite },
-  )).is_favorite;
+  )).data;
+
+export const setFavoriteListStatus = async (mediaType, sourceId, listStatus) =>
+  (await authenticatedWrite(
+    "post",
+    `/me/favorites/${mediaType}/${sourceId}/list-status`,
+    { list_status: listStatus },
+    { requireConsent: true },
+  )).data;
+
+export const getMediaListStats = (mediaType, sourceId) =>
+  request(`/media/${mediaType}/${sourceId}/list-stats`);
 
 export const getPublicAnalytics = (options = {}) =>
   request("/analytics/public", {}, { timeout: 5000, ...options });

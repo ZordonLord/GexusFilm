@@ -12,7 +12,7 @@ final class UserMediaRepository implements UserMediaRepositoryInterface
     {
     }
 
-    /** @return list<array{media_type: string, source_id: int, added_at: string}> */
+    /** @return list<array{media_type: string, source_id: int, added_at: string, list_status: string|null}> */
     public function getList(int $userId, string $listType): array
     {
         $listId = $this->findListId($userId, $listType);
@@ -21,7 +21,7 @@ final class UserMediaRepository implements UserMediaRepositoryInterface
         }
 
         $statement = $this->pdo->prepare(
-            'SELECT media_type, source_id, added_at
+            'SELECT media_type, source_id, list_status, added_at
             FROM list_items
             WHERE list_id = :list_id AND source = :source
             ORDER BY added_at DESC, id DESC
@@ -33,6 +33,7 @@ final class UserMediaRepository implements UserMediaRepositoryInterface
             static fn (array $item): array => [
                 'media_type' => (string) $item['media_type'],
                 'source_id' => (int) $item['source_id'],
+                'list_status' => $item['list_status'] === null ? null : (string) $item['list_status'],
                 'added_at' => (string) $item['added_at'],
             ],
             $statement->fetchAll(),
@@ -61,7 +62,35 @@ final class UserMediaRepository implements UserMediaRepositoryInterface
         return $statement->fetchColumn() !== false;
     }
 
-    public function add(int $userId, string $listType, string $mediaType, int $sourceId): void
+    /**
+     * Текущий список статуса элемента избранного.
+     *
+     * @return array{list_status: string|null}|null null — элемент не в избранном
+     */
+    public function getFavoriteEntry(int $userId, string $mediaType, int $sourceId): ?array
+    {
+        $listId = $this->findListId($userId, 'favorites');
+        if ($listId === null) {
+            return null;
+        }
+
+        $statement = $this->pdo->prepare(
+            'SELECT list_status FROM list_items
+            WHERE list_id = :list_id AND source = :source
+                AND media_type = :media_type AND source_id = :source_id'
+        );
+        $statement->execute([
+            'list_id' => $listId,
+            'source' => 'tmdb',
+            'media_type' => $mediaType,
+            'source_id' => $sourceId,
+        ]);
+        $listStatus = $statement->fetchColumn();
+
+        return $listStatus === false ? null : ['list_status' => $listStatus === null ? null : (string) $listStatus];
+    }
+
+    public function add(int $userId, string $listType, string $mediaType, int $sourceId, ?string $listStatus = null): void
     {
         $this->pdo->beginTransaction();
         try {
@@ -74,8 +103,8 @@ final class UserMediaRepository implements UserMediaRepositoryInterface
             $listId = $this->findListId($userId, $listType);
 
             $item = $this->pdo->prepare(
-                'INSERT INTO list_items (list_id, media_type, source, source_id)
-                VALUES (:list_id, :media_type, :source, :source_id)
+                'INSERT INTO list_items (list_id, media_type, source, source_id, list_status)
+                VALUES (:list_id, :media_type, :source, :source_id, :list_status)
                 ON CONFLICT (list_id, media_type, source, source_id)
                 DO NOTHING'
             );
@@ -84,6 +113,7 @@ final class UserMediaRepository implements UserMediaRepositoryInterface
                 'media_type' => $mediaType,
                 'source' => 'tmdb',
                 'source_id' => $sourceId,
+                'list_status' => $listStatus,
             ]);
             $this->pdo->commit();
         } catch (\Throwable $exception) {
@@ -115,6 +145,64 @@ final class UserMediaRepository implements UserMediaRepositoryInterface
         ]);
     }
 
+    /** Назначает или снимает список статуса у элемента избранного. */
+    public function setListStatus(int $userId, string $mediaType, int $sourceId, ?string $listStatus): void
+    {
+        $listId = $this->findListId($userId, 'favorites');
+        if ($listId === null) {
+            return;
+        }
+
+        $statement = $this->pdo->prepare(
+            'UPDATE list_items SET list_status = :list_status
+            WHERE list_id = :list_id AND source = :source
+                AND media_type = :media_type AND source_id = :source_id'
+        );
+        $statement->execute([
+            'list_id' => $listId,
+            'source' => 'tmdb',
+            'media_type' => $mediaType,
+            'source_id' => $sourceId,
+            'list_status' => $listStatus,
+        ]);
+    }
+
+    /**
+     * Публичная агрегированная статистика по медиа: сколько людей в избранном
+     * и распределение по спискам статуса. Персональные данные не возвращаются.
+     *
+     * @return array{favorites: int, watching: int, watched: int, planned: int, dropped: int}
+     */
+    public function getMediaListStats(string $mediaType, int $sourceId): array
+    {
+        $statement = $this->pdo->prepare(
+            "SELECT COUNT(*) AS favorites,
+                COUNT(*) FILTER (WHERE li.list_status = 'watching') AS watching,
+                COUNT(*) FILTER (WHERE li.list_status = 'watched') AS watched,
+                COUNT(*) FILTER (WHERE li.list_status = 'planned') AS planned,
+                COUNT(*) FILTER (WHERE li.list_status = 'dropped') AS dropped
+            FROM list_items li
+            JOIN user_lists ul ON ul.id = li.list_id
+            WHERE ul.list_type = 'favorites' AND li.source = :source
+                AND li.media_type = :media_type AND li.source_id = :source_id"
+        );
+        $statement->execute([
+            'source' => 'tmdb',
+            'media_type' => $mediaType,
+            'source_id' => $sourceId,
+        ]);
+        $row = $statement->fetch();
+
+        return [
+            'favorites' => (int) ($row['favorites'] ?? 0),
+            'watching' => (int) ($row['watching'] ?? 0),
+            'watched' => (int) ($row['watched'] ?? 0),
+            'planned' => (int) ($row['planned'] ?? 0),
+            'dropped' => (int) ($row['dropped'] ?? 0),
+        ];
+    }
+
+    /** @return list<array{media_type: string, source_id: int, last_viewed_at: string}> */
     public function getHistory(int $userId): array
     {
         $statement = $this->pdo->prepare(

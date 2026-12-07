@@ -19,7 +19,7 @@ export default function Sidebar() {
   const location = useLocation();
   const { isMobile, isOpen, closeSidebar } = useSidebar();
   const { user } = useAuth();
-  const visibleNavItems = user ? navItems : navItems.filter((item) => !["/favorites", "/history"].includes(item.path));
+  const visibleNavItems = user ? navItems : navItems.filter((item) => item.path !== "/history");
 
   const sidebarState = isMobile
     ? isOpen ? "app-sidebar--mobile-open" : "app-sidebar--mobile-hidden"

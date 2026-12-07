@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests;
 
+use App\Exception\NotFoundException;
 use App\Exception\ValidationException;
 use App\Service\UserMediaService;
 use App\Tests\Support\UserMediaRepositoryStub;
@@ -48,5 +49,61 @@ final class UserMediaServiceTest extends TestCase
 
         $this->expectException(ValidationException::class);
         $service->addFavorite(10, 'person', 550);
+    }
+
+    public function testFavoriteStatusReturnsListStatus(): void
+    {
+        $repository = new UserMediaRepositoryStub();
+        $service = new UserMediaService($repository);
+
+        self::assertSame(['is_favorite' => false, 'list_status' => null], $service->getFavoriteStatus(10, 'movie', 550));
+
+        $service->addFavorite(10, 'movie', 550, 'watching');
+        self::assertSame(['is_favorite' => true, 'list_status' => 'watching'], $service->getFavoriteStatus(10, 'movie', 550));
+    }
+
+    public function testSetListStatusChangesAndClearsStatus(): void
+    {
+        $repository = new UserMediaRepositoryStub();
+        $service = new UserMediaService($repository);
+        $service->addFavorite(10, 'movie', 550);
+
+        $service->setFavoriteListStatus(10, 'movie', 550, 'planned');
+        self::assertSame('planned', $service->getFavoriteStatus(10, 'movie', 550)['list_status']);
+
+        $service->setFavoriteListStatus(10, 'movie', 550, null);
+        self::assertNull($service->getFavoriteStatus(10, 'movie', 550)['list_status']);
+        self::assertTrue($service->isFavorite(10, 'movie', 550));
+    }
+
+    public function testSetListStatusRequiresFavoriteItem(): void
+    {
+        $service = new UserMediaService(new UserMediaRepositoryStub());
+
+        $this->expectException(NotFoundException::class);
+        $service->setFavoriteListStatus(10, 'movie', 550, 'watching');
+    }
+
+    public function testUnknownListStatusIsRejected(): void
+    {
+        $service = new UserMediaService(new UserMediaRepositoryStub());
+
+        $this->expectException(ValidationException::class);
+        $service->addFavorite(10, 'movie', 550, 'on_hold');
+    }
+
+    public function testMediaListStatsValidatesAndDelegates(): void
+    {
+        $repository = new UserMediaRepositoryStub();
+        $repository->stats['movie:550'] = ['favorites' => 3, 'watching' => 1, 'watched' => 0, 'planned' => 2, 'dropped' => 0];
+        $service = new UserMediaService($repository);
+
+        self::assertSame(
+            ['favorites' => 3, 'watching' => 1, 'watched' => 0, 'planned' => 2, 'dropped' => 0],
+            $service->getMediaListStats('movie', 550),
+        );
+
+        $this->expectException(ValidationException::class);
+        $service->getMediaListStats('book', 550);
     }
 }

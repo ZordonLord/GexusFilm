@@ -12,7 +12,13 @@ import {
 } from "../utils/media";
 import { getTmdbImageUrl } from "../utils/tmdbImage";
 import { getEnglishAlternativeTitle } from "../utils/englishTitle";
-import { getFavoriteStatus, setFavorite } from "../services/api";
+import { getFavoriteStatus, setFavorite, setFavoriteListStatus, getMediaListStats } from "../services/api";
+import {
+  isGuestFavorite,
+  addGuestFavorite,
+  removeGuestFavorite,
+} from "../utils/guestFavorites";
+import { hasCookieConsent } from "../utils/cookieConsent";
 import { useAuth } from "../contexts/useAuth";
 
 import "../styles/MediaHero.css";
@@ -63,14 +69,26 @@ function getStatusLabel(status) {
   return labels[status] || status;
 }
 
+function peopleForm(count) {
+  const last = count % 10;
+  const tens = count % 100;
+
+  if (last === 1 && tens !== 11) return "человека";
+
+  return "человек";
+}
+
 export default function MediaHero({ media, type = "movie" }) {
   const [posterFailed, setPosterFailed] = useState(false);
   const [shareMessage, setShareMessage] = useState("");
   const [overviewExpanded, setOverviewExpanded] = useState(false);
   const [overviewNeedsToggle, setOverviewNeedsToggle] = useState(false);
   const [isFavorite, setIsFavorite] = useState(false);
+  const [listStatus, setListStatus] = useState(null);
   const [favoritePending, setFavoritePending] = useState(false);
   const [favoriteMessage, setFavoriteMessage] = useState("");
+  const [favoriteMessageLink, setFavoriteMessageLink] = useState(false);
+  const [listStats, setListStats] = useState(null);
   const { user } = useAuth();
   const overviewRef = useRef(null);
 
@@ -141,27 +159,73 @@ export default function MediaHero({ media, type = "movie" }) {
     let active = true;
     if (user) {
       getFavoriteStatus(type, Number(media.id))
-        .then((favorite) => { if (active) setIsFavorite(favorite); })
+        .then((status) => {
+          if (!active) return;
+          setIsFavorite(Boolean(status?.is_favorite));
+          setListStatus(status?.list_status ?? null);
+        })
         .catch(() => { if (active) setFavoriteMessage("Не удалось загрузить избранное."); });
+    } else {
+      Promise.resolve().then(() => {
+        if (!active) return;
+        setIsFavorite(isGuestFavorite(type, Number(media.id)));
+        setListStatus(null);
+      });
     }
+
+    getMediaListStats(type, Number(media.id))
+      .then((stats) => { if (active) setListStats(stats); })
+      .catch(() => { if (active) setListStats(null); });
+
     return () => { active = false; };
   }, [user, type, media.id]);
 
   async function toggleFavorite() {
     if (!user) {
-      setFavoriteMessage("Войдите, чтобы сохранить контент.");
+      // Гостю сохраняем локально, но предупреждает о необходимости авторизации.
+      if (!hasCookieConsent()) {
+        setFavoriteMessage("Разрешите необязательные функции в настройках куки, чтобы сохранять избранное в браузере.");
+        return;
+      }
+      if (isFavorite) {
+        removeGuestFavorite(type, Number(media.id));
+        setIsFavorite(false);
+        setFavoriteMessage("Удалено из избранного этого браузера.");
+        setFavoriteMessageLink(false);
+      } else {
+        addGuestFavorite(type, Number(media.id));
+        setIsFavorite(true);
+        setFavoriteMessage("Сохранено в этом браузере.");
+        setFavoriteMessageLink(true);
+      }
       return;
     }
     setFavoritePending(true);
     setFavoriteMessage("");
+    setFavoriteMessageLink(false);
     try {
-      const nextState = await setFavorite(type, Number(media.id), !isFavorite);
-      setIsFavorite(nextState);
-      setFavoriteMessage(nextState ? "Добавлено в избранное." : "Удалено из избранного.");
+      const status = await setFavorite(type, Number(media.id), !isFavorite);
+      setIsFavorite(Boolean(status?.is_favorite));
+      setListStatus(status?.list_status ?? null);
+      setFavoriteMessage(status?.is_favorite ? "Добавлено в избранное." : "Удалено из избранного.");
     } catch (error) {
       setFavoriteMessage(error?.code === "COOKIE_CONSENT_REQUIRED"
         ? "Разрешите необязательные функции в настройках куки."
         : "Не удалось обновить избранное. Попробуйте ещё раз.");
+    } finally {
+      setFavoritePending(false);
+    }
+  }
+
+  async function changeListStatus(nextStatus) {
+    if (!user || !isFavorite) return;
+    setFavoritePending(true);
+    setFavoriteMessage("");
+    try {
+      const status = await setFavoriteListStatus(type, Number(media.id), nextStatus || null);
+      setListStatus(status?.list_status ?? null);
+    } catch {
+      setFavoriteMessage("Не удалось изменить список. Попробуйте ещё раз.");
     } finally {
       setFavoritePending(false);
     }
@@ -325,6 +389,26 @@ export default function MediaHero({ media, type = "movie" }) {
             <span aria-hidden="true">{isFavorite ? "♥" : "♡"}</span>
             <span>{favoritePending ? "Сохраняем…" : isFavorite ? "В избранном" : "В избранное"}</span>
           </button>
+          {user && isFavorite && (
+            <label
+              className={`media-hero__list-select media-hero__list-select--${listStatus ?? "none"}`}
+              htmlFor="media-list-select"
+            >
+              <span>Мой список</span>
+              <select
+                id="media-list-select"
+                value={listStatus ?? ""}
+                onChange={(event) => changeListStatus(event.target.value)}
+                disabled={favoritePending}
+              >
+                <option value="">Без списка</option>
+                <option value="watching">Смотрю</option>
+                <option value="watched">Просмотрено</option>
+                <option value="planned">В планах</option>
+                <option value="dropped">Брошено</option>
+              </select>
+            </label>
+          )}
           <a className="media-hero__button media-hero__button--primary" href="#watch-section">
             <Icon name="play" />
             <span>Где смотреть</span>
@@ -341,8 +425,36 @@ export default function MediaHero({ media, type = "movie" }) {
             Вернуться в каталог
           </Link>
         </div>
+        {listStats && listStats.favorites > 0 && (
+          <section className="media-hero__list-stats" aria-label="Статистика списков у людей">
+            <h2>В списках у людей</h2>
+            <div
+              className="media-hero__stats-bar"
+              role="img"
+              aria-label={`Смотрю: ${listStats.watching}, Просмотрено: ${listStats.watched}, В планах: ${listStats.planned}, Брошено: ${listStats.dropped}`}
+            >
+              <span className="media-hero__stats-bar-segment media-hero__stats-bar-segment--watching" style={{ flexGrow: listStats.watching }} />
+              <span className="media-hero__stats-bar-segment media-hero__stats-bar-segment--watched" style={{ flexGrow: listStats.watched }} />
+              <span className="media-hero__stats-bar-segment media-hero__stats-bar-segment--planned" style={{ flexGrow: listStats.planned }} />
+              <span className="media-hero__stats-bar-segment media-hero__stats-bar-segment--dropped" style={{ flexGrow: listStats.dropped }} />
+            </div>
+            <ul className="media-hero__stats-legend">
+              <li><span className="media-hero__stats-dot media-hero__stats-dot--watching" aria-hidden="true" /> Смотрю: {listStats.watching}</li>
+              <li><span className="media-hero__stats-dot media-hero__stats-dot--watched" aria-hidden="true" /> Просмотрено: {listStats.watched}</li>
+              <li><span className="media-hero__stats-dot media-hero__stats-dot--planned" aria-hidden="true" /> В планах: {listStats.planned}</li>
+              <li><span className="media-hero__stats-dot media-hero__stats-dot--dropped" aria-hidden="true" /> Брошено: {listStats.dropped}</li>
+            </ul>
+            <p className="media-hero__stats-total">В избранном у {listStats.favorites} {peopleForm(listStats.favorites)}</p>
+          </section>
+        )}
         <p className="media-hero__share-status" role="status" aria-live="polite">
           {[favoriteMessage, shareMessage].filter(Boolean).join(" ")}
+          {favoriteMessageLink && (
+            <>
+              {" "}
+              <Link to="/auth">Войдите</Link>, чтобы перенести его в аккаунт.
+            </>
+          )}
         </p>
       </div>
     </section>

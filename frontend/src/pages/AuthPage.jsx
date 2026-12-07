@@ -12,6 +12,7 @@ import {
 } from "../services/api";
 import Header from "../components/Header";
 import { useAuth } from "../contexts/useAuth";
+import { countGuestFavorites } from "../utils/guestFavorites";
 
 import "../styles/AuthPage.css";
 
@@ -172,7 +173,8 @@ export default function AuthPage() {
       } else {
         const result = await login({ email: form.get("email"), password: form.get("password") });
         setUser(result.user);
-        navigate("/", { replace: true });
+        // После входа предлагаем перенести гостевое избранное из браузера.
+        navigate(countGuestFavorites() > 0 ? "/favorites" : "/", { replace: true });
       }
     } catch (requestError) {
       const code = requestError.response?.data?.error?.code;

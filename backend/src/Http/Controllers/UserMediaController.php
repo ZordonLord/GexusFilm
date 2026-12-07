@@ -25,15 +25,15 @@ final class UserMediaController
         return ['results' => $this->media->getHistory($this->session->requireUserId())];
     }
 
-    public function isFavorite(string $mediaType, int $sourceId): array
+    public function getFavoriteStatus(string $mediaType, int $sourceId): array
     {
-        return ['is_favorite' => $this->media->isFavorite($this->session->requireUserId(), $mediaType, $sourceId)];
+        return $this->media->getFavoriteStatus($this->session->requireUserId(), $mediaType, $sourceId);
     }
 
-    public function addFavorite(string $csrfToken, string $mediaType, int $sourceId): array
+    public function addFavorite(string $csrfToken, string $mediaType, int $sourceId, ?string $listStatus = null): array
     {
         $this->session->verifyCsrf($csrfToken);
-        $this->media->addFavorite($this->session->requireUserId(), $mediaType, $sourceId);
+        $this->media->addFavorite($this->session->requireUserId(), $mediaType, $sourceId, $listStatus);
 
         return ['is_favorite' => true];
     }
@@ -44,6 +44,19 @@ final class UserMediaController
         $this->media->removeFavorite($this->session->requireUserId(), $mediaType, $sourceId);
 
         return ['is_favorite' => false];
+    }
+
+    public function setListStatus(string $csrfToken, string $mediaType, int $sourceId, ?string $listStatus): array
+    {
+        $this->session->verifyCsrf($csrfToken);
+        $this->media->setFavoriteListStatus($this->session->requireUserId(), $mediaType, $sourceId, $listStatus);
+
+        return ['is_favorite' => true, 'list_status' => $listStatus];
+    }
+
+    public function getMediaListStats(string $mediaType, int $sourceId): array
+    {
+        return $this->media->getMediaListStats($mediaType, $sourceId);
     }
 
     public function recordVisit(string $csrfToken, string $mediaType, int $sourceId): array

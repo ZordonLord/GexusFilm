@@ -63,15 +63,33 @@ function createRouter(): Router
     });
 
     $router->get('/api/me/favorites/{media_type}/{source_id}', static function (array $params): void {
-        json_response(user_media_controller()->isFavorite(
+        json_response(user_media_controller()->getFavoriteStatus(
             (string) ($params['media_type'] ?? ''),
             (int) ($params['source_id'] ?? 0),
         ));
     });
 
     $router->post('/api/me/favorites/{media_type}/{source_id}', static function (array $params): void {
+        $listStatus = $params['list_status'] ?? null;
         json_response(user_media_controller()->addFavorite(
             request_body_csrf_token($params),
+            (string) ($params['media_type'] ?? ''),
+            (int) ($params['source_id'] ?? 0),
+            is_string($listStatus) && $listStatus !== '' ? $listStatus : null,
+        ));
+    });
+
+    $router->post('/api/me/favorites/{media_type}/{source_id}/list-status', static function (array $params): void {
+        json_response(user_media_controller()->setListStatus(
+            request_body_csrf_token($params),
+            (string) ($params['media_type'] ?? ''),
+            (int) ($params['source_id'] ?? 0),
+            is_string($params['list_status'] ?? null) ? $params['list_status'] : null,
+        ));
+    });
+
+    $router->get('/api/media/{media_type}/{source_id}/list-stats', static function (array $params): void {
+        json_response(user_media_controller()->getMediaListStats(
             (string) ($params['media_type'] ?? ''),
             (int) ($params['source_id'] ?? 0),
         ));
