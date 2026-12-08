@@ -131,6 +131,14 @@ export const login = (data) => authenticatedWrite("post", "/auth/login", data);
 
 export const logout = () => authenticatedWrite("post", "/auth/logout");
 
+export const getSettings = async () => (await api.get("/me/settings")).data.settings;
+
+export const updateSettings = async (settings) =>
+  (await authenticatedWrite("put", "/me/settings", settings)).settings;
+
+export const deleteAccount = (password) =>
+  authenticatedWrite("delete", "/me/account", { password });
+
 export const getFavorites = async () => (await api.get("/me/favorites")).data.results;
 
 export const getFavoritesCount = async () => (await api.get("/me/favorites/count")).data.favorites;

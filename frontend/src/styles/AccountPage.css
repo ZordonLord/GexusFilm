@@ -1,0 +1,356 @@
+/* Общий каркас страниц аккаунта: профиль и настройки */
+
+.account-page {
+  min-height: 100vh;
+}
+
+.account-page__body {
+  display: flex;
+  min-height: 100vh;
+}
+
+.account-page__main {
+  flex: 1;
+  min-width: 0;
+  margin-left: var(--sidebar-width);
+  padding: 120px clamp(20px, 4vw, 56px) 32px;
+  transition: margin-left var(--transition);
+}
+
+.account-page__main--mobile {
+  margin-left: 0;
+}
+
+.account-page__header {
+  margin-bottom: 28px;
+}
+
+.account-page__eyebrow {
+  margin: 0 0 8px;
+  color: var(--accent);
+  font-size: 0.75rem;
+  font-weight: 750;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.account-page__header h1 {
+  margin: 0;
+  font-size: clamp(2rem, 4vw, 3rem);
+  letter-spacing: -0.04em;
+}
+
+.account-page__header p:last-child {
+  margin: 8px 0 0;
+  color: var(--text-secondary);
+}
+
+.account-grid {
+  display: grid;
+  gap: 20px;
+  max-width: 920px;
+}
+
+.account-card {
+  padding: clamp(20px, 4vw, 32px);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  background: linear-gradient(155deg, var(--surface-raised), var(--surface));
+}
+
+.account-card h2 {
+  margin: 0 0 10px;
+  font-size: 1.25rem;
+  letter-spacing: -0.02em;
+}
+
+.account-card p {
+  margin: 0;
+  color: var(--text-secondary);
+  line-height: 1.6;
+}
+
+.account-identity {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.account-avatar {
+  display: inline-grid;
+  width: 64px;
+  height: 64px;
+  flex: 0 0 64px;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--primary);
+  color: #fff;
+  font-size: 1.5rem;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.account-identity strong {
+  display: block;
+  font-size: 1.2rem;
+}
+
+.account-identity span {
+  color: var(--text-secondary);
+}
+
+.account-meta {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+  margin: 0;
+}
+
+.account-meta div {
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.account-meta dt {
+  margin-bottom: 4px;
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.account-meta dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.account-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 24px;
+}
+
+.account-link,
+.account-button {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+  color: var(--text);
+  font: inherit;
+  font-weight: 650;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.account-link:hover,
+.account-button:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+
+.account-link:focus-visible,
+.account-button:focus-visible,
+.account-form input:focus-visible,
+.account-option:focus-within {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.account-link--primary {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: #fff;
+}
+
+.account-button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+.account-card--danger {
+  border-color: rgba(248, 113, 113, 0.38);
+}
+
+.account-card--danger h2 {
+  color: #fca5a5;
+}
+
+.account-danger-button {
+  min-height: 44px;
+  margin-top: 18px;
+  padding: 0 16px;
+  border: 1px solid rgba(248, 113, 113, 0.45);
+  border-radius: var(--radius-md);
+  background: rgba(239, 68, 68, 0.1);
+  color: #fca5a5;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.account-danger-button:hover {
+  background: rgba(239, 68, 68, 0.18);
+}
+
+.account-danger-button:focus-visible {
+  outline: 3px solid #fca5a5;
+  outline-offset: 2px;
+}
+
+.account-form {
+  display: grid;
+  gap: 16px;
+  max-width: 440px;
+  margin-top: 20px;
+}
+
+.account-form label {
+  display: grid;
+  gap: 8px;
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+  font-weight: 650;
+}
+
+.account-form input[type="password"] {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: rgba(255, 255, 255, 0.045);
+  color: var(--text);
+  font: inherit;
+}
+
+.account-checkbox {
+  display: flex !important;
+  align-items: flex-start;
+  gap: 10px !important;
+  color: var(--text-secondary);
+  font-weight: 500 !important;
+  line-height: 1.5;
+}
+
+.account-checkbox input {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+  margin-top: 1px;
+  accent-color: #ef4444;
+}
+
+.account-form__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.account-error {
+  margin: 0;
+  color: var(--danger);
+  line-height: 1.5;
+}
+
+.account-success {
+  margin: 0;
+  color: var(--success);
+  line-height: 1.5;
+}
+
+.account-note {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  line-height: 1.55;
+}
+
+.account-settings {
+  display: grid;
+  gap: 20px;
+}
+
+.account-options {
+  display: grid;
+  gap: 12px;
+  margin: 8px 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.account-options legend {
+  margin-bottom: 4px;
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+  font-weight: 650;
+}
+
+.account-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: rgba(255, 255, 255, 0.03);
+  cursor: pointer;
+  transition: border-color var(--transition), background var(--transition);
+}
+
+.account-option:hover {
+  border-color: rgba(255, 255, 255, 0.22);
+}
+
+.account-option:has(input:checked) {
+  border-color: var(--accent);
+  background: rgba(59, 130, 246, 0.08);
+}
+
+.account-option input {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+  margin-top: 2px;
+  accent-color: var(--primary);
+}
+
+.account-option strong {
+  display: block;
+  margin-bottom: 4px;
+}
+
+.account-option span {
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.account-form__footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 4px;
+}
+
+@media (max-width: 900px) {
+  .account-page__main {
+    margin-left: 0;
+  }
+}
+
+.account-form__actions .account-danger-button { margin-top: 0; }
+.account-links + .account-error { margin-top: 12px; }
+
+.account-form__actions .account-danger-button { margin-top: 0; }
+.account-links + .account-error { margin-top: 12px; }

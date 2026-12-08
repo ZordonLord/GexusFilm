@@ -1,4 +1,4 @@
-// Верхняя панель с логотипом, поиском и кнопкой авторизации
+// Верхняя панель с логотипом, поиском, входом и меню аккаунта
 
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
@@ -6,19 +6,30 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { buildSearchPath } from "../utils/search";
 import { useSidebar } from "./SidebarContext";
 import { useAuth } from "../contexts/useAuth";
+import { logout } from "../services/api";
+import AuthModal from "./AuthModal";
 
 import "../styles/Header.css";
+
+const PROTECTED_PATHS = new Set(["/profile", "/settings", "/favorites", "/history"]);
 
 export default function Header() {
   const location = useLocation();
   const navigate = useNavigate();
   const { isOpen, toggleSidebar } = useSidebar();
-  const { user, loading } = useAuth();
+  const { user, loading, clearUser } = useAuth();
   const [isHidden, setIsHidden] = useState(false);
+  const [authOpen, setAuthOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
+  const [menuError, setMenuError] = useState("");
   const lastScrollY = useRef(0);
+  const accountRef = useRef(null);
   const currentQuery = location.pathname === "/search"
     ? new URLSearchParams(location.search).get("q") || ""
     : "";
+  const accountName = user ? (user.display_name?.trim() || user.email.split("@")[0]) : "";
+  const accountInitial = accountName.slice(0, 1).toUpperCase() || "G";
 
   const handleSearch = (event) => {
     event.preventDefault();
@@ -52,12 +63,68 @@ export default function Header() {
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
+  useEffect(() => {
+    if (!menuOpen) return undefined;
+
+    const handlePointerDown = (event) => {
+      if (!accountRef.current?.contains(event.target)) setMenuOpen(false);
+    };
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") setMenuOpen(false);
+    };
+
+    document.addEventListener("pointerdown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [menuOpen]);
+
+  const closeMenu = () => {
+    setMenuOpen(false);
+    setMenuError("");
+  };
+
+  const handleMenuKeyDown = (event) => {
+    if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) return;
+    const items = Array.from(accountRef.current?.querySelectorAll('[role="menuitem"]') || []);
+    if (items.length === 0) return;
+    const currentIndex = items.indexOf(document.activeElement);
+    let nextIndex = 0;
+    if (event.key === "ArrowDown") nextIndex = (currentIndex + 1) % items.length;
+    if (event.key === "ArrowUp") nextIndex = (currentIndex - 1 + items.length) % items.length;
+    if (event.key === "End") nextIndex = items.length - 1;
+    event.preventDefault();
+    items[nextIndex].focus();
+  };
+
+  const handleLogout = async () => {
+    setLoggingOut(true);
+    setMenuError("");
+    try {
+      await logout();
+      setMenuOpen(false);
+      if (PROTECTED_PATHS.has(location.pathname)) {
+        navigate("/", { replace: true });
+        window.setTimeout(clearUser, 0);
+      } else {
+        clearUser();
+      }
+    } catch {
+      setMenuError("Не удалось выйти. Попробуйте ещё раз.");
+    } finally {
+      setLoggingOut(false);
+    }
+  };
+
   return (
     <>
       <a className="site-header__skip-link" href="#main-content">Перейти к основному содержимому</a>
       <header
         className={`site-header ${isHidden ? "site-header--hidden" : ""}`}
-        inert={isHidden ? "" : undefined}
+        inert={isHidden}
         onFocusCapture={() => setIsHidden(false)}
       >
       {/* Левая часть — логотип */}
@@ -123,29 +190,94 @@ export default function Header() {
         </div>
       </form>
 
-      {/* Правая часть — кнопка авторизации */}
+      {/* Правая часть — вход или меню аккаунта */}
       <div className="site-header__actions">
-        <Link
-          to={user ? "/profile" : "/auth"}
-          className="site-header__login"
-        >
-          <svg
-            className="site-header__login-icon"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-            strokeWidth={2}
+        {user ? (
+          <div className="site-header__account" ref={accountRef}>
+            <button
+              type="button"
+              className="site-header__account-button"
+              aria-haspopup="menu"
+              aria-expanded={menuOpen}
+              aria-controls="site-account-menu"
+              onClick={() => {
+                setMenuError("");
+                setMenuOpen((open) => !open);
+              }}
+              title={user.email}
+            >
+              <span className="site-header__account-avatar" aria-hidden="true">{accountInitial}</span>
+              <span className="site-header__account-name">{accountName}</span>
+              <svg className="site-header__account-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M6 9l6 6 6-6" />
+              </svg>
+            </button>
+            {menuOpen && (
+              <div
+                id="site-account-menu"
+                className="site-header__menu"
+                role="menu"
+                aria-label="Меню аккаунта"
+                onKeyDown={handleMenuKeyDown}
+              >
+                <div className="site-header__menu-head">
+                  <strong>{accountName}</strong>
+                  <span>{user.email}</span>
+                </div>
+                <Link role="menuitem" to="/profile" className="site-header__menu-item" onClick={closeMenu}>
+                  Профиль
+                </Link>
+                <Link role="menuitem" to="/favorites" className="site-header__menu-item" onClick={closeMenu}>
+                  Избранное
+                </Link>
+                <Link role="menuitem" to="/settings" className="site-header__menu-item" onClick={closeMenu}>
+                  Настройки
+                </Link>
+                <div className="site-header__menu-separator" role="separator" />
+                {menuError && <p className="site-header__menu-error" role="alert">{menuError}</p>}
+                <button
+                  role="menuitem"
+                  type="button"
+                  className="site-header__menu-item site-header__menu-item--danger"
+                  onClick={handleLogout}
+                  disabled={loggingOut}
+                >
+                  {loggingOut ? "Выходим…" : "Выйти"}
+                </button>
+              </div>
+            )}
+          </div>
+        ) : (
+          <button
+            type="button"
+            className="site-header__login"
+            onClick={() => setAuthOpen(true)}
+            disabled={loading}
           >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
-            />
-          </svg>
-          <span className="site-header__login-text">{loading ? "…" : user ? (user.display_name || "Профиль") : "Войти"}</span>
-        </Link>
+            <svg
+              className="site-header__login-icon"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+              strokeWidth={2}
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
+              />
+            </svg>
+            <span className="site-header__login-text">{loading ? "…" : "Войти"}</span>
+          </button>
+        )}
       </div>
       </header>
+      {authOpen && (
+        <AuthModal
+          initialMode="login"
+          onClose={() => setAuthOpen(false)}
+        />
+      )}
     </>
   );
 }

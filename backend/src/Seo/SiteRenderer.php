@@ -12,7 +12,7 @@ final class SiteRenderer
     private const SITE_URL = 'https://gexusfilm.net';
     private const SITE_DESCRIPTION = 'Ищите фильмы и сериалы по жанрам и подборкам. Изучайте описания, рейтинги и даты выхода на GexusFilm.';
     private const STATIC_SITEMAP_PATHS = ['/movies', '/tv'];
-    private const NOINDEX_PATHS = ['/discover', '/search', '/auth', '/profile', '/favorites', '/history'];
+    private const NOINDEX_PATHS = ['/discover', '/search', '/auth', '/profile', '/settings', '/favorites', '/history'];
     private const LEGAL_PAGES = [
         '/privacy' => [
             'title' => 'Политика конфиденциальности — GexusFilm',

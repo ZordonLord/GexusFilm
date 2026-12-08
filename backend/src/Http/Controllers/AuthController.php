@@ -85,6 +85,29 @@ final class AuthController
         return ['user' => $this->auth->getProfile($this->session->requireUserId())];
     }
 
+    public function settings(): array
+    {
+        return ['settings' => $this->auth->getSettings($this->session->requireUserId())];
+    }
+
+    /** @param array<string, mixed> $input */
+    public function updateSettings(array $input, string $csrfToken): array
+    {
+        $this->session->verifyCsrf($csrfToken);
+
+        return ['settings' => $this->auth->updateSettings($this->session->requireUserId(), $input)];
+    }
+
+    /** @param array<string, mixed> $input */
+    public function deleteAccount(array $input, string $csrfToken): array
+    {
+        $this->session->verifyCsrf($csrfToken);
+        $this->auth->deleteAccount($this->session->requireUserId(), $input);
+        $this->session->logout();
+
+        return ['status' => 'deleted'];
+    }
+
     public function logout(string $csrfToken): array
     {
         $this->session->verifyCsrf($csrfToken);

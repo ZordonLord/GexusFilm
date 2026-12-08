@@ -7,6 +7,7 @@ import CatalogPage from "./pages/CatalogPage";
 import SearchPage from "./pages/SearchPage";
 import AuthPage from "./pages/AuthPage";
 import ProfilePage from "./pages/ProfilePage";
+import SettingsPage from "./pages/SettingsPage";
 import UserMediaPage from "./pages/UserMediaPage";
 import LegalPage from "./pages/LegalPage";
 import NotFoundPage from "./pages/NotFoundPage";
@@ -112,10 +113,12 @@ function RouteMetadata() {
     );
   }
 
-  if (["/profile", "/favorites", "/history"].includes(pathname)) {
+  if (["/profile", "/settings", "/favorites", "/history"].includes(pathname)) {
     const title = pathname === "/profile"
       ? "Профиль"
-      : pathname === "/favorites" ? "Избранное" : "История просмотров";
+      : pathname === "/settings"
+        ? "Настройки"
+        : pathname === "/favorites" ? "Избранное" : "История просмотров";
     return <PageMetadata title={`${title} — GexusFilm`} />;
   }
 
@@ -155,6 +158,7 @@ export default function App() {
             <Route path="/search" element={<SearchPage />} />
             <Route path="/auth" element={<AuthPage />} />
             <Route path="/profile" element={<ProfilePage />} />
+            <Route path="/settings" element={<SettingsPage />} />
             <Route path="/favorites" element={<UserMediaPage kind="favorites" />} />
             <Route path="/history" element={<UserMediaPage kind="history" />} />
             <Route path="/privacy" element={<LegalPage kind="privacy" />} />

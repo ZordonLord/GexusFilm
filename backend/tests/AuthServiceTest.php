@@ -86,4 +86,49 @@ final class AuthServiceTest extends TestCase
             'password' => str_repeat('a', 1025),
         ]);
     }
+
+    public function testSettingsDefaultAndUpdate(): void
+    {
+        $repository = new UserRepositoryStub();
+        $repository->storedUser = [
+            'id' => 7,
+            'email' => 'user@example.com',
+            'password_hash' => password_hash('correct-password', PASSWORD_ARGON2ID),
+            'display_name' => 'User',
+            'email_verified_at' => '2026-01-01 00:00:00+00',
+        ];
+        $service = new AuthService($repository);
+
+        self::assertSame(['watch_tab_order' => 'official_first'], $service->getSettings(7));
+        self::assertSame(['watch_tab_order' => 'search_first'], $service->updateSettings(7, [
+            'watch_tab_order' => 'search_first',
+        ]));
+        self::assertSame(['watch_tab_order' => 'search_first'], $service->getSettings(7));
+
+        $this->expectException(ValidationException::class);
+        $service->updateSettings(7, ['watch_tab_order' => 'unknown']);
+    }
+
+    public function testDeleteAccountRequiresCorrectPassword(): void
+    {
+        $repository = new UserRepositoryStub();
+        $repository->storedUser = [
+            'id' => 7,
+            'email' => 'user@example.com',
+            'password_hash' => password_hash('correct-password', PASSWORD_ARGON2ID),
+            'display_name' => 'User',
+            'email_verified_at' => '2026-01-01 00:00:00+00',
+        ];
+        $service = new AuthService($repository);
+
+        try {
+            $service->deleteAccount(7, ['password' => 'wrong-password']);
+            self::fail('Expected wrong password to be rejected.');
+        } catch (ValidationException) {
+            self::assertNotNull($repository->storedUser);
+        }
+
+        $service->deleteAccount(7, ['password' => 'correct-password']);
+        self::assertNull($repository->storedUser);
+    }
 }

@@ -43,7 +43,40 @@ final class UserRepositoryStub implements UserRepositoryInterface
             'id' => $id,
             'email' => $this->storedUser['email'],
             'display_name' => $this->storedUser['display_name'],
+            'watch_tab_order' => $this->storedUser['watch_tab_order'] ?? 'official_first',
         ];
+    }
+
+    public function findWithPasswordById(int $id): ?array
+    {
+        if ($this->storedUser === null || $this->storedUser['id'] !== $id) {
+            return null;
+        }
+
+        return [
+            'id' => $id,
+            'email' => $this->storedUser['email'],
+            'password_hash' => $this->storedUser['password_hash'],
+            'display_name' => $this->storedUser['display_name'],
+            'email_verified_at' => $this->storedUser['email_verified_at'] ?? null,
+            'session_version' => $this->sessionVersion ?? 0,
+            'watch_tab_order' => $this->storedUser['watch_tab_order'] ?? 'official_first',
+        ];
+    }
+
+    public function updateWatchTabOrder(int $id, string $order): void
+    {
+        if ($this->storedUser !== null && $this->storedUser['id'] === $id) {
+            $this->storedUser['watch_tab_order'] = $order;
+        }
+    }
+
+    public function deleteById(int $id): void
+    {
+        if ($this->storedUser !== null && $this->storedUser['id'] === $id) {
+            $this->storedUser = null;
+            $this->sessionVersion = null;
+        }
     }
 
     public function findSessionVersion(int $id): ?int

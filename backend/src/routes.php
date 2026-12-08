@@ -54,6 +54,18 @@ function createRouter(): Router
         json_response(auth_controller()->logout(request_csrf_token()));
     });
 
+    $router->get('/api/me/settings', static function (array $params): void {
+        json_response(auth_controller()->settings());
+    });
+
+    $router->put('/api/me/settings', static function (array $params): void {
+        json_response(auth_controller()->updateSettings($params, request_body_csrf_token($params)));
+    });
+
+    $router->delete('/api/me/account', static function (array $params): void {
+        json_response(auth_controller()->deleteAccount($params, request_body_csrf_token($params)));
+    });
+
     $router->get('/api/me/favorites', static function (array $params): void {
         json_response(user_media_controller()->getFavorites());
     });

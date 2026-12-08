@@ -119,6 +119,20 @@ final class RouterTest extends TestCase
         $_GET = [];
     }
 
+    public function testPutRouteDispatches(): void
+    {
+        $router = new Router();
+        $captured = [];
+
+        $router->put('/api/me/settings', static function (array $params) use (&$captured): void {
+            $captured = $params;
+        });
+
+        $router->dispatch('PUT', '/api/me/settings', ['watch_tab_order' => 'search_first']);
+
+        self::assertSame('search_first', $captured['watch_tab_order']);
+    }
+
     public function testRequestBodyIsPassedToRouteHandler(): void
     {
         $router = new Router();

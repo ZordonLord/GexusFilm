@@ -23,7 +23,7 @@ $_GET = $queryParams;
 
 $isMediaPage = preg_match('#^/(movie|tv)/[^/]+$#', $path) === 1;
 $isSeoPage = in_array($path, [
-    '/', '/movies', '/tv', '/discover', '/search', '/auth', '/profile', '/favorites', '/history',
+    '/', '/movies', '/tv', '/discover', '/search', '/auth', '/profile', '/settings', '/favorites', '/history',
     '/movie', '/tv',
 ], true) || $isMediaPage;
 
@@ -110,7 +110,7 @@ $isApiRequest = str_starts_with($path, '/api/');
 
 $requestBody = [];
 
-if (in_array($_SERVER['REQUEST_METHOD'], ['POST', 'DELETE'], true)) {
+if (in_array($_SERVER['REQUEST_METHOD'], ['POST', 'PUT', 'DELETE'], true)) {
     $rawBody = file_get_contents('php://input', false, null, 0, 16385);
 
     if ($rawBody === false || strlen($rawBody) > 16384) {

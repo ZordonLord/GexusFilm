@@ -17,7 +17,8 @@ final class UserRepository implements UserRepositoryInterface
     public function findByEmail(string $email): ?array
     {
         $statement = $this->pdo->prepare(
-            'SELECT id, email, password_hash, display_name, email_verified_at, session_version FROM users WHERE email = :email'
+            'SELECT id, email, password_hash, display_name, email_verified_at, session_version, watch_tab_order
+             FROM users WHERE email = :email'
         );
         $statement->execute(['email' => $email]);
         $user = $statement->fetch();
@@ -52,12 +53,24 @@ final class UserRepository implements UserRepositoryInterface
     public function findPublicById(int $id): ?array
     {
         $statement = $this->pdo->prepare(
-            'SELECT id, email, display_name FROM users WHERE id = :id'
+            'SELECT id, email, display_name, watch_tab_order FROM users WHERE id = :id'
         );
         $statement->execute(['id' => $id]);
         $user = $statement->fetch();
 
         return $user === false ? null : $this->normalizeUser($user, false);
+    }
+
+    public function findWithPasswordById(int $id): ?array
+    {
+        $statement = $this->pdo->prepare(
+            'SELECT id, email, password_hash, display_name, email_verified_at, session_version, watch_tab_order
+             FROM users WHERE id = :id'
+        );
+        $statement->execute(['id' => $id]);
+        $user = $statement->fetch();
+
+        return $user === false ? null : $this->normalizeUser($user, true);
     }
 
     public function findSessionVersion(int $id): ?int
@@ -67,6 +80,42 @@ final class UserRepository implements UserRepositoryInterface
         $version = $statement->fetchColumn();
 
         return $version === false ? null : (int) $version;
+    }
+
+    public function updateWatchTabOrder(int $id, string $order): void
+    {
+        $statement = $this->pdo->prepare(
+            'UPDATE users SET watch_tab_order = :order, updated_at = NOW() WHERE id = :id'
+        );
+        $statement->execute(['order' => $order, 'id' => $id]);
+    }
+
+    public function deleteById(int $id): void
+    {
+        $this->pdo->beginTransaction();
+
+        try {
+            $statement = $this->pdo->prepare('SELECT email FROM users WHERE id = :id');
+            $statement->execute(['id' => $id]);
+            $email = $statement->fetchColumn();
+
+            if ($email !== false) {
+                $this->pdo->prepare('DELETE FROM password_reset_requests WHERE email = :email')
+                    ->execute(['email' => $email]);
+                $this->pdo->prepare('DELETE FROM pending_email_registrations WHERE email = :email')
+                    ->execute(['email' => $email]);
+                $this->pdo->prepare('DELETE FROM users WHERE id = :id')
+                    ->execute(['id' => $id]);
+            }
+
+            $this->pdo->commit();
+        } catch (\Throwable $exception) {
+            if ($this->pdo->inTransaction()) {
+                $this->pdo->rollBack();
+            }
+
+            throw $exception;
+        }
     }
 
     /** @param array<string, mixed> $user
@@ -88,6 +137,10 @@ final class UserRepository implements UserRepositoryInterface
 
         if (array_key_exists('session_version', $user)) {
             $result['session_version'] = (int) $user['session_version'];
+        }
+
+        if (array_key_exists('watch_tab_order', $user)) {
+            $result['watch_tab_order'] = (string) ($user['watch_tab_order'] ?? 'official_first');
         }
 
         if ($includePasswordHash) {

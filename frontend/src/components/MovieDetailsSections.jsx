@@ -4,6 +4,8 @@ import { getFranchiseParts } from "../utils/movieCollection";
 import { getTmdbWatchLink } from "../utils/tmdbWatchLink";
 import { getTmdbImageUrl } from "../utils/tmdbImage";
 import { getLegalCatalogLinks } from "../utils/externalSearchLinks";
+import { getWatchTabSequence } from "../utils/watchTabOrder";
+import { useAuth } from "../contexts/useAuth";
 import MediaCard from "./MediaCard";
 import MediaSearchLinks from "./MediaSearchLinks";
 import SourceLinkCard from "./SourceLinkCard";
@@ -434,7 +436,10 @@ function LegalCatalogSection({ media, mediaType }) {
 }
 
 function WatchSection({ media, mediaType }) {
-  const [activeTab, setActiveTab] = useState("official");
+  const { user } = useAuth();
+  const tabSequence = getWatchTabSequence(user?.watch_tab_order);
+  const [selectedTab, setSelectedTab] = useState(null);
+  const activeTab = selectedTab ?? tabSequence[0];
   const watchProviders = media["watch/providers"];
   const russianRegion = watchProviders?.results?.RU;
   const russianProviders = getUniqueProviders(russianRegion);
@@ -461,7 +466,7 @@ function WatchSection({ media, mediaType }) {
 
     event.preventDefault();
     const nextTab = tabButtons[nextIndex].id.endsWith("search") ? "search" : "official";
-    setActiveTab(nextTab);
+    setSelectedTab(nextTab);
     tabButtons[nextIndex].focus();
   }
 
@@ -469,30 +474,35 @@ function WatchSection({ media, mediaType }) {
       <Section title="Смотреть" className="movie-details__section--watch" id="watch-section">
       <div className="movie-details__watch-panel">
         <div className="movie-details__tabs" role="tablist" aria-label="Источники просмотра" onKeyDown={handleTabKeyDown}>
-          <button
-            id="watch-tab-official"
-            className="movie-details__tab"
-            type="button"
-            role="tab"
-            aria-selected={activeTab === "official"}
-            aria-controls="watch-panel-official"
-            tabIndex={activeTab === "official" ? 0 : -1}
-            onClick={() => setActiveTab("official")}
-          >
-            Официальные источники
-          </button>
-          <button
-            id="watch-tab-search"
-            className="movie-details__tab movie-details__tab--accent"
-            type="button"
-            role="tab"
-            aria-selected={activeTab === "search"}
-            aria-controls="watch-panel-search"
-            tabIndex={activeTab === "search" ? 0 : -1}
-            onClick={() => setActiveTab("search")}
-          >
-            Искать в интернете бесплатно
-          </button>
+          {tabSequence.map((tab) => tab === "official" ? (
+            <button
+              key="official"
+              id="watch-tab-official"
+              className="movie-details__tab"
+              type="button"
+              role="tab"
+              aria-selected={activeTab === "official"}
+              aria-controls="watch-panel-official"
+              tabIndex={activeTab === "official" ? 0 : -1}
+              onClick={() => setSelectedTab("official")}
+            >
+              Официальные источники
+            </button>
+          ) : (
+            <button
+              key="search"
+              id="watch-tab-search"
+              className="movie-details__tab movie-details__tab--accent"
+              type="button"
+              role="tab"
+              aria-selected={activeTab === "search"}
+              aria-controls="watch-panel-search"
+              tabIndex={activeTab === "search" ? 0 : -1}
+              onClick={() => setSelectedTab("search")}
+            >
+              Искать в интернете бесплатно
+            </button>
+          ))}
         </div>
         {activeTab === "official" ? (
           <div id="watch-panel-official" className="movie-details__watch-content" role="tabpanel" aria-labelledby="watch-tab-official">

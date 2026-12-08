@@ -12,6 +12,7 @@ use App\Repository\UserRepositoryInterface;
 final class AuthService
 {
     private const PASSWORD_MAX_LENGTH = 1024;
+    private const WATCH_TAB_ORDERS = ['official_first', 'search_first'];
     private const DUMMY_PASSWORD_HASH = '$argon2id$v=19$m=65536,t=4,p=1$OGoxbXkycHBZRDMvR2ZWVA$0H5m8y4zW4UvuThZQv9ER/VPnJtmRmHn1jPlZlooVNI';
 
     public function __construct(private UserRepositoryInterface $users)
@@ -19,7 +20,7 @@ final class AuthService
     }
 
     /** @param array<string, mixed> $input
-     *  @return array{id: int, email: string, display_name: ?string, session_version: int}
+     *  @return array{id: int, email: string, display_name: ?string, watch_tab_order: string, session_version: int}
      */
     public function login(array $input): array
     {
@@ -51,7 +52,7 @@ final class AuthService
         ];
     }
 
-    /** @return array{id: int, email: string, display_name: ?string} */
+    /** @return array{id: int, email: string, display_name: ?string, watch_tab_order: string} */
     public function getProfile(int $userId): array
     {
         $user = $this->users->findPublicById($userId);
@@ -63,8 +64,52 @@ final class AuthService
         return $this->publicUser($user);
     }
 
+    /** @return array{watch_tab_order: string} */
+    public function getSettings(int $userId): array
+    {
+        return ['watch_tab_order' => $this->getProfile($userId)['watch_tab_order']];
+    }
+
+    /** @param array<string, mixed> $input
+     *  @return array{watch_tab_order: string}
+     */
+    public function updateSettings(int $userId, array $input): array
+    {
+        $order = $input['watch_tab_order'] ?? null;
+
+        if (!is_string($order) || !in_array($order, self::WATCH_TAB_ORDERS, true)) {
+            throw new ValidationException('Выберите допустимый порядок вкладок');
+        }
+
+        $this->users->updateWatchTabOrder($userId, $order);
+
+        return ['watch_tab_order' => $order];
+    }
+
+    /** @param array<string, mixed> $input */
+    public function deleteAccount(int $userId, array $input): void
+    {
+        $password = $input['password'] ?? null;
+
+        if (!is_string($password) || $password === '' || strlen($password) > self::PASSWORD_MAX_LENGTH) {
+            throw new ValidationException('Введите пароль для подтверждения удаления');
+        }
+
+        $user = $this->users->findWithPasswordById($userId);
+
+        if ($user === null) {
+            throw new UnauthorizedException('Требуется вход в аккаунт');
+        }
+
+        if (!password_verify($password, $user['password_hash'])) {
+            throw new ValidationException('Неверный пароль');
+        }
+
+        $this->users->deleteById($userId);
+    }
+
     /** @param array<string, mixed> $user
-     *  @return array{id: int, email: string, display_name: ?string}
+     *  @return array{id: int, email: string, display_name: ?string, watch_tab_order: string}
      */
     private function publicUser(array $user): array
     {
@@ -72,6 +117,9 @@ final class AuthService
             'id' => (int) $user['id'],
             'email' => (string) $user['email'],
             'display_name' => $user['display_name'] === null ? null : (string) $user['display_name'],
+            'watch_tab_order' => in_array($user['watch_tab_order'] ?? null, self::WATCH_TAB_ORDERS, true)
+                ? (string) $user['watch_tab_order']
+                : 'official_first',
         ];
     }
 
