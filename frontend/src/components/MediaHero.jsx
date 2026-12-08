@@ -12,6 +12,7 @@ import {
 } from "../utils/media";
 import { getTmdbImageUrl } from "../utils/tmdbImage";
 import { getEnglishAlternativeTitle } from "../utils/englishTitle";
+import { getCrewGroups } from "../utils/crew";
 import { getFavoriteStatus, setFavorite, setFavoriteListStatus, getMediaListStats } from "../services/api";
 import { DEFAULT_FAVORITE_LIST_STATUS, favoriteListLabel } from "../utils/favoriteLists";
 import {
@@ -104,6 +105,7 @@ export default function MediaHero({ media, type = "movie" }) {
   const year = getMediaYear(media);
   const rating = formatRating(media.vote_average);
   const genres = getMediaGenres(media);
+  const crewGroups = getCrewGroups(media.credits?.crew, 3);
   const mediaTypeLabel = getMediaTypeLabel(type);
   const runtime = media.runtime || media.episode_run_time?.[0];
   const runtimeLabel = runtime > 0 ? `${runtime} мин` : null;
@@ -363,6 +365,25 @@ export default function MediaHero({ media, type = "movie" }) {
                 {typeof genre === "string" ? genre : genre.name}
               </span>
             ))}
+          </div>
+        )}
+
+        {crewGroups.length > 0 && (
+          <div className="media-hero__crew" aria-label="Съёмочная группа">
+            <h2 className="media-hero__crew-title">Съёмочная группа</h2>
+            <dl className="media-hero__crew-list">
+              {crewGroups.map((group) => (
+                <div className="media-hero__crew-item" key={group.label}>
+                  <dt>{group.label}</dt>
+                  <dd>
+                    {group.names.join(", ")}
+                    {group.hiddenCount > 0 && (
+                      <span className="media-hero__crew-more"> +{group.hiddenCount}</span>
+                    )}
+                  </dd>
+                </div>
+              ))}
+            </dl>
           </div>
         )}
 

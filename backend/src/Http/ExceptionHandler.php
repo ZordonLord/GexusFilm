@@ -13,6 +13,7 @@ use App\Exception\ForbiddenException;
 use App\Exception\UnauthorizedException;
 use App\Exception\EmailNotVerifiedException;
 use App\Exception\NotFoundException;
+use App\Exception\RateLimitedException;
 use Throwable;
 use InvalidArgumentException;
 
@@ -88,6 +89,18 @@ class ExceptionHandler
             self::jsonResponse([
                 'error' => [
                     'code' => 'FORBIDDEN',
+                    'message' => $exception->getMessage(),
+                ],
+            ]);
+            return;
+        }
+
+        if ($exception instanceof RateLimitedException) {
+            http_response_code(429);
+            header('Retry-After: ' . $exception->retryAfter);
+            self::jsonResponse([
+                'error' => [
+                    'code' => 'RATE_LIMITED',
                     'message' => $exception->getMessage(),
                 ],
             ]);

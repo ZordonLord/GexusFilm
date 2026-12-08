@@ -12,6 +12,7 @@ import Sidebar from "../components/Sidebar";
 import Footer from "../components/Footer";
 import MediaHero from "../components/MediaHero";
 import MovieDetailsSections, { MediaDetailsSections } from "../components/MovieDetailsSections";
+import CommentsSection from "../components/CommentsSection";
 
 import "../styles/MediaPage.css";
 
@@ -147,9 +148,17 @@ export default function MediaPage() {
           >
             <MediaHero media={media} type={type} />
 
-            {type === "movie" && <MovieDetailsSections media={media} collection={collection} />}
+            {type === "movie" && (
+              <MovieDetailsSections media={media} collection={collection}>
+                <CommentsSection mediaType={type} mediaId={Number(id)} />
+              </MovieDetailsSections>
+            )}
 
-            {type === "tv" && <MediaDetailsSections media={media} mediaType="tv" />}
+            {type === "tv" && (
+              <MediaDetailsSections media={media} mediaType="tv">
+                <CommentsSection mediaType={type} mediaId={Number(id)} />
+              </MediaDetailsSections>
+            )}
           </div>
 
           <Footer />

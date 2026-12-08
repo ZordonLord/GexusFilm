@@ -178,5 +178,19 @@ export const setFavoriteListStatus = async (mediaType, sourceId, listStatus) =>
 export const getMediaListStats = (mediaType, sourceId) =>
   request(`/media/${mediaType}/${sourceId}/list-stats`);
 
+export const getLatestComments = async (limit = 5) =>
+  (await api.get("/comments/latest", { params: { limit } })).data.results;
+
+export const getMediaComments = async (mediaType, sourceId, { limit = 20, before } = {}) =>
+  (await api.get(`/media/${mediaType}/${sourceId}/comments`, {
+    params: { limit, ...(before ? { before } : {}) },
+  })).data;
+
+export const createComment = (mediaType, sourceId, data) =>
+  authenticatedWrite("post", `/media/${mediaType}/${sourceId}/comments`, data);
+
+export const deleteComment = (commentId) =>
+  authenticatedWrite("delete", `/comments/${commentId}`);
+
 export const getPublicAnalytics = (options = {}) =>
   request("/analytics/public", {}, { timeout: 5000, ...options });

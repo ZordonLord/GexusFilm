@@ -90,6 +90,17 @@ final class UserRepository implements UserRepositoryInterface
         $statement->execute(['order' => $order, 'id' => $id]);
     }
 
+    public function findAccountAgeSeconds(int $id): ?int
+    {
+        $statement = $this->pdo->prepare(
+            'SELECT EXTRACT(EPOCH FROM (NOW() - created_at)) FROM users WHERE id = :id'
+        );
+        $statement->execute(['id' => $id]);
+        $age = $statement->fetchColumn();
+
+        return $age === false ? null : (int) $age;
+    }
+
     public function deleteById(int $id): void
     {
         $this->pdo->beginTransaction();
@@ -106,6 +117,8 @@ final class UserRepository implements UserRepositoryInterface
                     ->execute(['email' => $email]);
                 $this->pdo->prepare('DELETE FROM users WHERE id = :id')
                     ->execute(['id' => $id]);
+                $this->pdo->prepare("DELETE FROM api_cache WHERE cache_key LIKE 'comments-latest:v1:%'")
+                    ->execute();
             }
 
             $this->pdo->commit();

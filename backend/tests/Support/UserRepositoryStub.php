@@ -13,6 +13,8 @@ final class UserRepositoryStub implements UserRepositoryInterface
 
     public ?int $sessionVersion = 0;
 
+    public int $accountAgeSeconds = 2592000;
+
     public function findByEmail(string $email): ?array
     {
         return $this->storedUser !== null && $this->storedUser['email'] === $email
@@ -69,6 +71,15 @@ final class UserRepositoryStub implements UserRepositoryInterface
         if ($this->storedUser !== null && $this->storedUser['id'] === $id) {
             $this->storedUser['watch_tab_order'] = $order;
         }
+    }
+
+    public function findAccountAgeSeconds(int $id): ?int
+    {
+        if ($this->storedUser === null || $this->storedUser['id'] !== $id) {
+            return null;
+        }
+
+        return $this->accountAgeSeconds;
     }
 
     public function deleteById(int $id): void

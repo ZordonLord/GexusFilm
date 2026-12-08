@@ -153,61 +153,6 @@ function CastSection({ credits }) {
   );
 }
 
-const CREW_JOB_LABELS = {
-  Director: "Режиссёр",
-  Writer: "Сценарий",
-  Screenplay: "Сценарий",
-  Producer: "Продюсер",
-  "Original Music Composer": "Композитор",
-};
-const CREW_JOB_ORDER = ["Режиссёр", "Сценарий", "Продюсер", "Композитор"];
-const MAX_CREW_NAMES_PER_ROLE = 6;
-
-function getCrewGroups(crew) {
-  const groups = new Map();
-
-  for (const person of crew) {
-    const label = CREW_JOB_LABELS[person.job];
-    if (!label || !person.name) continue;
-    if (!groups.has(label)) groups.set(label, new Set());
-    groups.get(label).add(person.name);
-  }
-
-  return CREW_JOB_ORDER
-    .filter((label) => groups.has(label))
-    .map((label) => {
-      const names = Array.from(groups.get(label));
-      const visibleNames = names.slice(0, MAX_CREW_NAMES_PER_ROLE);
-      return {
-        label,
-        names: visibleNames,
-        hiddenCount: names.length - visibleNames.length,
-      };
-    });
-}
-
-function CrewSection({ credits }) {
-  const crew = Array.isArray(credits?.crew) ? credits.crew : [];
-  const groups = getCrewGroups(crew);
-  if (groups.length === 0) return null;
-
-  return (
-    <Section title="Съёмочная группа" className="movie-details__section--crew" collapsible>
-      <dl className="movie-details__crew">
-        {groups.map((group) => (
-          <div className="movie-details__crew-row" key={group.label}>
-            <dt>{group.label}:</dt>
-            <dd>
-              {group.names.join(", ")}
-              {group.hiddenCount > 0 ? ` и ещё ${group.hiddenCount}` : ""}
-            </dd>
-          </div>
-        ))}
-      </dl>
-    </Section>
-  );
-}
-
 function TrailerSection({ videos, mediaType }) {
   const trailer = getTrailer(videos);
   if (!trailer) return null;
@@ -506,6 +451,7 @@ function WatchSection({ media, mediaType }) {
         </div>
         {activeTab === "official" ? (
           <div id="watch-panel-official" className="movie-details__watch-content" role="tabpanel" aria-labelledby="watch-tab-official">
+            <LegalCatalogSection media={media} mediaType={mediaType} />
             <div className="movie-details__watch-columns">
               <ProviderList providers={russianProviders} regionName="В России" link={russianLink} />
               {originalRegion && (
@@ -519,7 +465,6 @@ function WatchSection({ media, mediaType }) {
             <p className="movie-details__muted movie-details__watch-note">
               Доступность зависит от региона и может меняться.
             </p>
-            <LegalCatalogSection media={media} mediaType={mediaType} />
           </div>
         ) : (
           <div id="watch-panel-search" className="movie-details__watch-content" role="tabpanel" aria-labelledby="watch-tab-search">
@@ -577,12 +522,13 @@ function RecommendationsSection({ recommendations, mediaType }) {
   );
 }
 
-export function MediaDetailsSections({ media, collection, mediaType = "movie" }) {
+export function MediaDetailsSections({ media, collection, mediaType = "movie", children }) {
   const hasTrailer = Boolean(getTrailer(media.videos));
   const hasBackdrops = Array.isArray(media.images?.backdrops) && media.images.backdrops.length > 0;
 
   return (
-    <div className="movie-details movie-details--watch-first">
+    <div className="movie-details movie-details--cast-first">
+      <CastSection credits={media.credits} />
       <WatchSection media={media} mediaType={mediaType} />
       {(hasTrailer || hasBackdrops) && (
         <div className={`movie-details__media-row${hasTrailer && hasBackdrops ? " movie-details__media-row--split" : ""}`}>
@@ -590,14 +536,13 @@ export function MediaDetailsSections({ media, collection, mediaType = "movie" })
           <GallerySection images={media.images} mediaType={mediaType} />
         </div>
       )}
-      <CastSection credits={media.credits} />
-      <CrewSection credits={media.credits} />
+      {children}
       {mediaType === "movie" && <FranchiseSection media={media} collection={collection} />}
       <RecommendationsSection recommendations={media.recommendations} mediaType={mediaType} />
     </div>
   );
 }
 
-export default function MovieDetailsSections({ media, collection }) {
-  return <MediaDetailsSections media={media} collection={collection} mediaType="movie" />;
+export default function MovieDetailsSections({ media, collection, children }) {
+  return <MediaDetailsSections media={media} collection={collection} mediaType="movie">{children}</MediaDetailsSections>;
 }

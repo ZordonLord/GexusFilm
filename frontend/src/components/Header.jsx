@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 
 import { buildSearchPath } from "../utils/search";
+import { onOpenAuthModal } from "../utils/authModal";
 import { useSidebar } from "./SidebarContext";
 import { useAuth } from "../contexts/useAuth";
 import { logout } from "../services/api";
@@ -81,6 +82,12 @@ export default function Header() {
       document.removeEventListener("keydown", handleKeyDown);
     };
   }, [menuOpen]);
+
+  useEffect(() => {
+    if (!user) return onOpenAuthModal(() => setAuthOpen(true));
+
+    return undefined;
+  }, [user]);
 
   const closeMenu = () => {
     setMenuOpen(false);

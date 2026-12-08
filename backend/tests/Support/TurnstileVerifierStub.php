@@ -16,6 +16,6 @@ final class TurnstileVerifierStub implements TurnstileVerifierInterface
     {
         return $this->accepted
             && $token === 'valid-captcha'
-            && in_array($expectedAction, ['register', 'email', 'forgot'], true);
+            && in_array($expectedAction, ['register', 'email', 'forgot', 'comment'], true);
     }
 }

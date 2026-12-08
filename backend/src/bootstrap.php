@@ -22,6 +22,11 @@ use App\Repository\UserRepository;
 use App\Repository\EmailVerificationRepository;
 use App\Repository\PasswordResetRepository;
 use App\Repository\UserMediaRepository;
+use App\Repository\CommentRepository;
+use App\Service\CommentSanitizer;
+use App\Service\CommentService;
+use App\Service\TmdbMediaSnapshotProvider;
+use App\Http\Controllers\CommentController;
 use App\Service\AuthService;
 use App\Service\PasswordResetService;
 use App\Service\RegistrationService;
@@ -189,6 +194,45 @@ function analytics_controller(): AnalyticsController
     }
 
     $controller = new AnalyticsController(new AnalyticsService());
+
+    return $controller;
+}
+
+function comment_controller(): CommentController
+{
+    static $controller = null;
+
+    if ($controller instanceof CommentController) {
+        return $controller;
+    }
+
+    $pdo = Database::connect();
+    $users = new UserRepository($pdo);
+    $captchaConfig = turnstile_config();
+    $turnstile = $captchaConfig['configured']
+        ? new CloudflareTurnstileVerifier(
+            new Client(['http_errors' => false]),
+            $captchaConfig['secret_key'],
+            $captchaConfig['allowed_hostnames'],
+        )
+        : null;
+    $captchaRequired = filter_var(
+        env_value('COMMENTS_TURNSTILE_REQUIRED', app_environment() !== 'development' ? 'true' : 'false'),
+        FILTER_VALIDATE_BOOLEAN,
+    );
+
+    $controller = new CommentController(
+        new CommentService(
+            new CommentRepository($pdo),
+            $users,
+            new CommentSanitizer(),
+            new TmdbMediaSnapshotProvider(movie_service(), tv_service()),
+            rate_limiter(),
+            $turnstile,
+            $captchaRequired,
+        ),
+        new AuthSession($users),
+    );
 
     return $controller;
 }

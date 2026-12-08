@@ -54,6 +54,26 @@ function createRouter(): Router
         json_response(auth_controller()->logout(request_csrf_token()));
     });
 
+    $router->get('/api/comments/latest', static function (array $params): void {
+        json_response(comment_controller()->latest($params));
+    });
+
+    $router->get('/api/media/{media_type}/{source_id}/comments', static function (array $params): void {
+        json_response(comment_controller()->getForMedia($params));
+    });
+
+    $router->post('/api/media/{media_type}/{source_id}/comments', static function (array $params): void {
+        $result = comment_controller()->create($params, request_body_csrf_token($params));
+        json_response($result, isset($result['comment']) ? 201 : 202);
+    });
+
+    $router->delete('/api/comments/{comment_id}', static function (array $params): void {
+        json_response(comment_controller()->destroy(
+            (int) ($params['comment_id'] ?? 0),
+            request_body_csrf_token($params),
+        ));
+    });
+
     $router->get('/api/me/settings', static function (array $params): void {
         json_response(auth_controller()->settings());
     });

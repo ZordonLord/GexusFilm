@@ -7,6 +7,7 @@ import Sidebar from "../components/Sidebar";
 import Footer from "../components/Footer";
 import Hero from "../components/Hero";
 import MediaRow from "../components/MediaRow";
+import LatestComments from "../components/LatestComments";
 
 import {
   getTopRatedMovies,
@@ -133,13 +134,7 @@ export default function HomePage() {
                 <h2 id="latest-comments-title">Последние комментарии</h2>
               </div>
             </div>
-            <div className="latest-comments__empty" role="status">
-              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M7.5 8.25h9m-9 3.75h5.25m-8.25 8.25 2.82-3.38a1.5 1.5 0 0 1 1.15-.54h7.03A3.75 3.75 0 0 0 19.25 12V7.5a3.75 3.75 0 0 0-3.75-3.75h-7A3.75 3.75 0 0 0 4.75 7.5v4.5a3.75 3.75 0 0 0 3.75 3.75v4.5Z" />
-              </svg>
-              <h3>Комментарии появятся позже</h3>
-              <p>Раздел готов для отзывов пользователей после запуска аккаунтов и обсуждений.</p>
-            </div>
+            <LatestComments />
             </section>
           </div>
 

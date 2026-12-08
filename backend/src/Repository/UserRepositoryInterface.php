@@ -22,5 +22,8 @@ interface UserRepositoryInterface
 
     public function updateWatchTabOrder(int $id, string $order): void;
 
+    /** Возраст аккаунта в секундах; null, если пользователь не найден. */
+    public function findAccountAgeSeconds(int $id): ?int;
+
     public function deleteById(int $id): void;
 }
