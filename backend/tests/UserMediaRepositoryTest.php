@@ -61,6 +61,8 @@ final class UserMediaRepositoryTest extends TestCase
         self::assertTrue($repository->contains($this->firstUserId, 'favorites', 'tv', 550));
         self::assertFalse($repository->contains($this->secondUserId, 'favorites', 'movie', 550));
         self::assertCount(2, $repository->getList($this->firstUserId, 'favorites'));
+        self::assertSame(2, $repository->countList($this->firstUserId, 'favorites'));
+        self::assertSame(0, $repository->countList($this->secondUserId, 'favorites'));
 
         $repository->remove($this->firstUserId, 'favorites', 'movie', 550);
         self::assertFalse($repository->contains($this->firstUserId, 'favorites', 'movie', 550));

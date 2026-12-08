@@ -58,6 +58,10 @@ function createRouter(): Router
         json_response(user_media_controller()->getFavorites());
     });
 
+    $router->get('/api/me/favorites/count', static function (array $params): void {
+        json_response(user_media_controller()->getFavoritesCount());
+    });
+
     $router->get('/api/me/history', static function (array $params): void {
         json_response(user_media_controller()->getHistory());
     });

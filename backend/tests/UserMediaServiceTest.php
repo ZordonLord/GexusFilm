@@ -92,6 +92,22 @@ final class UserMediaServiceTest extends TestCase
         $service->addFavorite(10, 'movie', 550, 'on_hold');
     }
 
+    public function testCountFavoritesUsesUserContext(): void
+    {
+        $service = new UserMediaService(new UserMediaRepositoryStub());
+
+        $service->addFavorite(10, 'movie', 550);
+        $service->addFavorite(10, 'tv', 551);
+        $service->addFavorite(11, 'movie', 550);
+
+        self::assertSame(2, $service->countFavorites(10));
+        self::assertSame(1, $service->countFavorites(11));
+        self::assertSame(0, $service->countFavorites(12));
+
+        $service->removeFavorite(10, 'movie', 550);
+        self::assertSame(1, $service->countFavorites(10));
+    }
+
     public function testMediaListStatsValidatesAndDelegates(): void
     {
         $repository = new UserMediaRepositoryStub();

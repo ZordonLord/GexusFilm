@@ -1,7 +1,10 @@
+import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 
 import { useSidebar } from "./SidebarContext";
 import { useAuth } from "../contexts/useAuth";
+import { getFavoritesCount } from "../services/api";
+import { countGuestFavorites } from "../utils/guestFavorites";
 
 import "../styles/Sidebar.css";
 
@@ -19,7 +22,31 @@ export default function Sidebar() {
   const location = useLocation();
   const { isMobile, isOpen, closeSidebar } = useSidebar();
   const { user } = useAuth();
+  const [favoritesCount, setFavoritesCount] = useState(0);
   const visibleNavItems = user ? navItems : navItems.filter((item) => item.path !== "/history");
+
+  useEffect(() => {
+    let active = true;
+
+    const loadFavoritesCount = () => {
+      if (!user) {
+        setFavoritesCount(countGuestFavorites());
+        return;
+      }
+
+      getFavoritesCount()
+        .then((count) => { if (active) setFavoritesCount(Number(count) || 0); })
+        .catch(() => { if (active) setFavoritesCount(0); });
+    };
+
+    loadFavoritesCount();
+    window.addEventListener("favorites:changed", loadFavoritesCount);
+
+    return () => {
+      active = false;
+      window.removeEventListener("favorites:changed", loadFavoritesCount);
+    };
+  }, [user]);
 
   const sidebarState = isMobile
     ? isOpen ? "app-sidebar--mobile-open" : "app-sidebar--mobile-hidden"
@@ -63,6 +90,14 @@ export default function Sidebar() {
                     <path strokeLinecap="round" strokeLinejoin="round" d={item.icon} />
                   </svg>
                   <span className="app-sidebar__label">{item.label}</span>
+                  {item.path === "/favorites" && favoritesCount > 0 && (
+                    <span
+                      className="app-sidebar__badge"
+                      title={`В избранном: ${favoritesCount}`}
+                    >
+                      {favoritesCount > 99 ? "99+" : favoritesCount}
+                    </span>
+                  )}
                 </Link>
               </li>
             );

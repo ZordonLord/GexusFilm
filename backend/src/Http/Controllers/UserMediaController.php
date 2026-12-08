@@ -20,6 +20,11 @@ final class UserMediaController
         return ['results' => $this->media->getFavorites($this->session->requireUserId())];
     }
 
+    public function getFavoritesCount(): array
+    {
+        return ['favorites' => $this->media->countFavorites($this->session->requireUserId())];
+    }
+
     public function getHistory(): array
     {
         return ['results' => $this->media->getHistory($this->session->requireUserId())];
@@ -35,7 +40,7 @@ final class UserMediaController
         $this->session->verifyCsrf($csrfToken);
         $this->media->addFavorite($this->session->requireUserId(), $mediaType, $sourceId, $listStatus);
 
-        return ['is_favorite' => true];
+        return ['is_favorite' => true, 'list_status' => $listStatus];
     }
 
     public function removeFavorite(string $csrfToken, string $mediaType, int $sourceId): array

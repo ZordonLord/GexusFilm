@@ -54,6 +54,15 @@ final class UserMediaRepositoryStub implements UserMediaRepositoryInterface
         return false;
     }
 
+    public function countList(int $userId, string $listType): int
+    {
+        return count(array_filter(
+            $this->items,
+            static fn (array $item): bool => $item['user_id'] === $userId
+                && $item['list_type'] === $listType,
+        ));
+    }
+
     public function getFavoriteEntry(int $userId, string $mediaType, int $sourceId): ?array
     {
         foreach ($this->items as $item) {

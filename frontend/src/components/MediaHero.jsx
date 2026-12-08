@@ -13,6 +13,7 @@ import {
 import { getTmdbImageUrl } from "../utils/tmdbImage";
 import { getEnglishAlternativeTitle } from "../utils/englishTitle";
 import { getFavoriteStatus, setFavorite, setFavoriteListStatus, getMediaListStats } from "../services/api";
+import { DEFAULT_FAVORITE_LIST_STATUS, favoriteListLabel } from "../utils/favoriteLists";
 import {
   isGuestFavorite,
   addGuestFavorite,
@@ -76,6 +77,10 @@ function peopleForm(count) {
   if (last === 1 && tens !== 11) return "человека";
 
   return "человек";
+}
+
+function notifyFavoritesChanged() {
+  window.dispatchEvent(new Event("favorites:changed"));
 }
 
 export default function MediaHero({ media, type = "movie" }) {
@@ -198,16 +203,27 @@ export default function MediaHero({ media, type = "movie" }) {
         setFavoriteMessage("Сохранено в этом браузере.");
         setFavoriteMessageLink(true);
       }
+      notifyFavoritesChanged();
       return;
     }
     setFavoritePending(true);
     setFavoriteMessage("");
     setFavoriteMessageLink(false);
     try {
-      const status = await setFavorite(type, Number(media.id), !isFavorite);
+      const status = await setFavorite(
+        type,
+        Number(media.id),
+        !isFavorite,
+        isFavorite ? undefined : DEFAULT_FAVORITE_LIST_STATUS,
+      );
       setIsFavorite(Boolean(status?.is_favorite));
       setListStatus(status?.list_status ?? null);
-      setFavoriteMessage(status?.is_favorite ? "Добавлено в избранное." : "Удалено из избранного.");
+      setFavoriteMessage(status?.is_favorite
+        ? status?.list_status
+          ? `Добавлено в избранное, список «${favoriteListLabel(status.list_status)}».`
+          : "Добавлено в избранное."
+        : "Удалено из избранного.");
+      notifyFavoritesChanged();
     } catch (error) {
       setFavoriteMessage(error?.code === "COOKIE_CONSENT_REQUIRED"
         ? "Разрешите необязательные функции в настройках куки."

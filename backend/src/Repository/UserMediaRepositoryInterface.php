@@ -11,6 +11,9 @@ interface UserMediaRepositoryInterface
 
     public function contains(int $userId, string $listType, string $mediaType, int $sourceId): bool;
 
+    /** Количество элементов в списке пользователя. */
+    public function countList(int $userId, string $listType): int;
+
     /**
      * Текущий список статуса элемента избранного.
      *

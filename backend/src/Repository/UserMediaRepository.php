@@ -62,6 +62,22 @@ final class UserMediaRepository implements UserMediaRepositoryInterface
         return $statement->fetchColumn() !== false;
     }
 
+    /** Количество элементов в списке пользователя. */
+    public function countList(int $userId, string $listType): int
+    {
+        $listId = $this->findListId($userId, $listType);
+        if ($listId === null) {
+            return 0;
+        }
+
+        $statement = $this->pdo->prepare(
+            'SELECT COUNT(*) FROM list_items WHERE list_id = :list_id AND source = :source'
+        );
+        $statement->execute(['list_id' => $listId, 'source' => 'tmdb']);
+
+        return (int) $statement->fetchColumn();
+    }
+
     /**
      * Текущий список статуса элемента избранного.
      *
@@ -175,6 +191,12 @@ final class UserMediaRepository implements UserMediaRepositoryInterface
      */
     public function getMediaListStats(string $mediaType, int $sourceId): array
     {
+        $cacheKey = sprintf('favorites-stats:v1:%s:%d', $mediaType, $sourceId);
+        $cached = $this->getCachedStats($cacheKey);
+        if ($cached !== null) {
+            return $cached;
+        }
+
         $statement = $this->pdo->prepare(
             "SELECT COUNT(*) AS favorites,
                 COUNT(*) FILTER (WHERE li.list_status = 'watching') AS watching,
@@ -193,13 +215,54 @@ final class UserMediaRepository implements UserMediaRepositoryInterface
         ]);
         $row = $statement->fetch();
 
-        return [
+        $stats = [
             'favorites' => (int) ($row['favorites'] ?? 0),
             'watching' => (int) ($row['watching'] ?? 0),
             'watched' => (int) ($row['watched'] ?? 0),
             'planned' => (int) ($row['planned'] ?? 0),
             'dropped' => (int) ($row['dropped'] ?? 0),
         ];
+
+        $this->saveCachedStats($cacheKey, $stats, 60);
+
+        return $stats;
+    }
+
+    /** @return array{favorites: int, watching: int, watched: int, planned: int, dropped: int}|null */
+    private function getCachedStats(string $cacheKey): ?array
+    {
+        $statement = $this->pdo->prepare(
+            'SELECT response FROM api_cache WHERE cache_key = :cache_key AND expires_at > NOW()'
+        );
+        $statement->execute(['cache_key' => $cacheKey]);
+        $response = $statement->fetchColumn();
+
+        if (!is_string($response)) {
+            return null;
+        }
+
+        $stats = json_decode($response, true);
+
+        return is_array($stats) ? $stats : null;
+    }
+
+    /** @param array{favorites: int, watching: int, watched: int, planned: int, dropped: int} $stats */
+    private function saveCachedStats(string $cacheKey, array $stats, int $ttlSeconds): void
+    {
+        $statement = $this->pdo->prepare(
+            "INSERT INTO api_cache (cache_key, response, expires_at)
+            VALUES (:cache_key, CAST(:response AS jsonb), NOW() + (CAST(:ttl_seconds AS integer) * INTERVAL '1 second'))
+            ON CONFLICT (cache_key)
+            DO UPDATE SET
+                response = EXCLUDED.response,
+                expires_at = EXCLUDED.expires_at,
+                updated_at = NOW()"
+        );
+        $statement->execute([
+            'cache_key' => $cacheKey,
+            'response' => json_encode($stats, JSON_UNESCAPED_UNICODE),
+            'ttl_seconds' => $ttlSeconds,
+        ]);
     }
 
     /** @return list<array{media_type: string, source_id: int, last_viewed_at: string}> */

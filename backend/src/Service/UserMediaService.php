@@ -23,6 +23,12 @@ final class UserMediaService
         return $this->media->getList($userId, 'favorites');
     }
 
+    /** Количество элементов в избранном пользователя. */
+    public function countFavorites(int $userId): int
+    {
+        return $this->media->countList($userId, 'favorites');
+    }
+
     /** @return list<array{media_type: string, source_id: int, last_viewed_at: string}> */
     public function getHistory(int $userId): array
     {

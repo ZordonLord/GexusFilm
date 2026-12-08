@@ -133,6 +133,8 @@ export const logout = () => authenticatedWrite("post", "/auth/logout");
 
 export const getFavorites = async () => (await api.get("/me/favorites")).data.results;
 
+export const getFavoritesCount = async () => (await api.get("/me/favorites/count")).data.favorites;
+
 export const getVisitHistory = async () => (await api.get("/me/history")).data.results;
 
 export const getMediaByType = (mediaType, sourceId) => {

@@ -88,6 +88,25 @@
   text-overflow: ellipsis;
 }
 
+.app-sidebar__badge {
+  flex: 0 0 auto;
+  min-width: 20px;
+  height: 20px;
+  margin-left: auto;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #0d0d0d;
+  font-size: .75rem;
+  font-weight: 800;
+  line-height: 20px;
+  text-align: center;
+}
+
+.app-sidebar--collapsed .app-sidebar__badge {
+  display: none;
+}
+
 .app-sidebar--collapsed .app-sidebar__link,
 .app-sidebar--collapsed .app-sidebar__settings {
   justify-content: center;
