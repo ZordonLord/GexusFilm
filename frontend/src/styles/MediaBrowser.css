@@ -80,7 +80,8 @@
   width: 100%;
 }
 
-.media-browser__grid .media-card-link {
+.media-browser__grid .media-card-link,
+.media-browser__grid .media-card-shell {
   width: 100%;
   min-width: 0;
 }

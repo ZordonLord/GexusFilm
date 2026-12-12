@@ -42,4 +42,34 @@ interface UserMediaRepositoryInterface
     public function recordVisit(int $userId, string $mediaType, int $sourceId): void;
 
     public function clearHistory(int $userId): void;
+
+    /** @return array{average: float|null, count: int} */
+    public function getRatingSummary(string $mediaType, int $sourceId): array;
+
+    public function getUserRating(int $userId, string $mediaType, int $sourceId): ?int;
+
+    public function setRating(int $userId, string $mediaType, int $sourceId, int $rating): void;
+
+    public function deleteRating(int $userId, string $mediaType, int $sourceId): void;
+
+    /** @return list<array{season_number: int, episode_number: int, watched_at: string}> */
+    public function getEpisodeProgress(int $userId, string $mediaType, int $sourceId): array;
+
+    public function markEpisodeWatched(
+        int $userId,
+        string $mediaType,
+        int $sourceId,
+        int $seasonNumber,
+        int $episodeNumber,
+    ): void;
+
+    public function unmarkEpisodeWatched(
+        int $userId,
+        string $mediaType,
+        int $sourceId,
+        int $seasonNumber,
+        int $episodeNumber,
+    ): void;
+
+    public function resetProgress(int $userId, string $mediaType, int $sourceId): int;
 }

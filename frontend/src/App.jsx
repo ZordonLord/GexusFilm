@@ -9,9 +9,11 @@ import AuthPage from "./pages/AuthPage";
 import ProfilePage from "./pages/ProfilePage";
 import SettingsPage from "./pages/SettingsPage";
 import UserMediaPage from "./pages/UserMediaPage";
+import WatchLaterPage from "./pages/WatchLaterPage";
 import LegalPage from "./pages/LegalPage";
 import NotFoundPage from "./pages/NotFoundPage";
 import { AuthProvider } from "./contexts/AuthContext";
+import { WatchLaterProvider } from "./contexts/WatchLaterContext";
 import { SidebarProvider } from "./components/SidebarProvider";
 import PageMetadata from "./components/PageMetadata";
 import CookieConsent from "./components/CookieConsent";
@@ -113,12 +115,14 @@ function RouteMetadata() {
     );
   }
 
-  if (["/profile", "/settings", "/favorites", "/history"].includes(pathname)) {
+  if (["/profile", "/settings", "/favorites", "/history", "/watch-later"].includes(pathname)) {
     const title = pathname === "/profile"
       ? "Профиль"
       : pathname === "/settings"
         ? "Настройки"
-        : pathname === "/favorites" ? "Избранное" : "История просмотров";
+        : pathname === "/favorites"
+          ? "Избранное"
+          : pathname === "/watch-later" ? "Посмотреть позже" : "История просмотров";
     return <PageMetadata title={`${title} — GexusFilm`} />;
   }
 
@@ -146,29 +150,32 @@ export default function App() {
       <ScrollToTop />
       <RemoveSeoFallback />
       <AuthProvider>
-        <SidebarProvider>
-          <a className="seo-content-skip-link" href="#main-content">
-            Перейти к основной части страницы
-          </a>
-          <Routes>
-            <Route path="/" element={<HomePage />} />
-            <Route path="/movies" element={<CatalogPage key="movies-catalog" movieOnly />} />
-            <Route path="/tv" element={<CatalogPage key="tv-catalog" tvOnly />} />
-            <Route path="/discover" element={<CatalogPage key="all-catalog" />} />
-            <Route path="/search" element={<SearchPage />} />
-            <Route path="/auth" element={<AuthPage />} />
-            <Route path="/profile" element={<ProfilePage />} />
-            <Route path="/settings" element={<SettingsPage />} />
-            <Route path="/favorites" element={<UserMediaPage kind="favorites" />} />
-            <Route path="/history" element={<UserMediaPage kind="history" />} />
-            <Route path="/privacy" element={<LegalPage kind="privacy" />} />
-            <Route path="/terms" element={<LegalPage kind="terms" />} />
-            <Route path="/copyright" element={<LegalPage kind="copyright" />} />
-            <Route path="/contacts" element={<LegalPage kind="contacts" />} />
-            <Route path="/:type/:id" element={<MediaPage />} />
-            <Route path="*" element={<NotFoundPage />} />
-          </Routes>
-        </SidebarProvider>
+        <WatchLaterProvider>
+          <SidebarProvider>
+            <a className="seo-content-skip-link" href="#main-content">
+              Перейти к основной части страницы
+            </a>
+            <Routes>
+              <Route path="/" element={<HomePage />} />
+              <Route path="/movies" element={<CatalogPage key="movies-catalog" movieOnly />} />
+              <Route path="/tv" element={<CatalogPage key="tv-catalog" tvOnly />} />
+              <Route path="/discover" element={<CatalogPage key="all-catalog" />} />
+              <Route path="/search" element={<SearchPage />} />
+              <Route path="/auth" element={<AuthPage />} />
+              <Route path="/profile" element={<ProfilePage />} />
+              <Route path="/settings" element={<SettingsPage />} />
+              <Route path="/favorites" element={<UserMediaPage kind="favorites" />} />
+              <Route path="/history" element={<UserMediaPage kind="history" />} />
+              <Route path="/watch-later" element={<WatchLaterPage />} />
+              <Route path="/privacy" element={<LegalPage kind="privacy" />} />
+              <Route path="/terms" element={<LegalPage kind="terms" />} />
+              <Route path="/copyright" element={<LegalPage kind="copyright" />} />
+              <Route path="/contacts" element={<LegalPage kind="contacts" />} />
+              <Route path="/:type/:id" element={<MediaPage />} />
+              <Route path="*" element={<NotFoundPage />} />
+            </Routes>
+          </SidebarProvider>
+        </WatchLaterProvider>
       </AuthProvider>
       <CookieConsent />
     </BrowserRouter>

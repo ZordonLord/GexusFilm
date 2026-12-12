@@ -14,8 +14,11 @@ import {
   formatRating,
 } from "../utils/media";
 import { getTmdbImageUrl } from "../utils/tmdbImage";
+import { useWatchLater } from "../contexts/useWatchLater";
+import WatchLaterButton from "./WatchLaterButton";
 
 import "../styles/MediaCard.css";
+import "../styles/MediaLibrary.css";
 
 export default function MediaCard({
   item,
@@ -24,6 +27,7 @@ export default function MediaCard({
 }) {
   const [loaded, setLoaded] = useState(false);
   const [imageFailed, setImageFailed] = useState(false);
+  const { available: watchLaterAvailable } = useWatchLater();
 
   if (!item) {
     return null;
@@ -44,10 +48,11 @@ export default function MediaCard({
   const poster = getTmdbImageUrl(item.poster_path, "w500");
 
   return (
-    <Link
-      to={getMediaRoute(type, id)}
-      className={`media-card-link ${compact ? "media-card-link--compact" : ""}`}
-    >
+    <div className="media-card-shell">
+      <Link
+        to={getMediaRoute(type, id)}
+        className={`media-card-link ${compact ? "media-card-link--compact" : ""}`}
+      >
       <article className="media-card">
 
         <div className="media-card__poster-wrapper">
@@ -138,6 +143,10 @@ export default function MediaCard({
         </div>
 
       </article>
-    </Link>
+      </Link>
+      {watchLaterAvailable && (
+        <WatchLaterButton mediaType={type} mediaId={id} compact />
+      )}
+    </div>
   );
 }

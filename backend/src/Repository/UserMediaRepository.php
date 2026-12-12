@@ -309,6 +309,169 @@ final class UserMediaRepository implements UserMediaRepositoryInterface
         $statement->execute(['user_id' => $userId]);
     }
 
+    /** @return array{average: float|null, count: int} */
+    public function getRatingSummary(string $mediaType, int $sourceId): array
+    {
+        $statement = $this->pdo->prepare(
+            'SELECT AVG(rating) AS average, COUNT(*) AS count
+            FROM user_ratings
+            WHERE media_type = :media_type AND source = :source AND source_id = :source_id'
+        );
+        $statement->execute([
+            'media_type' => $mediaType,
+            'source' => 'tmdb',
+            'source_id' => $sourceId,
+        ]);
+        $row = $statement->fetch();
+
+        return [
+            'average' => $row['average'] === null ? null : (float) $row['average'],
+            'count' => (int) ($row['count'] ?? 0),
+        ];
+    }
+
+    public function getUserRating(int $userId, string $mediaType, int $sourceId): ?int
+    {
+        $statement = $this->pdo->prepare(
+            'SELECT rating FROM user_ratings
+            WHERE user_id = :user_id AND media_type = :media_type
+                AND source = :source AND source_id = :source_id'
+        );
+        $statement->execute([
+            'user_id' => $userId,
+            'media_type' => $mediaType,
+            'source' => 'tmdb',
+            'source_id' => $sourceId,
+        ]);
+        $rating = $statement->fetchColumn();
+
+        return $rating === false ? null : (int) $rating;
+    }
+
+    /** Одна оценка на пользователя и медиа: повторная запись обновляет значение. */
+    public function setRating(int $userId, string $mediaType, int $sourceId, int $rating): void
+    {
+        $statement = $this->pdo->prepare(
+            'INSERT INTO user_ratings (user_id, media_type, source, source_id, rating)
+            VALUES (:user_id, :media_type, :source, :source_id, :rating)
+            ON CONFLICT (user_id, media_type, source, source_id)
+            DO UPDATE SET rating = EXCLUDED.rating, updated_at = NOW()'
+        );
+        $statement->execute([
+            'user_id' => $userId,
+            'media_type' => $mediaType,
+            'source' => 'tmdb',
+            'source_id' => $sourceId,
+            'rating' => $rating,
+        ]);
+    }
+
+    public function deleteRating(int $userId, string $mediaType, int $sourceId): void
+    {
+        $statement = $this->pdo->prepare(
+            'DELETE FROM user_ratings
+            WHERE user_id = :user_id AND media_type = :media_type
+                AND source = :source AND source_id = :source_id'
+        );
+        $statement->execute([
+            'user_id' => $userId,
+            'media_type' => $mediaType,
+            'source' => 'tmdb',
+            'source_id' => $sourceId,
+        ]);
+    }
+
+    /** @return list<array{season_number: int, episode_number: int, watched_at: string}> */
+    public function getEpisodeProgress(int $userId, string $mediaType, int $sourceId): array
+    {
+        $statement = $this->pdo->prepare(
+            'SELECT season_number, episode_number, watched_at
+            FROM episode_progress
+            WHERE user_id = :user_id AND media_type = :media_type
+                AND source = :source AND source_id = :source_id
+            ORDER BY season_number ASC, episode_number ASC'
+        );
+        $statement->execute([
+            'user_id' => $userId,
+            'media_type' => $mediaType,
+            'source' => 'tmdb',
+            'source_id' => $sourceId,
+        ]);
+
+        return array_map(
+            static fn (array $item): array => [
+                'season_number' => (int) $item['season_number'],
+                'episode_number' => (int) $item['episode_number'],
+                'watched_at' => (string) $item['watched_at'],
+            ],
+            $statement->fetchAll(),
+        );
+    }
+
+    public function markEpisodeWatched(
+        int $userId,
+        string $mediaType,
+        int $sourceId,
+        int $seasonNumber,
+        int $episodeNumber,
+    ): void {
+        $statement = $this->pdo->prepare(
+            'INSERT INTO episode_progress
+                (user_id, media_type, source, source_id, season_number, episode_number)
+            VALUES (:user_id, :media_type, :source, :source_id, :season_number, :episode_number)
+            ON CONFLICT (user_id, media_type, source, source_id, season_number, episode_number)
+            DO NOTHING'
+        );
+        $statement->execute([
+            'user_id' => $userId,
+            'media_type' => $mediaType,
+            'source' => 'tmdb',
+            'source_id' => $sourceId,
+            'season_number' => $seasonNumber,
+            'episode_number' => $episodeNumber,
+        ]);
+    }
+
+    public function unmarkEpisodeWatched(
+        int $userId,
+        string $mediaType,
+        int $sourceId,
+        int $seasonNumber,
+        int $episodeNumber,
+    ): void {
+        $statement = $this->pdo->prepare(
+            'DELETE FROM episode_progress
+            WHERE user_id = :user_id AND media_type = :media_type
+                AND source = :source AND source_id = :source_id
+                AND season_number = :season_number AND episode_number = :episode_number'
+        );
+        $statement->execute([
+            'user_id' => $userId,
+            'media_type' => $mediaType,
+            'source' => 'tmdb',
+            'source_id' => $sourceId,
+            'season_number' => $seasonNumber,
+            'episode_number' => $episodeNumber,
+        ]);
+    }
+
+    public function resetProgress(int $userId, string $mediaType, int $sourceId): int
+    {
+        $statement = $this->pdo->prepare(
+            'DELETE FROM episode_progress
+            WHERE user_id = :user_id AND media_type = :media_type
+                AND source = :source AND source_id = :source_id'
+        );
+        $statement->execute([
+            'user_id' => $userId,
+            'media_type' => $mediaType,
+            'source' => 'tmdb',
+            'source_id' => $sourceId,
+        ]);
+
+        return $statement->rowCount();
+    }
+
     private function findListId(int $userId, string $listType): ?int
     {
         $statement = $this->pdo->prepare(

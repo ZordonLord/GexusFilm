@@ -122,4 +122,98 @@ final class UserMediaServiceTest extends TestCase
         $this->expectException(ValidationException::class);
         $service->getMediaListStats('book', 550);
     }
+
+    public function testWatchLaterIsSeparateFromFavorites(): void
+    {
+        $repository = new UserMediaRepositoryStub();
+        $service = new UserMediaService($repository);
+
+        $service->addFavorite(10, 'movie', 550);
+        $service->addToWatchLater(10, 'movie', 551);
+        $service->addToWatchLater(10, 'movie', 551);
+
+        self::assertTrue($service->isInWatchLater(10, 'movie', 551));
+        self::assertFalse($service->isFavorite(10, 'movie', 551));
+        self::assertSame(1, $service->countWatchLater(10));
+        self::assertCount(1, $service->getWatchLater(10));
+
+        $service->removeFromWatchLater(10, 'movie', 551);
+        self::assertFalse($service->isInWatchLater(10, 'movie', 551));
+        self::assertTrue($service->isFavorite(10, 'movie', 550));
+    }
+
+    public function testRatingIsUniquePerUserAndReturnsAggregate(): void
+    {
+        $repository = new UserMediaRepositoryStub();
+        $service = new UserMediaService($repository);
+
+        self::assertSame(
+            ['average' => null, 'count' => 0, 'my_rating' => null],
+            $service->getRatingSummary(null, 'movie', 550),
+        );
+
+        $service->rateMedia(10, 'movie', 550, 3);
+        $service->rateMedia(11, 'movie', 550, 5);
+        $summary = $service->rateMedia(10, 'movie', 550, 4);
+
+        self::assertSame(4.5, $summary['average']);
+        self::assertSame(2, $summary['count']);
+        self::assertSame(4, $summary['my_rating']);
+
+        $summary = $service->removeRating(10, 'movie', 550);
+        self::assertSame(5.0, $summary['average']);
+        self::assertSame(1, $summary['count']);
+        self::assertNull($summary['my_rating']);
+    }
+
+    public function testRatingRangeIsValidated(): void
+    {
+        $service = new UserMediaService(new UserMediaRepositoryStub());
+
+        $this->expectException(ValidationException::class);
+        $service->rateMedia(10, 'movie', 550, 6);
+    }
+
+    public function testEpisodeProgressAggregatesSeasonsAndSupportsReset(): void
+    {
+        $repository = new UserMediaRepositoryStub();
+        $service = new UserMediaService($repository);
+
+        $service->markEpisodeWatched(10, 'tv', 550, 1, 1);
+        $service->markEpisodeWatched(10, 'tv', 550, 1, 1);
+        $service->markEpisodeWatched(10, 'tv', 550, 1, 2);
+        $service->markEpisodeWatched(10, 'tv', 550, 2, 1);
+        $service->markEpisodeWatched(11, 'tv', 550, 1, 1);
+
+        $progress = $service->getProgress(10, 'tv', 550);
+        self::assertSame(3, $progress['total_watched']);
+        self::assertSame(
+            [
+                ['season_number' => 1, 'watched_count' => 2],
+                ['season_number' => 2, 'watched_count' => 1],
+            ],
+            $progress['seasons'],
+        );
+
+        $service->unmarkEpisodeWatched(10, 'tv', 550, 1, 2);
+        self::assertSame(2, $service->getProgress(10, 'tv', 550)['total_watched']);
+        self::assertSame(2, $service->resetProgress(10, 'tv', 550));
+        self::assertSame(0, $service->getProgress(10, 'tv', 550)['total_watched']);
+        self::assertSame(1, $service->getProgress(11, 'tv', 550)['total_watched']);
+    }
+
+    public function testEpisodeProgressRejectsMoviesAndInvalidNumbers(): void
+    {
+        $service = new UserMediaService(new UserMediaRepositoryStub());
+
+        try {
+            $service->markEpisodeWatched(10, 'movie', 550, 1, 1);
+            self::fail('Ожидалась ошибка для фильма');
+        } catch (ValidationException) {
+            self::assertTrue(true);
+        }
+
+        $this->expectException(ValidationException::class);
+        $service->markEpisodeWatched(10, 'tv', 550, 1, 0);
+    }
 }

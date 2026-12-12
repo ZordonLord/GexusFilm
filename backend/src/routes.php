@@ -151,6 +151,102 @@ function createRouter(): Router
         json_response(user_media_controller()->clearHistory(request_body_csrf_token($params)));
     });
 
+    $router->get('/api/me/watch-later', static function (array $params): void {
+        json_response(user_media_controller()->getWatchLater());
+    });
+
+    $router->get('/api/me/watch-later/count', static function (array $params): void {
+        json_response(user_media_controller()->getWatchLaterCount());
+    });
+
+    $router->get('/api/me/watch-later/{media_type}/{source_id}', static function (array $params): void {
+        json_response(user_media_controller()->getWatchLaterStatus(
+            (string) ($params['media_type'] ?? ''),
+            (int) ($params['source_id'] ?? 0),
+        ));
+    });
+
+    $router->post('/api/me/watch-later/{media_type}/{source_id}', static function (array $params): void {
+        json_response(user_media_controller()->addToWatchLater(
+            request_body_csrf_token($params),
+            (string) ($params['media_type'] ?? ''),
+            (int) ($params['source_id'] ?? 0),
+        ));
+    });
+
+    $router->delete('/api/me/watch-later/{media_type}/{source_id}', static function (array $params): void {
+        json_response(user_media_controller()->removeFromWatchLater(
+            request_body_csrf_token($params),
+            (string) ($params['media_type'] ?? ''),
+            (int) ($params['source_id'] ?? 0),
+        ));
+    });
+
+    $router->get('/api/media/{media_type}/{source_id}/ratings', static function (array $params): void {
+        json_response(user_media_controller()->getRatings(
+            (string) ($params['media_type'] ?? ''),
+            (int) ($params['source_id'] ?? 0),
+        ));
+    });
+
+    $router->put('/api/me/ratings/{media_type}/{source_id}', static function (array $params): void {
+        json_response(user_media_controller()->rateMedia(
+            request_body_csrf_token($params),
+            (string) ($params['media_type'] ?? ''),
+            (int) ($params['source_id'] ?? 0),
+            $params['rating'] ?? null,
+        ));
+    });
+
+    $router->delete('/api/me/ratings/{media_type}/{source_id}', static function (array $params): void {
+        json_response(user_media_controller()->removeRating(
+            request_body_csrf_token($params),
+            (string) ($params['media_type'] ?? ''),
+            (int) ($params['source_id'] ?? 0),
+        ));
+    });
+
+    $router->get('/api/me/progress/{media_type}/{source_id}', static function (array $params): void {
+        json_response(user_media_controller()->getProgress(
+            (string) ($params['media_type'] ?? ''),
+            (int) ($params['source_id'] ?? 0),
+        ));
+    });
+
+    $router->post(
+        '/api/me/progress/{media_type}/{source_id}/episodes/{season_number}/{episode_number}',
+        static function (array $params): void {
+            json_response(user_media_controller()->markEpisode(
+                request_body_csrf_token($params),
+                (string) ($params['media_type'] ?? ''),
+                (int) ($params['source_id'] ?? 0),
+                (int) ($params['season_number'] ?? 0),
+                (int) ($params['episode_number'] ?? 0),
+            ));
+        },
+    );
+
+    $router->delete(
+        '/api/me/progress/{media_type}/{source_id}/episodes/{season_number}/{episode_number}',
+        static function (array $params): void {
+            json_response(user_media_controller()->unmarkEpisode(
+                request_body_csrf_token($params),
+                (string) ($params['media_type'] ?? ''),
+                (int) ($params['source_id'] ?? 0),
+                (int) ($params['season_number'] ?? 0),
+                (int) ($params['episode_number'] ?? 0),
+            ));
+        },
+    );
+
+    $router->delete('/api/me/progress/{media_type}/{source_id}', static function (array $params): void {
+        json_response(user_media_controller()->resetProgress(
+            request_body_csrf_token($params),
+            (string) ($params['media_type'] ?? ''),
+            (int) ($params['source_id'] ?? 0),
+        ));
+    });
+
     $router->get('/api/health', static function (array $params): void {
         json_response([
             'status' => 'ok',

@@ -217,7 +217,8 @@
   scrollbar-width: none;
 }
 
-.row > .media-card-link {
+.row > .media-card-link,
+.row > .media-card-shell {
   flex: 0 0 clamp(360px, 42vw, 560px);
 }
 
@@ -225,7 +226,8 @@
   gap: 14px;
 }
 
-.media-section--compact .row > .media-card-link {
+.media-section--compact .row > .media-card-link,
+.media-section--compact .row > .media-card-shell {
   flex: 0 0 clamp(176px, 18vw, 208px);
 }
 
@@ -252,11 +254,13 @@
     height: 20px;
   }
 
-  .row > .media-card-link {
+  .row > .media-card-link,
+  .row > .media-card-shell {
     flex-basis: min(88vw, 420px);
   }
 
-  .media-section--compact .row > .media-card-link {
+  .media-section--compact .row > .media-card-link,
+  .media-section--compact .row > .media-card-shell {
     flex-basis: 164px;
   }
 

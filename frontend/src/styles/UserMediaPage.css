@@ -31,7 +31,8 @@
 }
 .user-media-page__clear,
 .user-media-page__state button,
-.user-media-page__empty a {
+.user-media-page__empty a,
+.user-media-page__empty button {
   min-height: 44px;
   padding: 0 16px;
   border: 1px solid var(--border);
@@ -66,7 +67,8 @@
 .user-media-page__empty h2,
 .user-media-page__empty p { margin: 0; }
 .user-media-page__empty h2 { color: var(--text); }
-.user-media-page__empty a { display: inline-flex; align-items: center; margin-top: 8px; background: var(--primary); }
+.user-media-page__empty a,
+.user-media-page__empty button { display: inline-flex; align-items: center; margin-top: 8px; background: var(--primary); }
 @media (max-width: 760px) {
   .user-media-page__main { padding: 92px 16px 24px; }
   .user-media-page__header { align-items: flex-start; flex-direction: column; }

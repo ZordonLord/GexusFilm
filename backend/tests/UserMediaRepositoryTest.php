@@ -112,4 +112,48 @@ final class UserMediaRepositoryTest extends TestCase
         $repository->setListStatus($this->firstUserId, 'movie', $sourceId, null);
         self::assertNull($repository->getFavoriteEntry($this->firstUserId, 'movie', $sourceId)['list_status']);
     }
+
+    public function testRatingsAreUniquePerUserAndAggregated(): void
+    {
+        $repository = new UserMediaRepository($this->pdo);
+        $sourceId = 9_000_000_000 + random_int(1, 999_999_999);
+
+        self::assertNull($repository->getUserRating($this->firstUserId, 'movie', $sourceId));
+        self::assertSame(['average' => null, 'count' => 0], $repository->getRatingSummary('movie', $sourceId));
+
+        $repository->setRating($this->firstUserId, 'movie', $sourceId, 3);
+        $repository->setRating($this->secondUserId, 'movie', $sourceId, 5);
+        $repository->setRating($this->firstUserId, 'movie', $sourceId, 4);
+
+        self::assertSame(4, $repository->getUserRating($this->firstUserId, 'movie', $sourceId));
+        $summary = $repository->getRatingSummary('movie', $sourceId);
+        self::assertSame(2, $summary['count']);
+        self::assertSame(4.5, $summary['average']);
+
+        $repository->deleteRating($this->firstUserId, 'movie', $sourceId);
+        self::assertNull($repository->getUserRating($this->firstUserId, 'movie', $sourceId));
+        self::assertSame(1, $repository->getRatingSummary('movie', $sourceId)['count']);
+    }
+
+    public function testEpisodeProgressIsIdempotentAndScopedByUser(): void
+    {
+        $repository = new UserMediaRepository($this->pdo);
+        $sourceId = 9_000_000_000 + random_int(1, 999_999_999);
+
+        $repository->markEpisodeWatched($this->firstUserId, 'tv', $sourceId, 1, 1);
+        $repository->markEpisodeWatched($this->firstUserId, 'tv', $sourceId, 1, 1);
+        $repository->markEpisodeWatched($this->firstUserId, 'tv', $sourceId, 2, 1);
+        $repository->markEpisodeWatched($this->secondUserId, 'tv', $sourceId, 1, 1);
+
+        $progress = $repository->getEpisodeProgress($this->firstUserId, 'tv', $sourceId);
+        self::assertCount(2, $progress);
+        self::assertSame(1, $progress[0]['season_number']);
+        self::assertSame(1, $progress[0]['episode_number']);
+
+        $repository->unmarkEpisodeWatched($this->firstUserId, 'tv', $sourceId, 1, 1);
+        self::assertCount(1, $repository->getEpisodeProgress($this->firstUserId, 'tv', $sourceId));
+        self::assertSame(1, $repository->resetProgress($this->firstUserId, 'tv', $sourceId));
+        self::assertCount(0, $repository->getEpisodeProgress($this->firstUserId, 'tv', $sourceId));
+        self::assertCount(1, $repository->getEpisodeProgress($this->secondUserId, 'tv', $sourceId));
+    }
 }

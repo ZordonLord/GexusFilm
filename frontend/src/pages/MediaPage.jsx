@@ -11,6 +11,8 @@ import Header from "../components/Header";
 import Sidebar from "../components/Sidebar";
 import Footer from "../components/Footer";
 import MediaHero from "../components/MediaHero";
+import MediaRating from "../components/MediaRating";
+import EpisodeProgress from "../components/EpisodeProgress";
 import MovieDetailsSections, { MediaDetailsSections } from "../components/MovieDetailsSections";
 import CommentsSection from "../components/CommentsSection";
 
@@ -147,6 +149,11 @@ export default function MediaPage() {
             } : undefined}
           >
             <MediaHero media={media} type={type} />
+
+            <div className="media-library-panel">
+              <MediaRating key={`rating-${id}`} mediaType={type} mediaId={Number(id)} />
+              {type === "tv" && <EpisodeProgress key={`progress-${id}`} media={media} />}
+            </div>
 
             {type === "movie" && (
               <MovieDetailsSections media={media} collection={collection}>

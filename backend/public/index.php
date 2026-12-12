@@ -24,7 +24,7 @@ $_GET = $queryParams;
 $isMediaPage = preg_match('#^/(movie|tv)/[^/]+$#', $path) === 1;
 $isSeoPage = in_array($path, [
     '/', '/movies', '/tv', '/discover', '/search', '/auth', '/profile', '/settings', '/favorites', '/history',
-    '/movie', '/tv',
+    '/watch-later', '/movie', '/tv',
 ], true) || $isMediaPage;
 
 if (

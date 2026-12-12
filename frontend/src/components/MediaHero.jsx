@@ -22,6 +22,7 @@ import {
 } from "../utils/guestFavorites";
 import { hasCookieConsent } from "../utils/cookieConsent";
 import { useAuth } from "../contexts/useAuth";
+import WatchLaterButton from "./WatchLaterButton";
 
 import "../styles/MediaHero.css";
 
@@ -426,6 +427,7 @@ export default function MediaHero({ media, type = "movie" }) {
             <span aria-hidden="true">{isFavorite ? "♥" : "♡"}</span>
             <span>{favoritePending ? "Сохраняем…" : isFavorite ? "В избранном" : "В избранное"}</span>
           </button>
+          <WatchLaterButton mediaType={type} mediaId={Number(media.id)} />
           {user && isFavorite && (
             <label
               className={`media-hero__list-select media-hero__list-select--${listStatus ?? "none"}`}

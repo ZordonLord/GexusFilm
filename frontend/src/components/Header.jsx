@@ -12,7 +12,7 @@ import AuthModal from "./AuthModal";
 
 import "../styles/Header.css";
 
-const PROTECTED_PATHS = new Set(["/profile", "/settings", "/favorites", "/history"]);
+const PROTECTED_PATHS = new Set(["/profile", "/settings", "/favorites", "/history", "/watch-later"]);
 
 export default function Header() {
   const location = useLocation();
@@ -236,6 +236,9 @@ export default function Header() {
                 </Link>
                 <Link role="menuitem" to="/favorites" className="site-header__menu-item" onClick={closeMenu}>
                   Избранное
+                </Link>
+                <Link role="menuitem" to="/watch-later" className="site-header__menu-item" onClick={closeMenu}>
+                  Посмотреть позже
                 </Link>
                 <Link role="menuitem" to="/settings" className="site-header__menu-item" onClick={closeMenu}>
                   Настройки

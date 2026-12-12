@@ -87,6 +87,9 @@ export const getAiringTodayTv = () =>
 export const getTvShow = (id) =>
   request(`/tv-shows/${id}`);
 
+export const getTvSeason = (id, seasonNumber) =>
+  request(`/tv-shows/${id}/season/${seasonNumber}`);
+
 export const getDiscoverTv = (params = {}, options = {}) =>
   request("/discover", { ...params, type: "tv" }, options);
 
@@ -160,23 +163,63 @@ export const getFavoriteStatus = async (mediaType, sourceId) =>
   (await api.get(`/me/favorites/${mediaType}/${sourceId}`)).data;
 
 export const setFavorite = async (mediaType, sourceId, isFavorite, listStatus) =>
-  (await authenticatedWrite(
+  authenticatedWrite(
     isFavorite ? "post" : "delete",
     `/me/favorites/${mediaType}/${sourceId}`,
     listStatus ? { list_status: listStatus } : {},
     { requireConsent: isFavorite },
-  )).data;
+  );
 
 export const setFavoriteListStatus = async (mediaType, sourceId, listStatus) =>
-  (await authenticatedWrite(
+  authenticatedWrite(
     "post",
     `/me/favorites/${mediaType}/${sourceId}/list-status`,
     { list_status: listStatus },
     { requireConsent: true },
-  )).data;
+  );
 
 export const getMediaListStats = (mediaType, sourceId) =>
   request(`/media/${mediaType}/${sourceId}/list-stats`);
+
+export const getWatchLater = async () => (await api.get("/me/watch-later")).data.results;
+
+export const getWatchLaterCount = async () => (await api.get("/me/watch-later/count")).data.watch_later;
+
+export const getWatchLaterStatus = async (mediaType, sourceId) =>
+  (await api.get(`/me/watch-later/${mediaType}/${sourceId}`)).data;
+
+export const setWatchLater = async (mediaType, sourceId, inWatchLater) =>
+  authenticatedWrite(
+    inWatchLater ? "post" : "delete",
+    `/me/watch-later/${mediaType}/${sourceId}`,
+  );
+
+export const getMediaRatings = async (mediaType, sourceId) =>
+  (await api.get(`/media/${mediaType}/${sourceId}/ratings`)).data;
+
+export const rateMedia = async (mediaType, sourceId, rating) =>
+  authenticatedWrite("put", `/me/ratings/${mediaType}/${sourceId}`, { rating });
+
+export const deleteRating = async (mediaType, sourceId) =>
+  authenticatedWrite("delete", `/me/ratings/${mediaType}/${sourceId}`);
+
+export const getEpisodeProgress = async (mediaType, sourceId) =>
+  (await api.get(`/me/progress/${mediaType}/${sourceId}`)).data;
+
+export const markEpisodeWatched = async (mediaType, sourceId, seasonNumber, episodeNumber) =>
+  authenticatedWrite(
+    "post",
+    `/me/progress/${mediaType}/${sourceId}/episodes/${seasonNumber}/${episodeNumber}`,
+  );
+
+export const unmarkEpisodeWatched = async (mediaType, sourceId, seasonNumber, episodeNumber) =>
+  authenticatedWrite(
+    "delete",
+    `/me/progress/${mediaType}/${sourceId}/episodes/${seasonNumber}/${episodeNumber}`,
+  );
+
+export const resetEpisodeProgress = async (mediaType, sourceId) =>
+  authenticatedWrite("delete", `/me/progress/${mediaType}/${sourceId}`);
 
 export const getLatestComments = async (limit = 5) =>
   (await api.get("/comments/latest", { params: { limit } })).data.results;

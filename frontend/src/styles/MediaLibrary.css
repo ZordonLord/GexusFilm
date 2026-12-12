@@ -1,0 +1,222 @@
+/* Личная библиотека: watch later, оценки и прогресс эпизодов. */
+
+.watch-later-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: rgba(255, 255, 255, .06);
+  color: var(--text);
+  font: inherit;
+  font-size: .875rem;
+  font-weight: 650;
+  cursor: pointer;
+  transition: border-color var(--duration-fast) var(--ease-standard), background var(--duration-fast) var(--ease-standard);
+}
+
+.watch-later-button svg { width: 20px; height: 20px; flex: 0 0 auto; }
+.watch-later-button:hover { border-color: var(--border-hover); background: rgba(255, 255, 255, .1); }
+.watch-later-button:disabled { opacity: .7; cursor: wait; }
+.watch-later-button--active { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+
+.watch-later-button--compact {
+  width: 40px;
+  height: 40px;
+  min-height: 40px;
+  padding: 0;
+  justify-content: center;
+  border-radius: 999px;
+  background: rgba(2, 8, 23, .78);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .35);
+  backdrop-filter: blur(8px);
+}
+
+.media-card-shell { position: relative; min-width: 0; height: 100%; }
+.media-card-shell > .media-card-link { height: 100%; }
+.media-card-shell .watch-later-button--compact {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 2;
+}
+
+.media-library-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 440px) minmax(0, 1fr);
+  align-items: start;
+  gap: 20px;
+  padding: 0 clamp(24px, 5vw, 88px);
+  margin: clamp(20px, 3vw, 32px) 0 clamp(24px, 3vw, 40px);
+}
+
+.media-rating,
+.episode-progress {
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: rgba(9, 18, 38, .72);
+  backdrop-filter: blur(10px);
+}
+
+.media-rating__head,
+.episode-progress__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 14px;
+}
+
+.media-rating h2,
+.episode-progress h2 {
+  margin: 0 0 4px;
+  font-size: 1rem;
+  font-weight: 750;
+}
+
+.media-rating__head p,
+.episode-progress__head p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: .8125rem;
+}
+
+.media-rating__scale {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.media-rating__scale button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-raised);
+  color: var(--text-subtle);
+  font: inherit;
+  cursor: pointer;
+  transition: border-color var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard);
+}
+
+.media-rating__scale button svg {
+  width: 28px;
+  height: 28px;
+  fill: transparent;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+}
+
+.media-rating__scale button:hover { border-color: var(--border-hover); color: #f6c453; }
+.media-rating__scale button.is-filled { color: #f6c453; border-color: rgba(246, 196, 83, .45); }
+.media-rating__scale button.is-filled svg { fill: currentColor; }
+.media-rating__scale button.is-active { box-shadow: 0 0 0 1px #f6c453 inset; }
+.media-rating__scale button:disabled { opacity: .7; cursor: wait; }
+
+.media-rating__remove,
+.episode-progress__reset,
+.episode-progress__login {
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: .8125rem;
+  cursor: pointer;
+}
+
+.episode-progress__login { margin-bottom: 12px; background: var(--primary); color: white; border-color: transparent; }
+.episode-progress__reset:hover { border-color: var(--danger); color: var(--danger); }
+
+.media-rating__hint,
+.media-rating__message,
+.episode-progress__message,
+.episode-progress__muted {
+  margin: 10px 0 0;
+  color: var(--text-subtle);
+  font-size: .8125rem;
+}
+
+.episode-progress__series-bar,
+.episode-progress__season-progress {
+  display: block;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, .22);
+}
+
+.episode-progress__series-bar { height: 8px; margin-bottom: 14px; }
+.episode-progress__series-bar > span,
+.episode-progress__season-progress > span { display: block; height: 100%; border-radius: inherit; background: var(--accent); }
+
+.episode-progress__seasons {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.episode-progress__season {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: rgba(255, 255, 255, .03);
+  overflow: hidden;
+}
+
+.episode-progress__season-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 110px 24px;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 8px 14px;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.episode-progress__season-title { display: grid; gap: 2px; font-weight: 650; }
+.episode-progress__season-title small { color: var(--text-subtle); font-size: .75rem; font-weight: 500; }
+.episode-progress__season-progress { height: 6px; }
+.episode-progress__chevron { justify-self: end; color: var(--text-secondary); font-size: 1.25rem; line-height: 1; }
+
+.episode-progress__episodes { padding: 4px 14px 12px; border-top: 1px solid var(--border); }
+.episode-progress__episodes ul { margin: 8px 0 0; padding: 0; list-style: none; }
+.episode-progress__episodes li + li { border-top: 1px solid rgba(255, 255, 255, .06); }
+.episode-progress__episodes label {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 9px 0;
+  cursor: pointer;
+}
+.episode-progress__episodes input { margin-top: 3px; width: 18px; height: 18px; accent-color: var(--accent); }
+.episode-progress__episodes span { display: grid; gap: 2px; font-size: .875rem; }
+.episode-progress__episodes small { color: var(--text-subtle); font-size: .75rem; }
+
+@media (max-width: 900px) {
+  .media-library-panel { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 560px) {
+  .media-library-panel { padding: 0 16px; }
+  .media-rating__scale button { min-height: 44px; }
+  .media-rating__scale button svg { width: 24px; height: 24px; }
+  .episode-progress__season-head { grid-template-columns: minmax(0, 1fr) 72px 20px; gap: 8px; }
+  .media-rating__head,
+  .episode-progress__head { flex-direction: column; }
+}
