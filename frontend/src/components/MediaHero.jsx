@@ -377,7 +377,14 @@ export default function MediaHero({ media, type = "movie" }) {
                 <div className="media-hero__crew-item" key={group.label}>
                   <dt>{group.label}</dt>
                   <dd>
-                    {group.names.join(", ")}
+                    {group.people.map((person, index) => (
+                      <span key={`${group.label}-${person.id || person.name}`}>
+                        {index > 0 && ", "}
+                        {person.id ? (
+                          <Link to={`/person/${person.id}`}>{person.name}</Link>
+                        ) : person.name}
+                      </span>
+                    ))}
                     {group.hiddenCount > 0 && (
                       <span className="media-hero__crew-more"> +{group.hiddenCount}</span>
                     )}

@@ -22,10 +22,11 @@ parse_str($query, $queryParams);
 $_GET = $queryParams;
 
 $isMediaPage = preg_match('#^/(movie|tv)/[^/]+$#', $path) === 1;
+$isPersonPage = preg_match('#^/person/[^/]+$#', $path) === 1;
 $isSeoPage = in_array($path, [
     '/', '/movies', '/tv', '/discover', '/search', '/auth', '/profile', '/settings', '/favorites', '/history',
-    '/watch-later', '/movie', '/tv',
-], true) || $isMediaPage;
+    '/watch-later', '/movie', '/tv', '/person',
+], true) || $isMediaPage || $isPersonPage;
 
 if (
     $_SERVER['REQUEST_METHOD'] === 'GET'
@@ -50,9 +51,12 @@ if (
     try {
         echo $renderer->render($path, $queryParams, static function (string $route, ?int $id = null): array {
             if ($id !== null) {
-                return $route === 'movie'
-                    ? movie_controller()->getMovie($id)
-                    : tv_controller()->getTv($id);
+                return match ($route) {
+                    'movie' => movie_controller()->getMovie($id),
+                    'tv' => tv_controller()->getTv($id),
+                    'person' => person_controller()->getPerson($id),
+                    default => throw new NotFoundException('Requested page was not found.'),
+                };
             }
 
             return match ($route) {

@@ -79,6 +79,11 @@ interface ContentSourceInterface
      */
     public function searchPeople(string $query, array $params = []): array;
 
+    /**
+     * Детальная информация о персоне и её фильмографии.
+     */
+    public function getPerson(int $id): array;
+
     // -- TV Shows --
 
     /**

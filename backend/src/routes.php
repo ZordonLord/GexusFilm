@@ -423,6 +423,11 @@ function createRouter(): Router
         json_response($searchController->search($params));
     });
 
+    // Персона и её фильмография
+    $router->get('/api/people/{id}', static function (array $params): void {
+        json_response(person_controller()->getPerson((int) ($params['id'] ?? 0)));
+    });
+
     // Discover (подборка): ?type=movie|tv&genre_id=&page=
     $router->get('/api/discover', static function (array $params) use ($searchController): void {
         json_response($searchController->discover($params));

@@ -238,6 +238,65 @@ final class SiteRenderer
             );
         }
 
+        if (preg_match('#^/person/([^/]+)$#', $path, $matches) === 1) {
+            $id = filter_var($matches[1], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+
+            if ($id === false) {
+                throw new NotFoundException('Requested person was not found.');
+            }
+
+            $person = $loadPageData('person', $id);
+
+            if (!isset($person['id']) || (int) $person['id'] !== $id) {
+                throw new NotFoundException('Requested person was not found.');
+            }
+
+            $name = trim((string) ($person['name'] ?? ''));
+            if ($name === '') {
+                throw new NotFoundException('Requested person was not found.');
+            }
+
+            $biography = trim((string) ($person['biography'] ?? ''));
+            $placeOfBirth = trim((string) ($person['place_of_birth'] ?? ''));
+            $department = $this->personDepartmentLabel((string) ($person['known_for_department'] ?? ''));
+            $description = $this->truncate(
+                $biography !== ''
+                    ? $biography
+                    : 'Фильмография и биография персоны «' . $name . '» на GexusFilm.',
+                240,
+            );
+            $imagePath = (string) ($person['profile_path'] ?? '');
+            $image = preg_match('#^/[A-Za-z0-9_-]+\.(?:jpe?g|png|webp)$#i', $imagePath) === 1
+                ? self::SITE_URL . '/tmdb-image/w500/' . substr($imagePath, 1)
+                : self::SITE_URL . '/logo.png';
+            $canonical = self::SITE_URL . '/person/' . $id;
+            $content = $this->renderNavigation()
+                . '<main id="seo-content"><article><h1>' . $this->escape($name) . '</h1>';
+
+            if ($department !== '') {
+                $content .= '<p>' . $this->escape($department) . '</p>';
+            }
+
+            if ($placeOfBirth !== '') {
+                $content .= '<p>Место рождения: ' . $this->escape($placeOfBirth) . '</p>';
+            }
+
+            if ($biography !== '') {
+                $content .= '<h2>Биография</h2><p>' . $this->escape($biography) . '</p>';
+            }
+
+            $content .= '<h2>Фильмография</h2>' . $this->renderPersonCredits($person) . '</article></main>';
+
+            return [[
+                'title' => $this->truncate($name . ' — GexusFilm', 120),
+                'description' => $description,
+                'robots' => $biography !== '' ? 'index,follow' : 'noindex,follow',
+                'type' => 'profile',
+                'image' => $image,
+                'canonical' => $canonical,
+            ], $content, 200];
+        }
+
         if (preg_match('#^/(movie|tv)/([^/]+)$#', $path, $matches) === 1) {
             $type = $matches[1];
             $id = filter_var($matches[2], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
@@ -359,6 +418,67 @@ final class SiteRenderer
         }
 
         return $html . '</ul>';
+    }
+
+    private function renderPersonCredits(array $person): string
+    {
+        $credits = [];
+        foreach (['cast', 'crew'] as $section) {
+            foreach (is_array($person[$section] ?? null) ? $person[$section] : [] as $credit) {
+                $id = filter_var($credit['id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+                $type = (string) ($credit['media_type'] ?? '');
+                $title = trim((string) ($credit['title'] ?? ''));
+                if (
+                    $id === false
+                    || $title === ''
+                    || !in_array($type, ['movie', 'tv'], true)
+                ) {
+                    continue;
+                }
+
+                $key = $type . ':' . $id;
+                $role = trim((string) ($credit['character'] ?? $credit['job'] ?? ''));
+                if (!isset($credits[$key])) {
+                    $credits[$key] = ['type' => $type, 'id' => $id, 'title' => $title, 'roles' => []];
+                }
+                if ($role !== '') {
+                    $credits[$key]['roles'][] = $role;
+                }
+            }
+        }
+
+        if ($credits === []) {
+            return '<p>Фильмография пока недоступна.</p>';
+        }
+
+        $html = '<ul>';
+        foreach (array_slice(array_values($credits), 0, 40) as $credit) {
+            $roles = array_values(array_unique($credit['roles']));
+            $html .= '<li><a href="/' . $credit['type'] . '/' . $credit['id'] . '">'
+                . $this->escape($credit['title']) . '</a>'
+                . ($roles !== [] ? ' — ' . $this->escape(implode(', ', $roles)) : '')
+                . '</li>';
+        }
+
+        return $html . '</ul>';
+    }
+
+    private function personDepartmentLabel(string $department): string
+    {
+        return match ($department) {
+            'Acting' => 'Актёр',
+            'Directing' => 'Режиссёр',
+            'Writing' => 'Сценарист',
+            'Production' => 'Продюсер',
+            'Sound' => 'Звук',
+            'Camera' => 'Оператор',
+            'Art' => 'Художник',
+            'Editing' => 'Монтаж',
+            'Costume & Make-Up' => 'Костюмы и грим',
+            'Visual Effects' => 'Визуальные эффекты',
+            'Crew' => 'Съёмочная группа',
+            default => '',
+        };
     }
 
     private function errorPage(string $title, string $description, string $heading, int $status): array

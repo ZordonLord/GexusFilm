@@ -1,3 +1,5 @@
+import { Link } from "react-router-dom";
+
 import MediaCard from "./MediaCard";
 import SkeletonCard from "./SkeletonCard";
 import { getMediaId, getMediaKey, getMediaTitle } from "../utils/media";
@@ -85,11 +87,9 @@ function PersonCard({ person }) {
     : [];
 
   return (
-              <a
-                className="media-card-link media-card-link--person"
-      href={`https://www.themoviedb.org/person/${encodeURIComponent(id)}`}
-      target="_blank"
-      rel="noreferrer"
+    <Link
+      className="media-card-link media-card-link--person"
+      to={`/person/${encodeURIComponent(id)}`}
       key={`person-${id}`}
     >
       <article className="media-card media-card--person">
@@ -108,10 +108,10 @@ function PersonCard({ person }) {
             <div className="media-card__meta"><span>Актёр</span></div>
           </div>
           {knownFor.length > 0 && <p className="media-card__overview">Известен по: {knownFor.join(", ")}</p>}
-          <span className="media-card__action">Профиль TMDB ↗</span>
+          <span className="media-card__action">Открыть профиль</span>
         </div>
       </article>
-    </a>
+    </Link>
   );
 }
 

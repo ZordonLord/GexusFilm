@@ -30,6 +30,11 @@ final class CacheKeyFactory
         return "cache:season:tv:$seriesId:$seasonNumber";
     }
 
+    public static function person(int $id): string
+    {
+        return "cache:person:v1:$id";
+    }
+
     public static function search(string $mediaType, string $query): string
     {
         $normalizedQuery = mb_strtolower(trim($query));

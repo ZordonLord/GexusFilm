@@ -84,6 +84,11 @@ final class ProtectedContentSource implements ContentSourceInterface
         return $this->run(__FUNCTION__, [$query, $params], fn (): array => $this->source->searchPeople($query, $params));
     }
 
+    public function getPerson(int $id): array
+    {
+        return $this->run(__FUNCTION__, [$id], fn (): array => $this->source->getPerson($id));
+    }
+
     public function getTrendingTvDay(): array
     {
         return $this->run(__FUNCTION__, [], fn (): array => $this->source->getTrendingTvDay());

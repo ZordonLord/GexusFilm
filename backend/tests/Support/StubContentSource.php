@@ -55,6 +55,12 @@ final class StubContentSource implements ContentSourceInterface
     /** @var list<int> */
     public array $movieCollectionRequests = [];
 
+    /** @var list<int> */
+    public array $personRequests = [];
+
+    /** @var array<int, array<string, mixed>> */
+    public array $personResponses = [];
+
     // ── Movies ──────────────────────────────────────────────
 
     public function getPopularMovies(): array
@@ -185,6 +191,119 @@ final class StubContentSource implements ContentSourceInterface
             'results' => [['id' => 23, 'media_type' => 'person', 'name' => 'Person for ' . $query]],
             'total_pages' => 1,
             'total_results' => 1,
+        ];
+    }
+
+    public function getPerson(int $id): array
+    {
+        $this->personRequests[] = $id;
+
+        if (isset($this->personResponses[$id])) {
+            return $this->personResponses[$id];
+        }
+
+        return $this->defaultPersonResponse($id);
+    }
+
+    private function defaultPersonResponse(int $id): array
+    {
+        return [
+            'id' => $id,
+            'name' => 'Person ' . $id,
+            'biography' => 'Biography for person ' . $id,
+            'birthday' => '1970-01-02',
+            'deathday' => null,
+            'place_of_birth' => 'Moscow, Russia',
+            'profile_path' => '/person_' . $id . '.jpg',
+            'known_for_department' => 'Acting',
+            'also_known_as' => ['Alias One', '', 'Alias Two'],
+            'external_ids' => ['imdb_id' => 'nm' . $id, 'twitter_id' => '', 'instagram_id' => 'person'],
+            'combined_credits' => [
+                'cast' => [
+                    [
+                        'id' => 101,
+                        'media_type' => 'movie',
+                        'title' => 'Older Film',
+                        'release_date' => '1990-05-01',
+                        'poster_path' => '/older.jpg',
+                        'vote_average' => 7.5,
+                        'popularity' => 10.0,
+                        'character' => 'Hero',
+                    ],
+                    [
+                        'id' => 102,
+                        'media_type' => 'tv',
+                        'name' => 'New Show',
+                        'first_air_date' => '2020-01-01',
+                        'poster_path' => '/new.jpg',
+                        'vote_average' => 8.0,
+                        'popularity' => 5.0,
+                        'character' => 'Lead',
+                    ],
+                    [
+                        'id' => 101,
+                        'media_type' => 'movie',
+                        'title' => 'Older Film',
+                        'release_date' => '1990-05-01',
+                        'character' => 'Duplicate role',
+                    ],
+                    [
+                        'id' => 103,
+                        'media_type' => 'person',
+                        'name' => 'Not Media',
+                    ],
+                    [
+                        'id' => 104,
+                        'media_type' => 'movie',
+                        'title' => '',
+                    ],
+                ],
+                'crew' => [
+                    [
+                        'id' => 201,
+                        'media_type' => 'movie',
+                        'title' => 'Directed Film',
+                        'release_date' => '2019-02-01',
+                        'poster_path' => '/directed.jpg',
+                        'vote_average' => 7.0,
+                        'popularity' => 2.0,
+                        'job' => 'Director',
+                        'department' => 'Directing',
+                    ],
+                    [
+                        'id' => 201,
+                        'media_type' => 'movie',
+                        'title' => 'Directed Film',
+                        'release_date' => '2019-02-01',
+                        'job' => 'Writer',
+                        'department' => 'Writing',
+                    ],
+                    [
+                        'id' => 202,
+                        'media_type' => 'movie',
+                        'title' => 'Produced Film',
+                        'release_date' => '2021-03-01',
+                        'vote_average' => 6.0,
+                        'popularity' => 1.0,
+                        'job' => 'Producer',
+                        'department' => 'Production',
+                    ],
+                    [
+                        'id' => 203,
+                        'media_type' => 'tv',
+                        'name' => 'Crew Show',
+                        'first_air_date' => '2018-04-01',
+                        'job' => 'Writer',
+                        'department' => 'Writing',
+                    ],
+                    [
+                        'id' => 204,
+                        'media_type' => 'movie',
+                        'title' => 'No Job Film',
+                        'release_date' => '2017-01-01',
+                    ],
+                ],
+            ],
         ];
     }
 

@@ -66,6 +66,43 @@ final class SiteRendererTest extends TestCase
         self::assertStringNotContainsString('rel="canonical"', $filtered);
     }
 
+    public function testPersonPageEscapesFieldsAndListsFilmography(): void
+    {
+        $html = $this->renderer->render('/person/500', [], static fn (string $route, int $id): array => [
+            'id' => $id,
+            'name' => 'Имя <script>alert(1)</script>',
+            'biography' => 'Биография & описание.',
+            'place_of_birth' => 'Москва',
+            'known_for_department' => 'Acting',
+            'profile_path' => '/person_500.jpg',
+            'cast' => [
+                ['id' => 42, 'media_type' => 'movie', 'title' => 'Фильм <b>42</b>', 'character' => 'Герой'],
+            ],
+            'crew' => [],
+        ]);
+
+        self::assertSame(200, http_response_code());
+        self::assertStringContainsString('Имя &lt;script&gt;alert(1)&lt;/script&gt;', $html);
+        self::assertStringContainsString('Биография &amp; описание.', $html);
+        self::assertStringContainsString('Актёр', $html);
+        self::assertStringContainsString('href="/movie/42">Фильм &lt;b&gt;42&lt;/b&gt;</a> — Герой', $html);
+        self::assertStringContainsString('content="https://gexusfilm.net/person/500"', $html);
+        self::assertStringContainsString('content="https://gexusfilm.net/tmdb-image/w500/person_500.jpg"', $html);
+        self::assertStringContainsString('content="index,follow"', $html);
+        self::assertStringNotContainsString('<script>alert(1)</script>', $html);
+
+        $withoutBio = $this->renderer->render('/person/501', [], static fn (string $route, int $id): array => [
+            'id' => $id,
+            'name' => 'Без биографии',
+            'biography' => '',
+            'cast' => [],
+            'crew' => [],
+        ]);
+
+        self::assertStringContainsString('content="noindex,follow"', $withoutBio);
+        self::assertStringContainsString('Фильмография пока недоступна.', $withoutBio);
+    }
+
     public function testMediaPageEscapesUntrustedFieldsAndIncludesUniqueSocialMetadata(): void
     {
         $html = $this->renderer->render('/movie/42', [], static fn (): array => [

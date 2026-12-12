@@ -58,6 +58,9 @@ export const getMultiSearch = (query, params = {}, options = {}) =>
 export const getPeopleSearch = (query, params = {}, options = {}) =>
   request("/search", { ...params, q: query, type: "person" }, options);
 
+export const getPerson = async (id) =>
+  (await api.get(`/people/${id}`)).data;
+
 export const getMovieGenres = () =>
   request("/genres");
 

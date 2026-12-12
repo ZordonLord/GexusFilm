@@ -9,8 +9,10 @@ use App\Database;
 use App\Response;
 use App\Service\MovieService;
 use App\Service\TvService;
+use App\Service\PersonService;
 use App\Http\Controllers\MovieController;
 use App\Http\Controllers\TvController;
+use App\Http\Controllers\PersonController;
 use App\Repository\MovieRepository;
 use App\Service\RateLimitCheckerInterface;
 use App\Service\SearchService;
@@ -104,6 +106,16 @@ function tv_service(): TvService
 function tv_controller(): TvController
 {
     return new TvController(tv_service());
+}
+
+function person_service(): PersonService
+{
+    return new PersonService(content_source(), movie_repository());
+}
+
+function person_controller(): PersonController
+{
+    return new PersonController(person_service());
 }
 
 function search_repository(): SearchRepository

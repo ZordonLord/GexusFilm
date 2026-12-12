@@ -159,6 +159,13 @@ class TmdbClient implements ContentSourceInterface
         return $this->request('/search/person', array_merge(['query' => $query], $params));
     }
 
+    public function getPerson(int $id): array
+    {
+        return $this->request("/person/$id", [
+            'append_to_response' => 'combined_credits,external_ids',
+        ], true);
+    }
+
     // -- TV Shows --
 
     public function getTrendingTvDay(): array

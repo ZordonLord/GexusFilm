@@ -16,19 +16,21 @@ export function getCrewGroups(crew, maxNamesPerRole = 6) {
   for (const person of Array.isArray(crew) ? crew : []) {
     const label = CREW_JOB_LABELS[person.job];
     if (!label || !person.name) continue;
-    if (!groups.has(label)) groups.set(label, new Set());
-    groups.get(label).add(person.name);
+    if (!groups.has(label)) groups.set(label, new Map());
+    const key = person.id ?? person.name;
+    groups.get(label).set(key, { id: person.id, name: person.name });
   }
 
   return CREW_JOB_ORDER
     .filter((label) => groups.has(label))
     .map((label) => {
-      const names = Array.from(groups.get(label));
-      const visibleNames = names.slice(0, maxNamesPerRole);
+      const people = Array.from(groups.get(label).values());
+      const visiblePeople = people.slice(0, maxNamesPerRole);
       return {
         label,
-        names: visibleNames,
-        hiddenCount: names.length - visibleNames.length,
+        people: visiblePeople,
+        names: visiblePeople.map((person) => person.name),
+        hiddenCount: people.length - visiblePeople.length,
       };
     });
 }

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import { getMediaId, getMediaTitle } from "../utils/media";
 import { getFranchiseParts } from "../utils/movieCollection";
 import { getTmdbWatchLink } from "../utils/tmdbWatchLink";
@@ -86,9 +87,8 @@ function getTrailer(videos) {
 
 function PersonPortrait({ person, role }) {
   const photo = getTmdbImageUrl(person.profile_path, "w185");
-
-  return (
-    <li className="movie-details__person">
+  const content = (
+    <>
       {photo ? (
         <img src={photo} alt="" width="120" height="180" loading="lazy" />
       ) : (
@@ -100,6 +100,20 @@ function PersonPortrait({ person, role }) {
         <strong>{getMediaTitle(person)}</strong>
         {role && <span>{role}</span>}
       </div>
+    </>
+  );
+
+  return (
+    <li className="movie-details__person">
+      {person.id ? (
+        <Link
+          className="movie-details__person-link"
+          to={`/person/${person.id}`}
+          aria-label={`Открыть профиль: ${getMediaTitle(person)}`}
+        >
+          {content}
+        </Link>
+      ) : content}
     </li>
   );
 }

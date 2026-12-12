@@ -3,6 +3,7 @@ import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
 
 import HomePage from "./pages/HomePage";
 import MediaPage from "./pages/MediaPage";
+import PersonPage from "./pages/PersonPage";
 import CatalogPage from "./pages/CatalogPage";
 import SearchPage from "./pages/SearchPage";
 import AuthPage from "./pages/AuthPage";
@@ -136,7 +137,7 @@ function RouteMetadata() {
     );
   }
 
-  if (/^\/(movie|tv)\/[^/]+$/.test(pathname)) {
+  if (/^\/(movie|tv)\/[^/]+$/.test(pathname) || /^\/person\/[^/]+$/.test(pathname)) {
     return null;
   }
 
@@ -167,6 +168,7 @@ export default function App() {
               <Route path="/favorites" element={<UserMediaPage kind="favorites" />} />
               <Route path="/history" element={<UserMediaPage kind="history" />} />
               <Route path="/watch-later" element={<WatchLaterPage />} />
+              <Route path="/person/:id" element={<PersonPage />} />
               <Route path="/privacy" element={<LegalPage kind="privacy" />} />
               <Route path="/terms" element={<LegalPage kind="terms" />} />
               <Route path="/copyright" element={<LegalPage kind="copyright" />} />
