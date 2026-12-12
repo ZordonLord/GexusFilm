@@ -57,7 +57,7 @@
 .search-page__title {
   margin: 0;
   color: var(--text);
-  font-size: clamp(1.75rem, 3vw, 2.5rem);
+  font-size: var(--page-title-size);
   line-height: 1.1;
   letter-spacing: -0.03em;
 }
@@ -265,6 +265,11 @@
   margin: 0;
 }
 
+.search-page > .site-footer .site-footer__inner,
+.search-page > .site-footer .site-footer__top {
+  padding-inline: 0;
+}
+
 .search-page__filter-shell .media-filter-toolbar {
   display: none;
 }
@@ -441,6 +446,14 @@
 
   .search-page__sort-control {
     min-width: 0;
+    gap: 8px;
+    padding: 0 28px 0 10px;
+    font-size: 0.8125rem;
+    letter-spacing: -0.01em;
+  }
+
+  .search-page__sort-control > svg:first-child {
+    display: none;
   }
 
   .search-page__filter-shell.is-open .media-filter-toolbar {

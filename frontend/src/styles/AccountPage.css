@@ -10,12 +10,18 @@
 }
 
 .account-page__main {
+  display: flex;
   flex: 1;
   min-width: 0;
+  flex-direction: column;
   margin-left: var(--sidebar-width);
   padding: 120px clamp(20px, 4vw, 56px) 32px;
   transition: margin-left var(--transition);
 }
+
+.account-page__main > .site-footer { margin-top: auto; }
+.account-page__main > .site-footer .site-footer__inner,
+.account-page__main > .site-footer .site-footer__top { padding-inline: 0; }
 
 .account-page__main--mobile {
   margin-left: 0;
@@ -36,7 +42,7 @@
 
 .account-page__header h1 {
   margin: 0;
-  font-size: clamp(2rem, 4vw, 3rem);
+  font-size: var(--page-title-size);
   letter-spacing: -0.04em;
 }
 

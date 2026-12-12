@@ -191,6 +191,20 @@
   transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease;
 }
 
+.media-card--dense {
+  grid-template-columns: minmax(96px, 26%) minmax(0, 1fr);
+  min-height: 190px;
+}
+
+.media-card--dense .media-card__content {
+  gap: 10px;
+  padding: 18px clamp(16px, 2.5cqi, 24px);
+}
+
+.media-card--dense .media-card__action {
+  margin-block-start: 0;
+}
+
 .media-card-link:hover .media-card__action {
   border-color: rgba(34, 211, 238, 0.5);
   background: rgba(8, 145, 178, 0.34);

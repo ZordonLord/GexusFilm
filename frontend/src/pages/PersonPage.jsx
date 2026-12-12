@@ -44,6 +44,18 @@ function formatDate(value) {
   }).format(date);
 }
 
+const EMOJI_PATTERN = /[\p{Extended_Pictographic}\uFE0F\u200D]/gu;
+
+function cleanBiography(value) {
+  if (!value) return "";
+  return value
+    .replace(EMOJI_PATTERN, "")
+    .replace(/[ \t]{2,}/g, " ")
+    .replace(/[ \t]+\n/g, "\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
 function buildCredits(person) {
   const merged = new Map();
 
@@ -143,7 +155,7 @@ export default function PersonPage() {
     return credits;
   }, [credits, person, tab]);
   const shownCredits = visibleCredits.slice(0, creditsLimit);
-  const biography = person?.biography?.trim() || "";
+  const biography = useMemo(() => cleanBiography(person?.biography), [person]);
   const longBiography = biography.length > 1100;
   const profile = person ? getTmdbImageUrl(person.profile_path, "w500") : null;
   const department = person ? DEPARTMENT_LABELS[person.known_for_department] || person.known_for_department || "" : "";
@@ -286,7 +298,7 @@ export default function PersonPage() {
                 <div className="person-filmography__grid">
                   {shownCredits.map((credit) => (
                     <article className="person-filmography__item" key={`${credit.media_type}-${credit.id}`}>
-                      <MediaCard item={credit} mediaType={credit.media_type} />
+                      <MediaCard item={credit} mediaType={credit.media_type} compact />
                       {credit.roles?.length > 0 && (
                         <p className="person-filmography__role">
                           {credit.roles.join(", ")}

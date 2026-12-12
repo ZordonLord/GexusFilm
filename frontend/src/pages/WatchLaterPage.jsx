@@ -129,7 +129,7 @@ export default function WatchLaterPage() {
                       Удалить
                     </button>
                   </div>
-                  <MediaCard item={item} mediaType={item.media_type} />
+                  <MediaCard item={item} mediaType={item.media_type} compact />
                 </article>
               ))}
             </div>

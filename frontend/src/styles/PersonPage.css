@@ -6,6 +6,11 @@
   padding: clamp(24px, 4vw, 48px) clamp(20px, 4vw, 56px) 48px;
 }
 
+.media-page-shell__main > .person-page + .site-footer .site-footer__inner,
+.media-page-shell__main > .person-page + .site-footer .site-footer__top {
+  padding-inline: clamp(20px, 4vw, 56px);
+}
+
 .person-hero {
   display: grid;
   grid-template-columns: minmax(200px, 300px) minmax(0, 1fr);
@@ -43,7 +48,7 @@
 
 .person-hero h1 {
   margin: 0 0 18px;
-  font-size: clamp(2rem, 4vw, 3.4rem);
+  font-size: var(--page-title-size);
   line-height: 1.04;
   letter-spacing: -.03em;
 }
@@ -66,7 +71,7 @@
 .person-hero__meta dd { margin: 0; color: var(--text-secondary); }
 
 .person-hero__bio {
-  max-width: 880px;
+  max-width: 68ch;
   padding: 18px 20px;
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
@@ -157,6 +162,7 @@
 .person-filmography__grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  align-items: start;
   gap: 20px 16px;
 }
 
@@ -250,6 +256,10 @@
 
 @media (max-width: 560px) {
   .person-page { padding: 20px 16px 36px; }
+  .media-page-shell__main > .person-page + .site-footer .site-footer__inner,
+  .media-page-shell__main > .person-page + .site-footer .site-footer__top {
+    padding-inline: 16px;
+  }
   .person-hero__meta div { grid-template-columns: minmax(0, 1fr); gap: 2px; }
   .person-filmography__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 10px; }
   .person-filmography__tabs { width: 100%; }

@@ -72,6 +72,18 @@
   z-index: 1;
 }
 
+.media-page-shell__main > .media-page + .site-footer .site-footer__inner,
+.media-page-shell__main > .media-page + .site-footer .site-footer__top {
+  padding-inline: clamp(24px, 5vw, 88px);
+}
+
+@media (max-width: 760px) {
+  .media-page-shell__main > .media-page + .site-footer .site-footer__inner,
+  .media-page-shell__main > .media-page + .site-footer .site-footer__top {
+    padding-inline: 18px;
+  }
+}
+
 .media-loading {
   font-size: 1.25rem;
   color: white;

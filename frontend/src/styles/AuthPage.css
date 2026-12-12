@@ -10,6 +10,23 @@
   padding: 112px 20px 48px;
 }
 
+.auth-page--not-found .auth-page__main {
+  grid-template-rows: 1fr auto;
+  align-items: center;
+  justify-items: center;
+  padding: 112px 0 0;
+}
+
+.auth-page--not-found .auth-card {
+  width: min(calc(100% - 32px), 460px);
+  margin-block: 24px;
+}
+
+.auth-page--not-found .site-footer {
+  width: 100%;
+  justify-self: stretch;
+}
+
 .auth-card {
   width: min(100%, 460px);
   padding: clamp(24px, 6vw, 44px);

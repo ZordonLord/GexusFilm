@@ -425,7 +425,7 @@ export default function MediaHero({ media, type = "movie" }) {
 
         <div className="media-hero__actions">
           <button
-            className="media-hero__button media-hero__button--secondary"
+            className="media-hero__button media-hero__button--secondary media-hero__button--favorite"
             type="button"
             onClick={toggleFavorite}
             disabled={favoritePending}

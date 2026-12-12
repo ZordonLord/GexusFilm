@@ -1,12 +1,17 @@
 .user-media-page { min-height: 100vh; }
 .user-media-page__body { display: flex; min-height: 100vh; }
 .user-media-page__main {
+  display: flex;
   flex: 1;
   min-width: 0;
+  flex-direction: column;
   margin-left: var(--sidebar-width);
   padding: 120px clamp(20px, 4vw, 56px) 32px;
   transition: margin-left var(--transition);
 }
+.user-media-page__main > .site-footer { margin-top: auto; }
+.user-media-page__main > .site-footer .site-footer__inner,
+.user-media-page__main > .site-footer .site-footer__top { padding-inline: 0; }
 .user-media-page__main--mobile { margin-left: 0; }
 .user-media-page__header {
   display: flex;
@@ -17,7 +22,7 @@
 }
 .user-media-page__header h1 {
   margin: 0;
-  font-size: clamp(2rem, 4vw, 3rem);
+  font-size: var(--page-title-size);
   letter-spacing: -.04em;
 }
 .user-media-page__header p:last-child { margin: 8px 0 0; color: var(--text-secondary); }
@@ -72,6 +77,7 @@
 @media (max-width: 760px) {
   .user-media-page__main { padding: 92px 16px 24px; }
   .user-media-page__header { align-items: flex-start; flex-direction: column; }
+  .user-media-page__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 12px; }
 }
 /* Гостевое избранное и фильтры списков */
 .user-media-page__guest-banner {

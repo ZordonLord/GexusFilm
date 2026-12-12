@@ -5,7 +5,7 @@ import Footer from "../components/Footer";
 
 export default function NotFoundPage() {
   return (
-    <div className="auth-page">
+    <div className="auth-page auth-page--not-found">
       <Header />
       <main className="auth-page__main" id="main-content" tabIndex="-1">
         <section className="auth-card" aria-labelledby="not-found-title">

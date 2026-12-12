@@ -53,7 +53,7 @@ export default function MediaCard({
         to={getMediaRoute(type, id)}
         className={`media-card-link ${compact ? "media-card-link--compact" : ""}`}
       >
-      <article className="media-card">
+      <article className={`media-card${!compact && !overview ? " media-card--dense" : ""}`}>
 
         <div className="media-card__poster-wrapper">
           {poster && !loaded && !imageFailed && (

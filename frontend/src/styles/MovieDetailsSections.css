@@ -124,9 +124,13 @@
   overflow-x: auto;
   overscroll-behavior-inline: contain;
   scroll-snap-type: x proximity;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(148, 163, 184, .36) transparent;
+  scrollbar-width: none;
   -webkit-overflow-scrolling: touch;
+}
+
+.movie-details__people-viewport::-webkit-scrollbar,
+.movie-details__recommendations-viewport::-webkit-scrollbar {
+  display: none;
 }
 
 .movie-details__people-viewport:focus-visible,
@@ -309,6 +313,10 @@
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
   gap: clamp(24px, 4vw, 56px);
+}
+
+.movie-details__watch-columns .source-link-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
 }
 
 .movie-details__watch-region {

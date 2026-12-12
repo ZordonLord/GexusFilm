@@ -43,6 +43,10 @@
   z-index: 2;
 }
 
+.media-card-shell:has(.media-card__poster-meta) .watch-later-button--compact {
+  top: 42px;
+}
+
 .media-library-panel {
   display: grid;
   grid-template-columns: minmax(0, 440px) minmax(0, 1fr);

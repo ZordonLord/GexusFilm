@@ -91,11 +91,23 @@
 }
 
 .home-hero--compact .home-hero__content {
-  padding: clamp(24px, 5vw, 56px);
+  padding: clamp(20px, 3vw, 36px);
+}
+
+.home-hero--compact .home-hero__inner {
+  gap: clamp(18px, 2vw, 28px);
 }
 
 .home-hero--compact .home-hero__title {
   font-size: clamp(2rem, 4.5vw, 4rem);
+}
+
+@media (min-width: 1121px) {
+  .home-hero--compact .home-hero__title {
+    max-width: none;
+    font-size: clamp(2rem, 3.2vw, 3rem);
+    -webkit-line-clamp: 3;
+  }
 }
 
 .home-hero--compact .home-hero__overview {

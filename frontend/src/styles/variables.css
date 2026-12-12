@@ -39,6 +39,9 @@
   --space-12: 48px;
   --space-16: 64px;
 
+  /* Typography scale. */
+  --page-title-size: clamp(1.75rem, 4vw, 2.5rem);
+
   /* Shape, elevation and motion. */
   --radius-sm: 8px;
   --radius-md: 12px;

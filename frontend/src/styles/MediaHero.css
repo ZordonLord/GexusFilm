@@ -508,14 +508,28 @@
 
   .media-hero__actions {
     order: 8;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
     gap: 8px;
     margin-top: 12px;
   }
 
-  .media-hero__button {
-    width: auto;
+  .media-hero__actions > .media-hero__button {
+    width: 100%;
     min-height: 48px;
+  }
+
+  .media-hero__actions > .media-hero__button--favorite,
+  .media-hero__actions > .watch-later-button,
+  .media-hero__actions > .media-hero__list-select,
+  .media-hero__actions > .media-hero__catalog-link {
+    grid-column: 1 / -1;
+    width: 100%;
+  }
+
+  .media-hero__actions > .watch-later-button {
+    justify-content: center;
   }
 
   .media-hero__share-status {

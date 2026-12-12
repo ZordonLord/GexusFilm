@@ -39,7 +39,7 @@
 .home-page__intro h1 {
   margin: 0;
   color: var(--text);
-  font-size: clamp(1.5rem, 3vw, 2.25rem);
+  font-size: var(--page-title-size);
   line-height: 1.2;
 }
 
@@ -201,6 +201,10 @@
   .home-page-shell__body {
     padding-top: 76px;
     padding-left: 0;
+  }
+
+  .home-page__intro {
+    padding: 16px 16px 0;
   }
 
   .home-page__top {
