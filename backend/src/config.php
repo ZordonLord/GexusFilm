@@ -178,6 +178,16 @@ function cors_allowed_origins(): array
     return array_values(array_filter($origins, static fn (string $origin): bool => $origin !== ''));
 }
 
+function cors_allowed_methods(): string
+{
+    return 'GET, POST, PUT, PATCH, DELETE, OPTIONS';
+}
+
+function cors_allowed_headers(): string
+{
+    return 'Accept, Content-Type, X-CSRF-Token';
+}
+
 function is_allowed_request_origin(string $origin): bool
 {
     if (in_array($origin, cors_allowed_origins(), true)) {

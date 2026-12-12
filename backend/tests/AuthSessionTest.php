@@ -115,4 +115,26 @@ final class AuthSessionTest extends TestCase
         $this->expectException(UnauthorizedException::class);
         $session->requireUserId();
     }
+
+    public function testProductionCsrfRequiresOriginHeader(): void
+    {
+        putenv('APP_ENV=production');
+        unset($_SERVER['HTTP_ORIGIN']);
+        $_SERVER['HTTP_HOST'] = 'gexusfilm.net';
+        $session = new AuthSession();
+
+        $this->expectException(ForbiddenException::class);
+        $session->verifyCsrf('token');
+    }
+
+    public function testProductionCsrfRejectsForeignOrigin(): void
+    {
+        putenv('APP_ENV=production');
+        $_SERVER['HTTP_ORIGIN'] = 'https://evil.example';
+        $_SERVER['HTTP_HOST'] = 'gexusfilm.net';
+        $session = new AuthSession();
+
+        $this->expectException(ForbiddenException::class);
+        $session->verifyCsrf('token');
+    }
 }

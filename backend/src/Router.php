@@ -170,7 +170,8 @@ final class Router
             header('Vary: Origin');
         }
 
-        header('Access-Control-Allow-Methods: GET, POST, DELETE, OPTIONS');
-        header('Access-Control-Allow-Headers: Content-Type, X-CSRF-Token');
+        header('Access-Control-Allow-Methods: ' . cors_allowed_methods());
+        header('Access-Control-Allow-Headers: ' . cors_allowed_headers());
+        header('Access-Control-Max-Age: 600');
     }
 }
