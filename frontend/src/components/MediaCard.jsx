@@ -50,7 +50,7 @@ export default function MediaCard({
   return (
     <div className="media-card-shell">
       <Link
-        to={getMediaRoute(type, id)}
+        to={getMediaRoute(type, id, item)}
         className={`media-card-link ${compact ? "media-card-link--compact" : ""}`}
       >
       <article className={`media-card${!compact && !overview ? " media-card--dense" : ""}`}>
@@ -65,6 +65,7 @@ export default function MediaCard({
               src={poster}
               alt={title}
               loading="lazy"
+              decoding="async"
               className={`media-card__poster ${loaded ? "is-loaded" : ""}`}
               onLoad={() => setLoaded(true)}
               onError={() => setImageFailed(true)}

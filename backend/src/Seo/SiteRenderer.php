@@ -36,6 +36,14 @@ final class SiteRenderer
         ],
     ];
 
+    private const TRANSLITERATION = [
+        'а' => 'a', 'б' => 'b', 'в' => 'v', 'г' => 'g', 'д' => 'd', 'е' => 'e', 'ё' => 'e',
+        'ж' => 'zh', 'з' => 'z', 'и' => 'i', 'й' => 'y', 'к' => 'k', 'л' => 'l', 'м' => 'm',
+        'н' => 'n', 'о' => 'o', 'п' => 'p', 'р' => 'r', 'с' => 's', 'т' => 't', 'у' => 'u',
+        'ф' => 'f', 'х' => 'kh', 'ц' => 'ts', 'ч' => 'ch', 'ш' => 'sh', 'щ' => 'shch',
+        'ъ' => '', 'ы' => 'y', 'ь' => '', 'э' => 'e', 'ю' => 'yu', 'я' => 'ya',
+    ];
+
     public function __construct(private string $indexPath)
     {
     }
@@ -103,7 +111,27 @@ final class SiteRenderer
         if ($path === '/robots.txt') {
             header('Content-Type: text/plain; charset=utf-8');
 
-            return "User-agent: *\nAllow: /\nDisallow: /api/\n\nSitemap: " . self::SITE_URL . "/sitemap.xml\n";
+            return "User-agent: *\nAllow: /\nDisallow: /api/\n\n"
+                . "User-agent: GPTBot\nAllow: /\n\n"
+                . "User-agent: ClaudeBot\nAllow: /\n\n"
+                . "User-agent: PerplexityBot\nAllow: /\n\n"
+                . "User-agent: Google-Extended\nAllow: /\n\n"
+                . "Sitemap: " . self::SITE_URL . "/sitemap.xml\n";
+        }
+
+        if ($path === '/llms.txt') {
+            header('Content-Type: text/plain; charset=utf-8');
+
+            return "# GexusFilm\n\n"
+                . "> Каталог фильмов и сериалов с описаниями, рейтингами, актёрами и фильмографиями.\n\n"
+                . "Canonical: " . self::SITE_URL . "/\n\n"
+                . "## Основные страницы\n"
+                . "- [Главная](" . self::SITE_URL . "/)\n"
+                . "- [Фильмы](" . self::SITE_URL . "/movies)\n"
+                . "- [Сериалы](" . self::SITE_URL . "/tv)\n"
+                . "- [Политика конфиденциальности](" . self::SITE_URL . "/privacy)\n"
+                . "- [Контакты](" . self::SITE_URL . "/contacts)\n\n"
+                . "Страницы фильмов, сериалов и персон содержат серверный HTML с названием, описанием, рейтингом, жанрами и составом.\n";
         }
 
         if ($path === '/sitemap.xml') {
@@ -294,16 +322,25 @@ final class SiteRenderer
                 'type' => 'profile',
                 'image' => $image,
                 'canonical' => $canonical,
+                'schema' => [[
+                    '@context' => 'https://schema.org',
+                    '@type' => 'Person',
+                    'name' => $name,
+                    'url' => $canonical,
+                    'image' => $image,
+                    'description' => $description,
+                ]],
             ], $content, 200];
         }
 
         if (preg_match('#^/(movie|tv)/([^/]+)$#', $path, $matches) === 1) {
             $type = $matches[1];
-            $id = filter_var($matches[2], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
 
-            if ($id === false) {
+            if (preg_match('#^(\d+)(?:-.*)?$#', $matches[2], $idMatch) !== 1) {
                 throw new NotFoundException('Requested media was not found.');
             }
+
+            $id = (int) $idMatch[1];
 
             $media = $loadPageData($type, $id);
 
@@ -323,12 +360,90 @@ final class SiteRenderer
                 $overview !== '' ? $overview : 'Описание фильма или сериала «' . $title . '» на GexusFilm.',
                 240,
             );
-            $imagePath = (string) ($media['poster_path'] ?? $media['backdrop_path'] ?? '');
-            $image = preg_match('#^/[A-Za-z0-9_-]+\.(?:jpe?g|png|webp)$#i', $imagePath) === 1
-                ? self::SITE_URL . '/tmdb-image/w500/' . substr($imagePath, 1)
-                : self::SITE_URL . '/logo.png';
-            $canonical = self::SITE_URL . '/' . $type . '/' . $id;
+            $imagePath = (string) ($media['poster_path'] ?? '');
+            $backdropPath = (string) ($media['backdrop_path'] ?? '');
+            $image = preg_match('#^/[A-Za-z0-9_-]+\.(?:jpe?g|png|webp)$#i', $backdropPath) === 1
+                ? self::SITE_URL . '/tmdb-image/w1280/' . substr($backdropPath, 1)
+                : (preg_match('#^/[A-Za-z0-9_-]+\.(?:jpe?g|png|webp)$#i', $imagePath) === 1
+                    ? self::SITE_URL . '/tmdb-image/w500/' . substr($imagePath, 1)
+                    : self::SITE_URL . '/logo.png');
+            $canonical = self::SITE_URL . $this->mediaUrl($type, $id, $media);
             $mediaType = $type === 'movie' ? 'Фильм' : 'Сериал';
+            $rating = (float) ($media['vote_average'] ?? 0);
+            $votes = (int) ($media['vote_count'] ?? 0);
+            $runtimeMinutes = (int) ($media['runtime'] ?? $media['episode_run_time'][0] ?? 0);
+            $genreNames = [];
+            foreach (is_array($media['genres'] ?? null) ? $media['genres'] : [] as $genre) {
+                $genreName = trim((string) ($genre['name'] ?? $genre ?? ''));
+                if ($genreName !== '') {
+                    $genreNames[] = $genreName;
+                }
+            }
+            $cast = [];
+            foreach (array_slice(is_array($media['credits']['cast'] ?? null) ? $media['credits']['cast'] : [], 0, 8) as $actor) {
+                $actorName = trim((string) ($actor['name'] ?? ''));
+                if ($actorName !== '') {
+                    $cast[] = ['id' => (int) ($actor['id'] ?? 0), 'name' => $actorName, 'character' => trim((string) ($actor['character'] ?? ''))];
+                }
+            }
+            $directors = [];
+            foreach (is_array($media['credits']['crew'] ?? null) ? $media['credits']['crew'] : [] as $member) {
+                if (($member['job'] ?? '') !== 'Director') {
+                    continue;
+                }
+                $directorName = trim((string) ($member['name'] ?? ''));
+                if ($directorName !== '') {
+                    $directors[] = ['id' => (int) ($member['id'] ?? 0), 'name' => $directorName];
+                }
+            }
+            $schema = [
+                '@context' => 'https://schema.org',
+                '@type' => $type === 'movie' ? 'Movie' : 'TVSeries',
+                'name' => $title,
+                'url' => $canonical,
+                'image' => $image,
+                'description' => $description,
+            ];
+            if ($originalTitle !== '') {
+                $schema['alternateName'] = $originalTitle;
+            }
+            if ($releaseDate !== '') {
+                $schema['datePublished'] = $releaseDate;
+            }
+            if ($genreNames !== []) {
+                $schema['genre'] = $genreNames;
+            }
+            if ($rating > 0 && $votes > 0) {
+                $schema['aggregateRating'] = [
+                    '@type' => 'AggregateRating',
+                    'ratingValue' => round($rating, 1),
+                    'ratingCount' => $votes,
+                    'bestRating' => 10,
+                ];
+            }
+            if ($directors !== []) {
+                $schema['director'] = array_map(
+                    static fn (array $director): array => ['@type' => 'Person', 'name' => $director['name']],
+                    $directors,
+                );
+            }
+            if ($cast !== []) {
+                $schema['actor'] = array_map(
+                    static fn (array $actor): array => ['@type' => 'Person', 'name' => $actor['name']],
+                    array_slice($cast, 0, 5),
+                );
+            }
+            if ($type === 'movie' && $runtimeMinutes > 0) {
+                $schema['duration'] = 'PT' . $runtimeMinutes . 'M';
+            }
+            if ($type === 'tv') {
+                if ((int) ($media['number_of_seasons'] ?? 0) > 0) {
+                    $schema['numberOfSeasons'] = (int) $media['number_of_seasons'];
+                }
+                if ((int) ($media['number_of_episodes'] ?? 0) > 0) {
+                    $schema['numberOfEpisodes'] = (int) $media['number_of_episodes'];
+                }
+            }
             $content = $this->renderNavigation()
                 . '<main id="seo-content"><article><h1>' . $this->escape($title)
                 . ($year !== '' ? ' (' . $this->escape($year) . ')' : '')
@@ -340,6 +455,37 @@ final class SiteRenderer
                 $content .= '<p>Оригинальное название: ' . $this->escape($originalTitle) . '</p>';
             }
 
+            if ($rating > 0) {
+                $content .= '<p>Рейтинг TMDB: ' . $this->escape(number_format($rating, 1, '.', ''))
+                    . ($votes > 0 ? ' (' . $votes . ' голосов)' : '') . '</p>';
+            }
+            if ($genreNames !== []) {
+                $content .= '<p>Жанры: ' . $this->escape(implode(', ', $genreNames)) . '</p>';
+            }
+            if ($runtimeMinutes > 0) {
+                $content .= '<p>Продолжительность: ' . $runtimeMinutes . ' мин</p>';
+            }
+            if ($type === 'tv') {
+                $seasons = (int) ($media['number_of_seasons'] ?? 0);
+                $episodes = (int) ($media['number_of_episodes'] ?? 0);
+                if ($seasons > 0 || $episodes > 0) {
+                    $content .= '<p>Сезонов: ' . $seasons . ', эпизодов: ' . $episodes . '</p>';
+                }
+            }
+            if ($directors !== []) {
+                $content .= '<h2>Режиссёр</h2><p>' . $this->escape(implode(', ', array_column($directors, 'name'))) . '</p>';
+            }
+            if ($cast !== []) {
+                $content .= '<h2>В главных ролях</h2><ul>';
+                foreach ($cast as $actor) {
+                    $content .= '<li>' . ($actor['id'] > 0
+                        ? '<a href="/person/' . $actor['id'] . '">' . $this->escape($actor['name']) . '</a>'
+                        : $this->escape($actor['name']))
+                        . ($actor['character'] !== '' ? ' — ' . $this->escape($actor['character']) : '')
+                        . '</li>';
+                }
+                $content .= '</ul>';
+            }
             $content .= '<h2>Описание</h2><p>'
                 . $this->escape($overview !== '' ? $overview : 'Описание пока недоступно.')
                 . '</p></article></main>';
@@ -356,6 +502,7 @@ final class SiteRenderer
                 'type' => $type === 'movie' ? 'video.movie' : 'video.tv_show',
                 'image' => $image,
                 'canonical' => $canonical,
+                'schema' => [$schema],
             ], $content, 200];
         }
 
@@ -412,7 +559,8 @@ final class SiteRenderer
 
             $releaseDate = (string) ($item['release_date'] ?? $item['first_air_date'] ?? '');
             $year = preg_match('/^\d{4}/', $releaseDate) === 1 ? substr($releaseDate, 0, 4) : '';
-            $html .= '<li><a href="/' . $type . '/' . $id . '">' . $this->escape($title) . '</a>'
+            $html .= '<li><a href="' . $this->escape($this->mediaUrl($type, $id, $item)) . '">'
+                . $this->escape($title) . '</a>'
                 . ($year !== '' ? ' <span>' . $this->escape($year) . '</span>' : '')
                 . '</li>';
         }
@@ -454,13 +602,38 @@ final class SiteRenderer
         $html = '<ul>';
         foreach (array_slice(array_values($credits), 0, 40) as $credit) {
             $roles = array_values(array_unique($credit['roles']));
-            $html .= '<li><a href="/' . $credit['type'] . '/' . $credit['id'] . '">'
+            $html .= '<li><a href="' . $this->escape($this->mediaUrl(
+                $credit['type'],
+                $credit['id'],
+                ['title' => $credit['title']],
+            )) . '">'
                 . $this->escape($credit['title']) . '</a>'
                 . ($roles !== [] ? ' — ' . $this->escape(implode(', ', $roles)) : '')
                 . '</li>';
         }
 
         return $html . '</ul>';
+    }
+
+    private function mediaUrl(string $type, int $id, array $media): string
+    {
+        $rawTitle = (string) ($media['original_title'] ?? $media['original_name'] ?? $media['title'] ?? $media['name'] ?? '');
+        $titleSlug = $this->slugify($rawTitle);
+        $releaseDate = (string) ($media['release_date'] ?? $media['first_air_date'] ?? '');
+        $year = preg_match('/^\d{4}/', $releaseDate) === 1 ? substr($releaseDate, 0, 4) : '';
+        $slug = trim($titleSlug . ($titleSlug !== '' && $year !== '' ? '_' . $year : ''), '_');
+
+        return '/' . $type . '/' . $id . ($slug !== '' ? '-' . $slug : '');
+    }
+
+    private function slugify(string $value): string
+    {
+        $normalized = mb_strtolower(trim($value), 'UTF-8');
+        $normalized = strtr($normalized, self::TRANSLITERATION);
+        $normalized = preg_replace('/[^a-z0-9]+/', '_', $normalized) ?? '';
+        $normalized = trim($normalized, '_');
+
+        return rtrim(mb_substr($normalized, 0, 80, 'UTF-8'), '_');
     }
 
     private function personDepartmentLabel(string $department): string
@@ -494,18 +667,24 @@ final class SiteRenderer
 
     private function renderHead(array $metadata): string
     {
+        $robots = str_starts_with($metadata['robots'], 'index')
+            ? $metadata['robots'] . ',max-image-preview:large,max-snippet:-1'
+            : $metadata['robots'];
         $tags = [
-            '<meta name="robots" content="' . $this->escape($metadata['robots']) . '">',
+            '<meta name="robots" content="' . $this->escape($robots) . '">',
             '<meta property="og:site_name" content="GexusFilm">',
             '<meta property="og:locale" content="ru_RU">',
             '<meta property="og:type" content="' . $this->escape($metadata['type']) . '">',
             '<meta property="og:title" content="' . $this->escape($metadata['title']) . '">',
             '<meta property="og:description" content="' . $this->escape($metadata['description']) . '">',
             '<meta property="og:image" content="' . $this->escape($metadata['image']) . '">',
+            '<meta property="og:image:secure_url" content="' . $this->escape($metadata['image']) . '">',
             '<meta property="og:image:alt" content="Обложка: ' . $this->escape($metadata['title']) . '">',
             '<meta name="twitter:card" content="summary_large_image">',
             '<meta name="twitter:title" content="' . $this->escape($metadata['title']) . '">',
             '<meta name="twitter:description" content="' . $this->escape($metadata['description']) . '">',
+            '<meta name="twitter:image" content="' . $this->escape($metadata['image']) . '">',
+            '<meta name="twitter:image:alt" content="Обложка: ' . $this->escape($metadata['title']) . '">',
         ];
 
         if (isset($metadata['canonical'])) {
@@ -513,6 +692,13 @@ final class SiteRenderer
                 '<link rel="canonical" href="' . $this->escape($metadata['canonical']) . '">',
             ]);
             $tags[] = '<meta property="og:url" content="' . $this->escape($metadata['canonical']) . '">';
+        }
+
+        foreach (is_array($metadata['schema'] ?? null) ? $metadata['schema'] : [] as $schema) {
+            $json = json_encode($schema, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
+            if ($json !== false) {
+                $tags[] = '<script type="application/ld+json">' . $json . '</script>';
+            }
         }
 
         return implode("\n    ", $tags);

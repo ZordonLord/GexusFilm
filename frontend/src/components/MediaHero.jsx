@@ -283,6 +283,7 @@ export default function MediaHero({ media, type = "movie" }) {
             width="500"
             height="750"
             fetchPriority="high"
+            decoding="async"
             onError={() => setPosterFailed(true)}
           />
         ) : (

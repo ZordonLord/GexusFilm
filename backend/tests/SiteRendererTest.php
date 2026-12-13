@@ -30,10 +30,10 @@ final class SiteRendererTest extends TestCase
         self::assertSame(1, preg_match_all('/<h1\b/i', $html));
         self::assertStringContainsString('Фильмы и сериалы: каталог, подборки и описания — GexusFilm', $html);
         self::assertStringContainsString('href="https://gexusfilm.net/"', $html);
-        self::assertStringContainsString('href="/movie/42">Verified movie</a>', $html);
-        self::assertStringContainsString('href="/tv/84">Verified TV show</a>', $html);
+        self::assertStringContainsString('href="/movie/42-verified_movie">Verified movie</a>', $html);
+        self::assertStringContainsString('href="/tv/84-verified_tv_show">Verified TV show</a>', $html);
         self::assertSame(1, substr_count($html, '<h1'));
-        self::assertStringContainsString('content="index,follow"', $html);
+        self::assertStringContainsString('content="index,follow,max-image-preview:large,max-snippet:-1"', $html);
         self::assertStringNotContainsString('SEO_DYNAMIC_METADATA', $html);
         self::assertStringNotContainsString('SEO_RENDERED_CONTENT', $html);
     }
@@ -54,7 +54,7 @@ final class SiteRendererTest extends TestCase
 
         self::assertSame(1, $loaderCalls);
         self::assertStringContainsString('<h1>Фильмы в каталоге GexusFilm</h1>', $html);
-        self::assertStringContainsString('href="/movie/42">Матрица</a>', $html);
+        self::assertStringContainsString('href="/movie/42-matritsa_1999">Матрица</a>', $html);
         self::assertStringContainsString('content="https://gexusfilm.net/movies"', $html);
         self::assertSame(200, http_response_code());
 
@@ -85,10 +85,10 @@ final class SiteRendererTest extends TestCase
         self::assertStringContainsString('Имя &lt;script&gt;alert(1)&lt;/script&gt;', $html);
         self::assertStringContainsString('Биография &amp; описание.', $html);
         self::assertStringContainsString('Актёр', $html);
-        self::assertStringContainsString('href="/movie/42">Фильм &lt;b&gt;42&lt;/b&gt;</a> — Герой', $html);
+        self::assertStringContainsString('href="/movie/42-film_b_42_b">Фильм &lt;b&gt;42&lt;/b&gt;</a> — Герой', $html);
         self::assertStringContainsString('content="https://gexusfilm.net/person/500"', $html);
         self::assertStringContainsString('content="https://gexusfilm.net/tmdb-image/w500/person_500.jpg"', $html);
-        self::assertStringContainsString('content="index,follow"', $html);
+        self::assertStringContainsString('content="index,follow,max-image-preview:large,max-snippet:-1"', $html);
         self::assertStringNotContainsString('<script>alert(1)</script>', $html);
 
         $withoutBio = $this->renderer->render('/person/501', [], static fn (string $route, int $id): array => [
@@ -118,8 +118,12 @@ final class SiteRendererTest extends TestCase
         self::assertStringContainsString('Title &lt;script&gt;alert(1)&lt;/script&gt;', $html);
         self::assertStringContainsString('Title &lt;script&gt;alert(1)&lt;/script&gt; (1999)', $html);
         self::assertStringContainsString('Description with &amp; &lt;unsafe&gt; content.', $html);
-        self::assertStringContainsString('content="https://gexusfilm.net/movie/42"', $html);
-        self::assertStringContainsString('content="https://gexusfilm.net/tmdb-image/w500/poster_42.jpg"', $html);
+        self::assertStringContainsString('content="https://gexusfilm.net/movie/42-original_title_1999"', $html);
+        self::assertStringContainsString('https://gexusfilm.net/tmdb-image/w500/poster_42.jpg', $html);
+        self::assertStringContainsString('type="application/ld+json"', $html);
+        self::assertStringContainsString('"@type":"Movie"', $html);
+        self::assertStringContainsString('property="og:image:secure_url"', $html);
+        self::assertStringContainsString('name="twitter:image"', $html);
         self::assertStringNotContainsString('<script>alert(1)</script>', $html);
         self::assertSame(1, preg_match_all('/<meta name="description"/i', $html));
         self::assertSame(1, preg_match_all('/<link rel="canonical"/i', $html));
@@ -161,7 +165,7 @@ final class SiteRendererTest extends TestCase
         self::assertStringContainsString('content="noindex,follow"', $html);
         self::assertStringContainsString('Описание фильма или сериала «Название сериала» на GexusFilm', $html);
         self::assertStringContainsString('content="video.tv_show"', $html);
-        self::assertStringContainsString('content="https://gexusfilm.net/tv/84"', $html);
+        self::assertStringContainsString('content="https://gexusfilm.net/tv/84-nazvanie_seriala_2024"', $html);
     }
 
     public function testMediaRoutesWithInvalidIdentifiersReturnNoindex404(): void
@@ -210,6 +214,11 @@ final class SiteRendererTest extends TestCase
 
         self::assertStringContainsString('Sitemap: https://gexusfilm.net/sitemap.xml', $robots);
         self::assertStringContainsString('Disallow: /api/', $robots);
+        self::assertStringContainsString('User-agent: GPTBot', $robots);
+        self::assertStringContainsString('User-agent: ClaudeBot', $robots);
+        $llms = $this->renderer->renderSeoFile('/llms.txt');
+        self::assertStringContainsString('# GexusFilm', $llms);
+        self::assertStringContainsString('https://gexusfilm.net/movies', $llms);
         self::assertStringContainsString('<loc>https://gexusfilm.net/</loc>', $sitemap);
         self::assertStringContainsString('<loc>https://gexusfilm.net/privacy</loc>', $sitemap);
         self::assertStringContainsString('<loc>https://gexusfilm.net/movies</loc>', $sitemap);
@@ -259,7 +268,7 @@ final class SiteRendererTest extends TestCase
             self::assertSame(200, http_response_code());
             self::assertSame(1, substr_count($html, '<h1'));
             self::assertStringContainsString('<h1>' . $heading . '</h1>', $html);
-            self::assertStringContainsString('content="index,follow"', $html);
+            self::assertStringContainsString('content="index,follow,max-image-preview:large,max-snippet:-1"', $html);
             self::assertStringContainsString('href="https://gexusfilm.net' . $path . '"', $html);
         }
     }

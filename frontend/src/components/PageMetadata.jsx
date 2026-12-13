@@ -40,15 +40,25 @@ export default function PageMetadata({
 
     document.title = pageTitle;
     setMeta(document, 'meta[name="description"]', "content", descriptionContent);
-    setMeta(document, 'meta[name="robots"]', "content", indexable ? "index,follow" : "noindex,follow");
+    setMeta(
+      document,
+      'meta[name="robots"]',
+      "content",
+      indexable ? "index,follow,max-image-preview:large,max-snippet:-1" : "noindex,follow",
+    );
     setMeta(document, 'meta[property="og:site_name"]', "content", SITE_NAME);
+    setMeta(document, 'meta[property="og:locale"]', "content", "ru_RU");
     setMeta(document, 'meta[property="og:type"]', "content", type);
     setMeta(document, 'meta[property="og:title"]', "content", pageTitle);
     setMeta(document, 'meta[property="og:description"]', "content", socialText);
     setMeta(document, 'meta[property="og:image"]', "content", socialImage);
+    setMeta(document, 'meta[property="og:image:secure_url"]', "content", socialImage);
+    setMeta(document, 'meta[property="og:image:alt"]', "content", `Обложка: ${pageTitle}`);
     setMeta(document, 'meta[name="twitter:card"]', "content", "summary_large_image");
     setMeta(document, 'meta[name="twitter:title"]', "content", pageTitle);
     setMeta(document, 'meta[name="twitter:description"]', "content", socialText);
+    setMeta(document, 'meta[name="twitter:image"]', "content", socialImage);
+    setMeta(document, 'meta[name="twitter:image:alt"]', "content", `Обложка: ${pageTitle}`);
 
     let openGraphUrl = document.head.querySelector('meta[property="og:url"]');
     if (canonical) {

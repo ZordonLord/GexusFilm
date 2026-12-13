@@ -88,3 +88,16 @@
   font-size: 1.25rem;
   color: white;
 }
+.deferred-section__placeholder {
+  margin: 24px 0;
+  border: 1px solid rgba(148, 163, 184, 0.14);
+  border-radius: 16px;
+  background: linear-gradient(110deg, rgba(30, 41, 59, 0.55) 8%, rgba(51, 65, 85, 0.35) 18%, rgba(30, 41, 59, 0.55) 33%);
+  background-size: 200% 100%;
+  animation: deferred-shimmer 1.4s linear infinite;
+}
+
+@keyframes deferred-shimmer {
+  to { background-position-x: -200%; }
+}
+

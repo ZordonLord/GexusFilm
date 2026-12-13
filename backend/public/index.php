@@ -32,12 +32,12 @@ if (
     $_SERVER['REQUEST_METHOD'] === 'GET'
     && !str_starts_with($path, '/api/')
     && !str_starts_with($path, '/tmdb-image/')
-    && ($isSeoPage || $path === '/robots.txt' || $path === '/sitemap.xml'
+    && ($isSeoPage || $path === '/robots.txt' || $path === '/sitemap.xml' || $path === '/llms.txt'
         || ($path !== '/' && !str_contains(basename($path), '.')))
 ) {
     $renderer = new SiteRenderer(dirname(__DIR__, 2) . '/frontend/dist/index.html');
 
-    if ($path === '/robots.txt' || $path === '/sitemap.xml') {
+    if ($path === '/robots.txt' || $path === '/sitemap.xml' || $path === '/llms.txt') {
         $loadCatalog = static function (string $route): array {
             return $route === '/movies'
                 ? movie_controller()->getTrendingWeek()

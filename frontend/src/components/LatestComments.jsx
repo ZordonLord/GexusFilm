@@ -5,6 +5,7 @@ import { Link } from "react-router-dom";
 
 import { getLatestComments } from "../services/api";
 import { formatCommentDate, truncateComment } from "../utils/comments";
+import { getMediaRoute } from "../utils/media";
 import { getTmdbImageUrl } from "../utils/tmdbImage";
 
 export default function LatestComments() {
@@ -63,7 +64,16 @@ export default function LatestComments() {
           <li key={item.id} className="latest-comments__item">
             <Link
               className="latest-comments__link"
-              to={`/${item.media_type}/${item.source_id}#comments`}
+              to={`${getMediaRoute(
+                item.media_type,
+                item.source_id,
+                item.media_title
+                  ? {
+                      title: item.media_title,
+                      release_date: item.media_year ? `${item.media_year}-01-01` : "",
+                    }
+                  : null,
+              )}#comments`}
               aria-label={`Комментарий к «${item.media_title}»${year}`}
             >
               {poster ? (

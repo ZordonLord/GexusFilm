@@ -93,7 +93,7 @@ export default function Hero({
   const poster = getTmdbImageUrl(item.poster_path, "w500");
   const rating = formatRating(item.vote_average);
   const overview = item.overview || "";
-  const backdrop = getTmdbImageUrl(item.backdrop_path, "original");
+  const backdrop = getTmdbImageUrl(item.backdrop_path, "w1280");
 
   return (
     <section className={`home-hero ${compact ? "home-hero--compact" : ""}`} aria-labelledby="home-hero-title">
@@ -105,6 +105,7 @@ export default function Hero({
             src={backdrop}
             alt=""
             className="home-hero__backdrop"
+            decoding="async"
             onLoad={(event) => event.currentTarget.classList.add("is-loaded")}
           />
         )}
@@ -121,6 +122,7 @@ export default function Hero({
                   alt={title}
                   className="home-hero__poster-image"
                   loading="eager"
+                  decoding="async"
                   onError={(event) => { event.currentTarget.remove(); }}
                 />
               )}
@@ -151,7 +153,7 @@ export default function Hero({
 
             <div className="home-hero__actions">
               <Link
-                to={getMediaRoute(type, id)}
+                to={getMediaRoute(type, id, item)}
                 className="home-hero__button home-hero__button--primary"
               >
                 <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">

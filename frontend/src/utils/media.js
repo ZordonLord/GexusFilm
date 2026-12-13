@@ -90,9 +90,53 @@ export function getMediaGenres(item) {
   return [];
 }
 
-export function getMediaRoute(type, id) {
+export function getMediaRoute(type, id, item = null) {
   const normalizedType = VALID_MEDIA_TYPES.has(type) ? type : "movie";
-  return `/${normalizedType}/${id}`;
+  const slug = getMediaSlug(item);
+
+  return `/${normalizedType}/${id}${slug ? `-${slug}` : ""}`;
+}
+
+const TRANSLITERATION = {
+  а: "a", б: "b", в: "v", г: "g", д: "d", е: "e", ё: "e", ж: "zh", з: "z",
+  и: "i", й: "y", к: "k", л: "l", м: "m", н: "n", о: "o", п: "p", р: "r",
+  с: "s", т: "t", у: "u", ф: "f", х: "kh", ц: "ts", ч: "ch", ш: "sh",
+  щ: "shch", ъ: "", ы: "y", ь: "", э: "e", ю: "yu", я: "ya",
+};
+
+export function slugifyMediaTitle(value) {
+  const normalized = String(value || "")
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+
+  const transliterated = Array.from(normalized)
+    .map((character) => TRANSLITERATION[character] ?? character)
+    .join("");
+
+  return transliterated
+    .replace(/[^a-z0-9]+/g, "_")
+    .replace(/^_+|_+$/g, "")
+    .slice(0, 80)
+    .replace(/_+$/g, "");
+}
+
+export function getMediaSlug(item) {
+  const rawTitle = item?.original_title || item?.original_name || item?.title || item?.name;
+  const titleSlug = slugifyMediaTitle(rawTitle);
+  const year = getMediaYear(item);
+
+  if (!titleSlug) {
+    return "";
+  }
+
+  return year !== "—" ? `${titleSlug}_${year}` : titleSlug;
+}
+
+export function parseMediaId(value) {
+  const match = String(value ?? "").match(/^(\d+)(?:-|$)/);
+
+  return match ? match[1] : null;
 }
 
 export function formatRuntime(minutes) {
