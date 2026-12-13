@@ -1,0 +1,38 @@
+name: Uptime
+
+# Публичный мониторинг доступности. Уведомления о падении приходят по настройкам
+# GitHub Actions author/watchers; это не замена серверному resource-мониторингу.
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: uptime
+  cancel-in-progress: true
+
+jobs:
+  probe:
+    name: Public endpoint probe
+    runs-on: ubuntu-latest
+    steps:
+      - name: Probe public endpoints
+        run: |
+          set -euo pipefail
+          urls=(
+            "https://gexusfilm.net/api/health"
+            "https://gexusfilm.net/api/ready"
+            "https://gexusfilm.net/"
+          )
+          for url in "${urls[@]}"; do
+            code=$(curl -sS -L --retry 2 --retry-delay 5 --max-time 20 \
+              -o /dev/null -w '%{http_code}' "$url")
+            echo "$url -> $code"
+            if [ "$code" != "200" ]; then
+              echo "::error::$url returned HTTP $code"
+              exit 1
+            fi
+          done

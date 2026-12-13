@@ -106,7 +106,8 @@ if ($query !== '') {
     $_SERVER['REQUEST_URI'] = $path . '?' . $query;
 }
 
-$router = createRouter();
+$isInfrastructureRoute = in_array($path, ['/api/health', '/api/ready'], true);
+$router = createRouter(!$isInfrastructureRoute);
 
 $isHealthRoute = $path === '/api/health';
 $isOptionsRequest = $_SERVER['REQUEST_METHOD'] === 'OPTIONS';

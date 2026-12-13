@@ -4,12 +4,40 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/bootstrap.php';
 
+use App\Database;
 use App\Router;
 use App\Response;
 
-function createRouter(): Router
+function createRouter(bool $withCatalogControllers = true): Router
 {
     $router = new Router();
+
+    $router->get('/api/health', static function (array $params): void {
+        json_response([
+            'status' => 'ok',
+            'services' => [
+                'postgresql' => 'configured',
+                'tmdb' => 'configured',
+            ],
+        ], 200);
+    });
+
+    $router->get('/api/ready', static function (array $params): void {
+        $databaseReady = Database::ping();
+
+        Response::json([
+            'status' => $databaseReady ? 'ok' : 'degraded',
+            'checks' => [
+                'database' => $databaseReady ? 'ok' : 'unavailable',
+            ],
+        ], $databaseReady ? 200 : 503, ['Cache-Control' => 'no-store']);
+    });
+
+    // Инфраструктурные проверки не должны создавать каталоговые контроллеры
+    // и их подключения к БД: иначе /api/ready сам становится медленным при сбое БД.
+    if (!$withCatalogControllers) {
+        return $router;
+    }
 
     $router->get('/api/auth/csrf', static function (array $params): void {
         json_response(auth_controller()->csrf());
@@ -245,16 +273,6 @@ function createRouter(): Router
             (string) ($params['media_type'] ?? ''),
             (int) ($params['source_id'] ?? 0),
         ));
-    });
-
-    $router->get('/api/health', static function (array $params): void {
-        json_response([
-            'status' => 'ok',
-            'services' => [
-                'postgresql' => 'configured',
-                'tmdb' => 'configured',
-            ],
-        ], 200);
     });
 
     $router->get('/api/analytics/public', static function (array $params): void {
