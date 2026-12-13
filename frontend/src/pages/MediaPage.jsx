@@ -1,7 +1,7 @@
 // Универсальная страница медиа (фильм / сериал)
 
 import { useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 
 import { getMovie, getMovieCollection, getTvShow, recordMediaVisit } from "../services/api";
 import { getMediaRoute, parseMediaId } from "../utils/media";
@@ -28,6 +28,8 @@ const API_BY_TYPE = {
 export default function MediaPage() {
   const { type, id } = useParams();
   const mediaId = parseMediaId(id);
+  const navigate = useNavigate();
+  const location = useLocation();
   const { user } = useAuth();
 
   const [media, setMedia] = useState(null);
@@ -102,6 +104,16 @@ export default function MediaPage() {
       active = false;
     };
   }, [type, mediaId]);
+
+  useEffect(() => {
+    if (!media || !mediaId || !canonicalPath) {
+      return;
+    }
+
+    if (location.pathname !== canonicalPath) {
+      navigate(`${canonicalPath}${location.search}${location.hash}`, { replace: true });
+    }
+  }, [canonicalPath, location.hash, location.pathname, location.search, media, mediaId, navigate]);
 
   useEffect(() => {
     if (user && media && mediaId) {

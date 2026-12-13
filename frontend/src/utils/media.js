@@ -1,5 +1,7 @@
 // Утилиты для работы с медиа (фильмы / сериалы)
 
+import { getEnglishAlternativeTitle } from "./englishTitle.js";
+
 const VALID_MEDIA_TYPES = new Set(["movie", "tv"]);
 
 const TMDB_GENRE_NAMES = {
@@ -122,8 +124,22 @@ export function slugifyMediaTitle(value) {
 }
 
 export function getMediaSlug(item) {
-  const rawTitle = item?.original_title || item?.original_name || item?.title || item?.name;
-  const titleSlug = slugifyMediaTitle(rawTitle);
+  const originalTitle = item?.original_title || item?.original_name;
+  const englishTitle = getEnglishAlternativeTitle(
+    item?.alternative_titles,
+    item?.translations,
+    originalTitle,
+  );
+  const candidates = [originalTitle, englishTitle, item?.title, item?.name];
+
+  let titleSlug = "";
+  for (const candidate of candidates) {
+    titleSlug = slugifyMediaTitle(candidate);
+    if (titleSlug) {
+      break;
+    }
+  }
+
   const year = getMediaYear(item);
 
   if (!titleSlug) {

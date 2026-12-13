@@ -8,6 +8,17 @@ const tv = loadFixture("tv-1396.json");
 const person = loadFixture("person-287.json");
 
 test.describe("media details", () => {
+  test("replaces a numeric media URL with its slug", async ({ page }) => {
+    const errors = await preparePage(page);
+
+    await page.goto("/movie/550");
+
+    await expect(page).toHaveURL(/\/movie\/550-fight_club_1999$/);
+    await expect(page.getByRole("heading", { name: movie.title, level: 1 })).toBeVisible();
+
+    expectNoPageErrors(errors);
+  });
+
   test("renders a movie page with rating and comments", async ({ page }) => {
     const errors = await preparePage(page);
 

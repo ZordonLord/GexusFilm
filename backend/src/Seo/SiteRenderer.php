@@ -617,13 +617,66 @@ final class SiteRenderer
 
     private function mediaUrl(string $type, int $id, array $media): string
     {
-        $rawTitle = (string) ($media['original_title'] ?? $media['original_name'] ?? $media['title'] ?? $media['name'] ?? '');
-        $titleSlug = $this->slugify($rawTitle);
+        $originalTitle = trim((string) ($media['original_title'] ?? $media['original_name'] ?? ''));
+        $englishTitle = $this->englishAlternativeTitle($media, $originalTitle);
+        $candidates = [
+            $originalTitle,
+            $englishTitle,
+            (string) ($media['title'] ?? ''),
+            (string) ($media['name'] ?? ''),
+        ];
+
+        $titleSlug = '';
+        foreach ($candidates as $candidate) {
+            $titleSlug = $this->slugify($candidate);
+            if ($titleSlug !== '') {
+                break;
+            }
+        }
+
         $releaseDate = (string) ($media['release_date'] ?? $media['first_air_date'] ?? '');
         $year = preg_match('/^\d{4}/', $releaseDate) === 1 ? substr($releaseDate, 0, 4) : '';
         $slug = trim($titleSlug . ($titleSlug !== '' && $year !== '' ? '_' . $year : ''), '_');
 
         return '/' . $type . '/' . $id . ($slug !== '' ? '-' . $slug : '');
+    }
+
+    private function englishAlternativeTitle(array $media, string $originalTitle): string
+    {
+        $translations = $media['translations']['translations'] ?? [];
+        if (is_array($translations)) {
+            foreach ($translations as $translation) {
+                if (!is_array($translation) || ($translation['iso_639_1'] ?? null) !== 'en') {
+                    continue;
+                }
+
+                $data = $translation['data'] ?? [];
+                $title = is_array($data) ? trim((string) ($data['title'] ?? $data['name'] ?? '')) : '';
+                if ($title !== '' && $title !== $originalTitle) {
+                    return $title;
+                }
+            }
+        }
+
+        $alternativeTitles = $media['alternative_titles']['titles']
+            ?? $media['alternative_titles']['results']
+            ?? [];
+        if (is_array($alternativeTitles)) {
+            foreach (['US', 'GB', 'CA', 'AU', 'NZ', 'IE'] as $region) {
+                foreach ($alternativeTitles as $candidate) {
+                    if (!is_array($candidate) || ($candidate['iso_3166_1'] ?? null) !== $region) {
+                        continue;
+                    }
+
+                    $title = trim((string) ($candidate['title'] ?? ''));
+                    if ($title !== '' && $title !== $originalTitle) {
+                        return $title;
+                    }
+                }
+            }
+        }
+
+        return '';
     }
 
     private function slugify(string $value): string

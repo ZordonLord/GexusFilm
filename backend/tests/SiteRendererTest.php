@@ -129,6 +129,32 @@ final class SiteRendererTest extends TestCase
         self::assertSame(1, preg_match_all('/<link rel="canonical"/i', $html));
     }
 
+    public function testMediaPageUsesEnglishAlternativeTitleWhenOriginalTitleIsNotTransliterable(): void
+    {
+        $html = $this->renderer->render('/movie/1311031', [], static fn (): array => [
+            'id' => 1311031,
+            'title' => 'Истребитель демонов: Бесконечный замок',
+            'original_title' => '劇場版「鬼滅の刃」無限城編 第一章 猗窩座再来',
+            'release_date' => '2025-07-18',
+            'overview' => 'Описание фильма.',
+            'poster_path' => '/poster_1311031.jpg',
+            'translations' => ['translations' => [[
+                'iso_639_1' => 'en',
+                'data' => ['title' => 'Demon Slayer: Kimetsu no Yaiba Infinity Castle'],
+            ]]],
+            'alternative_titles' => ['titles' => [[
+                'iso_3166_1' => 'US',
+                'title' => 'Demon Slayer: Kimetsu no Yaiba Infinity Castle',
+            ]]],
+        ]);
+
+        self::assertSame(200, http_response_code());
+        self::assertStringContainsString(
+            'content="https://gexusfilm.net/movie/1311031-demon_slayer_kimetsu_no_yaiba_infinity_castle_2025"',
+            $html,
+        );
+    }
+
     public function testMissingMediaReturnsNoindex404WithoutCanonical(): void
     {
         $html = $this->renderer->render('/movie/999', [], static function (): array {
