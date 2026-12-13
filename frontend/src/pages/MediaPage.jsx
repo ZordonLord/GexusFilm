@@ -169,7 +169,9 @@ export default function MediaPage() {
             {type === "movie" && (
               <DeferredSection minHeight={360}>
                 <MovieDetailsSections media={media} collection={collection}>
-                  <CommentsSection mediaType={type} mediaId={Number(mediaId)} />
+                  <DeferredSection minHeight={200} rootMargin="200px 0px">
+                    <CommentsSection mediaType={type} mediaId={Number(mediaId)} />
+                  </DeferredSection>
                 </MovieDetailsSections>
               </DeferredSection>
             )}
@@ -177,7 +179,9 @@ export default function MediaPage() {
             {type === "tv" && (
               <DeferredSection minHeight={360}>
                 <MediaDetailsSections media={media} mediaType="tv">
-                  <CommentsSection mediaType={type} mediaId={Number(mediaId)} />
+                  <DeferredSection minHeight={200} rootMargin="200px 0px">
+                    <CommentsSection mediaType={type} mediaId={Number(mediaId)} />
+                  </DeferredSection>
                 </MediaDetailsSections>
               </DeferredSection>
             )}

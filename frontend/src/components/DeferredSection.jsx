@@ -1,6 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 
-export default function DeferredSection({ children, className = "", minHeight = 280 }) {
+export default function DeferredSection({
+  children,
+  className = "",
+  minHeight = 280,
+  rootMargin = "400px 0px",
+}) {
   const [visible, setVisible] = useState(
     () => typeof IntersectionObserver === "undefined",
   );
@@ -23,12 +28,12 @@ export default function DeferredSection({ children, className = "", minHeight = 
           observer.disconnect();
         }
       },
-      { rootMargin: "600px 0px" },
+      { rootMargin },
     );
 
     observer.observe(node);
     return () => observer.disconnect();
-  }, [visible]);
+  }, [rootMargin, visible]);
 
   return (
     <div ref={nodeRef} className={`deferred-section ${className}`.trim()}>

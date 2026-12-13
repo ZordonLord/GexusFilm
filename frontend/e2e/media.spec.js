@@ -18,6 +18,8 @@ test.describe("media details", () => {
     await expect(page.getByRole("link", { name: "Где смотреть" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Ваша оценка" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Оценить на 5 из 5" })).toBeVisible();
+    await page.locator(".deferred-section").first().scrollIntoViewIfNeeded();
+    await expect(page.locator(".deferred-section")).toHaveCount(2);
     await page.locator(".deferred-section").last().scrollIntoViewIfNeeded();
     await expect(page.getByRole("heading", { name: "Комментарии" })).toBeVisible();
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
@@ -36,6 +38,8 @@ test.describe("media details", () => {
     await expect(page.getByRole("heading", { name: tv.name, level: 1 })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Прогресс просмотра" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Войти и отмечать эпизоды" })).toBeVisible();
+    await page.locator(".deferred-section").first().scrollIntoViewIfNeeded();
+    await expect(page.locator(".deferred-section")).toHaveCount(2);
     await page.locator(".deferred-section").last().scrollIntoViewIfNeeded();
     await expect(page.getByRole("heading", { name: "Комментарии" })).toBeVisible();
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
