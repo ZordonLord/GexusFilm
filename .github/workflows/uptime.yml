@@ -6,6 +6,9 @@ on:
   schedule:
     - cron: '*/15 * * * *'
   workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/uptime.yml'
 
 permissions:
   contents: read
