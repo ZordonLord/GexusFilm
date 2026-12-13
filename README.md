@@ -154,7 +154,7 @@ npm --prefix frontend run build
 | Метод | Endpoint | Назначение |
 | --- | --- | --- |
 | GET | [`/api/health`](https://gexusfilm.net/api/health) | Состояние API |
-| GET | `/api/ready` | Готовность API и PostgreSQL |
+| GET | [`/api/ready`](https://gexusfilm.net/api/ready) | Готовность API и PostgreSQL |
 | GET | [`/api/movies/trending`](https://gexusfilm.net/api/movies/trending) | Трендовые фильмы |
 | GET | [`/api/tv-shows/trending`](https://gexusfilm.net/api/tv-shows/trending) | Трендовые сериалы |
 | GET | `/api/search?q=matrix` | Поиск |
@@ -183,7 +183,9 @@ npm --prefix frontend run build
 
 GitHub Actions запускает эти проверки и HTTP smoke при push и pull request.
 Отдельный workflow `Uptime` каждые 15 минут проверяет `/api/health`,
-`/api/ready` и главную страницу на production.
+`/api/ready` и главную страницу на production. На сервере
+`gexusfilm-healthcheck.timer` каждые 5 минут проверяет сервисы, диск, RAM,
+PHP-FPM, 5xx, upstream/TMDB и `api_cache`; алерты уходят на `OPS_ALERT_EMAIL`.
 
 ## Структура
 
