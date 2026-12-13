@@ -20,6 +20,14 @@ test.describe("home", () => {
     await expect(page.getByRole("heading", { name: "Популярные фильмы" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Популярные сериалы" })).toBeVisible();
     await expect(page.getByText("Комментарии появятся позже")).toBeVisible();
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+      "href",
+      "https://gexusfilm.net/",
+    );
+    await expect(page.locator('meta[property="og:url"]')).toHaveAttribute(
+      "content",
+      "https://gexusfilm.net/",
+    );
 
     expectNoPageErrors(errors);
   });

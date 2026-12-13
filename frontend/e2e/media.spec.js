@@ -19,6 +19,10 @@ test.describe("media details", () => {
     await expect(page.getByRole("heading", { name: "Ваша оценка" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Оценить на 5 из 5" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Комментарии" })).toBeVisible();
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+      "href",
+      "https://gexusfilm.net/movie/550",
+    );
 
     expectNoPageErrors(errors);
   });

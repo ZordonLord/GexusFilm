@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 
 const SITE_NAME = "GexusFilm";
-const SITE_URL = "https://film.gexus.ru";
+const SITE_URL = "https://gexusfilm.net";
 
 function setMeta(documentRef, selector, attribute, value) {
   let tag = documentRef.head.querySelector(selector);
