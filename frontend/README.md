@@ -14,6 +14,7 @@ npm test
 npm run lint
 npm run build
 npm run e2e
+npm audit --omit=dev --audit-level=high
 ```
 
 `npm run e2e` собирает production-бандл, поднимает `vite preview` на

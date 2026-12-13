@@ -180,6 +180,7 @@ npm --prefix frontend run lint
 npm --prefix frontend test
 npm --prefix frontend run build
 npm --prefix frontend run e2e
+npm --prefix frontend audit --omit=dev --audit-level=high
 ```
 
 GitHub Actions запускает эти проверки, browser E2E и HTTP smoke при push и pull request.
