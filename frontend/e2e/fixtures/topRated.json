@@ -1,0 +1,70 @@
+{
+  "page": 1,
+  "results": [
+    {
+      "id": 1560520,
+      "adult": false,
+      "title": "Бэтмен: Падение рыцаря. Часть первая",
+      "video": false,
+      "overview": "Когда таинственный исполин, известный лишь как Бэйн, освобождает из лечебницы Аркхем всех заклятых врагов Бэтмена, Крестоносец в плаще оказывается на пределе своих психических и физических сил.",
+      "softcore": false,
+      "genre_ids": [
+        16,
+        28,
+        12
+      ],
+      "popularity": 24.6655,
+      "vote_count": 536,
+      "poster_path": "/7ESgU028QbgZd8wdKYaE3NXlf4P.jpg",
+      "release_date": "2026-08-25",
+      "vote_average": 9.002,
+      "backdrop_path": "/caBIySpwuFi2i7ynvHIlnxJLOdN.jpg",
+      "original_title": "Batman: Knightfall Part 1: Knightfall",
+      "original_language": "en"
+    },
+    {
+      "id": 980431,
+      "adult": false,
+      "title": "Аватар Аанг: Последний маг воздуха",
+      "video": false,
+      "overview": "Аанг, аватар и последний маг воздуха, узнаёт о древней силе, которая может спасти его культуру от исчезновения. Вместе с давними друзьями Аанг отправляется в далёкое путешествие, чтобы отыскать силу и опередить тех, кто хочет использовать её в злых целях.",
+      "softcore": false,
+      "genre_ids": [
+        16,
+        12,
+        14
+      ],
+      "popularity": 34.7045,
+      "vote_count": 1516,
+      "poster_path": "/cypsdXImFEVN3NOlckf9ZVrBY6M.jpg",
+      "release_date": "2026-07-24",
+      "vote_average": 8.91,
+      "backdrop_path": "/ezbrL1dMymKQZw7mDEWa2ZTzN7d.jpg",
+      "original_title": "Avatar Aang: The Last Airbender",
+      "original_language": "en"
+    },
+    {
+      "id": 1007757,
+      "adult": false,
+      "title": "В чужой шкуре",
+      "video": false,
+      "overview": "Крошечное лесное существо и величественная птица внезапно поменялись телами, и теперь им предстоит вместе пережить самое безумное приключение в своей жизни.",
+      "softcore": false,
+      "genre_ids": [
+        12,
+        16,
+        10751
+      ],
+      "popularity": 24.7301,
+      "vote_count": 2347,
+      "poster_path": "/gl112Rnih0fHcWBIKpVzeW84xov.jpg",
+      "release_date": "2026-05-01",
+      "vote_average": 8.8,
+      "backdrop_path": "/zMwhWailP1WY7sb6AoE6b8ugoy.jpg",
+      "original_title": "Swapped",
+      "original_language": "en"
+    }
+  ],
+  "total_pages": 575,
+  "total_results": 11492
+}

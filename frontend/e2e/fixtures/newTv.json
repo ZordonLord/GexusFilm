@@ -1,0 +1,66 @@
+{
+  "page": 1,
+  "results": [
+    {
+      "id": 344984,
+      "name": "Kylmään kadonneet",
+      "adult": false,
+      "overview": "",
+      "softcore": false,
+      "genre_ids": [],
+      "popularity": 1.2351,
+      "vote_count": 0,
+      "poster_path": "/i6axH3WA72cqMFQKhFsjt6vFOLL.jpg",
+      "vote_average": 0,
+      "backdrop_path": "/5qjc6mdw1a8nyCOT7kpPHqxiyLQ.jpg",
+      "original_name": "Kylmään kadonneet",
+      "first_air_date": "2026-12-13",
+      "origin_country": [
+        "FI"
+      ],
+      "original_language": "fi"
+    },
+    {
+      "id": 344882,
+      "name": "Élysée - Matignon, pour le meilleur et pour le pire",
+      "adult": false,
+      "overview": "",
+      "softcore": false,
+      "genre_ids": [],
+      "popularity": 0.3718,
+      "vote_count": 0,
+      "poster_path": "/n4hYv9d278tex3ZjjtlP9SvAkJP.jpg",
+      "vote_average": 0,
+      "backdrop_path": "/nNGNcLAT2CMOkN32tJ7bqJxJ353.jpg",
+      "original_name": "Élysée - Matignon, pour le meilleur et pour le pire",
+      "first_air_date": "2026-12-13",
+      "origin_country": [
+        "FR"
+      ],
+      "original_language": "fr"
+    },
+    {
+      "id": 344551,
+      "name": "Europe's Secret Christmas Markets",
+      "adult": false,
+      "overview": "",
+      "softcore": false,
+      "genre_ids": [
+        99
+      ],
+      "popularity": 1.2889,
+      "vote_count": 0,
+      "poster_path": "/pkiYTV4gz2Fq3bSDnCSvG2CGhgH.jpg",
+      "vote_average": 0,
+      "backdrop_path": "/jp4gggjESiNJaOnvL5d2Oyu9ckG.jpg",
+      "original_name": "Europe's Secret Christmas Markets",
+      "first_air_date": "2026-12-13",
+      "origin_country": [
+        "GB"
+      ],
+      "original_language": "en"
+    }
+  ],
+  "total_pages": 613,
+  "total_results": 12244
+}

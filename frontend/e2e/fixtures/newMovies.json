@@ -1,0 +1,61 @@
+{
+  "page": 1,
+  "results": [
+    {
+      "id": 1877034,
+      "adult": false,
+      "title": "La Llorona",
+      "video": false,
+      "overview": "",
+      "softcore": false,
+      "genre_ids": [],
+      "popularity": 0,
+      "vote_count": 0,
+      "poster_path": "/ly6oxZGHQ07VAcwr2kytEZTFq7u.jpg",
+      "release_date": "2026-12-13",
+      "vote_average": 0,
+      "backdrop_path": null,
+      "original_title": "La Llorona",
+      "original_language": "en"
+    },
+    {
+      "id": 1876940,
+      "adult": false,
+      "title": "Empeleitada",
+      "video": false,
+      "overview": "",
+      "softcore": false,
+      "genre_ids": [],
+      "popularity": 0.0388,
+      "vote_count": 0,
+      "poster_path": "/gaO2zYnlbjyn5UQntKtvt1GRSvW.jpg",
+      "release_date": "2026-12-13",
+      "vote_average": 0,
+      "backdrop_path": "/pJ7TeUI5ImvGQwUOHQglFtemPm2.jpg",
+      "original_title": "Empeleitada",
+      "original_language": "pt"
+    },
+    {
+      "id": 1876721,
+      "adult": false,
+      "title": "Luciamorgon från Vadstena",
+      "video": false,
+      "overview": "",
+      "softcore": false,
+      "genre_ids": [
+        10402,
+        10770
+      ],
+      "popularity": 0.0388,
+      "vote_count": 0,
+      "poster_path": "/xuU0lD3tueQeTYJiXsZ97PA3mJ3.jpg",
+      "release_date": "2026-12-13",
+      "vote_average": 0,
+      "backdrop_path": "/hsbzBpZmwUUBa4YdBAExOHgonSS.jpg",
+      "original_title": "Luciamorgon från Vadstena",
+      "original_language": "sv"
+    }
+  ],
+  "total_pages": 1001,
+  "total_results": 20001
+}

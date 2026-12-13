@@ -1,0 +1,72 @@
+{
+  "page": 1,
+  "results": [
+    {
+      "id": 1003596,
+      "adult": false,
+      "title": "Мстители: Доктор Дум",
+      "video": false,
+      "overview": "Мстители, Люди Икс, Фантастическая четвёрка, вакандцы и Новые Мстители объединяются, чтобы противостоять Доктору Думу.",
+      "softcore": false,
+      "genre_ids": [
+        878,
+        28,
+        12
+      ],
+      "media_type": "movie",
+      "popularity": 372.3369,
+      "vote_count": 19,
+      "poster_path": "/7zNm2hn9mfrapLLDHxGUJtm06wu.jpg",
+      "release_date": "2026-12-15",
+      "vote_average": 7.2,
+      "backdrop_path": "/vEfc6KRianTgAw66NXxNtHX0zap.jpg",
+      "original_title": "Avengers: Doomsday",
+      "original_language": "en"
+    },
+    {
+      "id": 1170608,
+      "adult": false,
+      "title": "Дюна: Часть третья",
+      "video": false,
+      "overview": "Пол Атрейдес, ставший императором, сталкивается с последствиями своего восхождения к власти: политические заговоры и священная война, охватившая всю галактику, ставят под угрозу будущее, видения которого являются только ему.",
+      "softcore": false,
+      "genre_ids": [
+        878,
+        12
+      ],
+      "media_type": "movie",
+      "popularity": 147.7329,
+      "vote_count": 24,
+      "poster_path": "/zbMASwT2PKpudXBRc2LExAQHASw.jpg",
+      "release_date": "2026-12-15",
+      "vote_average": 5.1,
+      "backdrop_path": "/Ab0xvjvnZIbqKUItfX08jf1qH17.jpg",
+      "original_title": "Dune: Part Three",
+      "original_language": "en"
+    },
+    {
+      "id": 1400940,
+      "adult": false,
+      "title": "Клэйфейс",
+      "video": false,
+      "overview": "После травмы, обезобразившей его лицо, молодой актёр Мэтт Хейген соглашается пройти особое лечение. Однако научный эксперимент не даёт тех результатов, на которые рассчитывал Мэтт, и в результате его тело и кожа становятся гибкими и податливыми, как глина. Потерявший чувство личности и человечности актёр превращается в движимого жаждой мести монстра.",
+      "softcore": false,
+      "genre_ids": [
+        27,
+        53,
+        878
+      ],
+      "media_type": "movie",
+      "popularity": 227.0997,
+      "vote_count": 952,
+      "poster_path": "/r2ib7b2QRLRlb8g7K2QI2rfFgeA.jpg",
+      "release_date": "2026-10-19",
+      "vote_average": 7.699,
+      "backdrop_path": "/egKlexikp6Gty2xgd7TacPnS3oF.jpg",
+      "original_title": "Clayface",
+      "original_language": "en"
+    }
+  ],
+  "total_pages": 500,
+  "total_results": 10000
+}

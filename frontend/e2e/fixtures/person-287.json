@@ -1,0 +1,150 @@
+{
+  "id": 287,
+  "name": "Брэд Питт",
+  "biography": "💥Уильям Брэдли Питт, более известный как Брэд Питт. Родился в 1963-ем году в Шони, Оклахома, США. Рос в семье с младшим братом и сестрой. Отец работал менеджером в компании по грузоперевозкам, а мать была психологом в школе. Учился в Университете Миссури. Работает актёром и продюсером. Дважды женат: на актрисе Дженнифер Энистон и на актрисе Анджелине Джоли, у пары 6-ро детей: 3-ое биологических (сын Нокс, дочери Шайло и Вивьен) и 3-ое приёмных (сыновья Мэддокс и Пакс, дочь Захара). С 2022-го состоит в отношениях с дизайнером Инес де Рамон, детей у пары нет\n\n🏆Главные награды🏆: Оскар (2014) [12 лет рабства], Оскар (2020) [Однажды… в Голливуде], Золотой глобус (1996) [12 обезьян], BAFTA (2020) [Однажды… в Голливуде]\n\n🎬Главные проекты🎬: «12 обезьян» (1995), «Бойцовский клуб» (1999), «Троя» (2004), «Древо жизни» (2011), «Однажды… в Голливуде» (2019)\n\n⭐Интересный факт⭐: Брэд не только блистает на экране, но и активно работает как продюсер, один из его самых громких успехов как продюсера, фильм «12 лет рабства», ставший победителем «Оскара» как «Лучший фильм»",
+  "birthday": "1963-12-18",
+  "deathday": null,
+  "place_of_birth": "Shawnee, Oklahoma, USA",
+  "profile_path": "/ajNaPmXVVMJFg9GWmu6MJzTaXdV.jpg",
+  "known_for_department": "Acting",
+  "also_known_as": [
+    "William Bradley Pitt"
+  ],
+  "external_ids": {
+    "imdb_id": "nm0000093"
+  },
+  "cast": [
+    {
+      "id": 1139422,
+      "media_type": "movie",
+      "title": "The Riders",
+      "release_date": "2027-03-25",
+      "year": 2027,
+      "poster_path": "/uPvni8LDxBnN7CeGavZV1Sp3cxf.jpg",
+      "vote_average": 0,
+      "popularity": 1.5288,
+      "character": "Fred Scully"
+    },
+    {
+      "id": 1263337,
+      "media_type": "movie",
+      "title": "Сердце зверя",
+      "release_date": "2026-09-23",
+      "year": 2026,
+      "poster_path": "/wCG46u8xNG86WFKVyk6yGGeJYzG.jpg",
+      "vote_average": 7.92,
+      "popularity": 62.3035,
+      "character": "James Belmont"
+    },
+    {
+      "id": 1457866,
+      "media_type": "movie",
+      "title": "Новые похождения Клиффа Бута",
+      "release_date": "2026-11-25",
+      "year": 2026,
+      "poster_path": "/mPX4RtwNOuf3Bhce77ApxOWhYKn.jpg",
+      "vote_average": 7.8,
+      "popularity": 29.1057,
+      "character": "Cliff Booth"
+    },
+    {
+      "id": 1612018,
+      "media_type": "movie",
+      "title": "Чудаки: Лучшее и последнее",
+      "release_date": "2026-06-25",
+      "year": 2026,
+      "poster_path": "/6MTuekODKx62kzvBHxVnhv4ntJK.jpg",
+      "vote_average": 7.264,
+      "popularity": 6.0891,
+      "character": "Self (archival footage) (uncredited)"
+    },
+    {
+      "id": 1684246,
+      "media_type": "movie",
+      "title": "Нерассказанное: Великобритания. Винни Джонс",
+      "release_date": "2026-05-26",
+      "year": 2026,
+      "poster_path": "/AilC78z0a3wg0mBpBpurqjWCTxZ.jpg",
+      "vote_average": 6.516,
+      "popularity": 1.9678,
+      "character": "Self - (archive footage)"
+    }
+  ],
+  "crew": [
+    {
+      "id": 1139422,
+      "media_type": "movie",
+      "title": "The Riders",
+      "release_date": "2027-03-25",
+      "year": 2027,
+      "poster_path": "/uPvni8LDxBnN7CeGavZV1Sp3cxf.jpg",
+      "vote_average": 0,
+      "popularity": 1.5288,
+      "jobs": [
+        "Producer"
+      ],
+      "job": "Producer",
+      "department": "Production"
+    },
+    {
+      "id": 1263337,
+      "media_type": "movie",
+      "title": "Сердце зверя",
+      "release_date": "2026-09-23",
+      "year": 2026,
+      "poster_path": "/wCG46u8xNG86WFKVyk6yGGeJYzG.jpg",
+      "vote_average": 7.92,
+      "popularity": 62.3035,
+      "jobs": [
+        "Producer"
+      ],
+      "job": "Producer",
+      "department": "Production"
+    },
+    {
+      "id": 1457866,
+      "media_type": "movie",
+      "title": "Новые похождения Клиффа Бута",
+      "release_date": "2026-11-25",
+      "year": 2026,
+      "poster_path": "/mPX4RtwNOuf3Bhce77ApxOWhYKn.jpg",
+      "vote_average": 7.8,
+      "popularity": 29.1057,
+      "jobs": [
+        "Producer"
+      ],
+      "job": "Producer",
+      "department": "Production"
+    },
+    {
+      "id": 1240889,
+      "media_type": "movie",
+      "title": "Подростковый секс и смерть в лагере «Миазма»",
+      "release_date": "2026-08-06",
+      "year": 2026,
+      "poster_path": "/auJRaXce7WVZFGpaFR54tCFr74J.jpg",
+      "vote_average": 6.153,
+      "popularity": 13.9156,
+      "jobs": [
+        "Executive Producer"
+      ],
+      "job": "Executive Producer",
+      "department": "Production"
+    },
+    {
+      "id": 1355885,
+      "media_type": "movie",
+      "title": "From Inside Out - Die Architektur von Peter Zumthor",
+      "release_date": "2026-11-26",
+      "year": 2026,
+      "poster_path": "/pG8wO6FI34IGBMJvRIttMlOlJYU.jpg",
+      "vote_average": 9,
+      "popularity": 2.184,
+      "jobs": [
+        "Executive Producer"
+      ],
+      "job": "Executive Producer",
+      "department": "Production"
+    }
+  ]
+}

@@ -1,0 +1,69 @@
+{
+  "page": 1,
+  "results": [
+    {
+      "adult": false,
+      "backdrop_path": "/tlm8UkiQsitc8rSuIAscQDCnP8d.jpg",
+      "genre_ids": [
+        28,
+        878
+      ],
+      "id": 603,
+      "title": "Матрица",
+      "original_language": "en",
+      "original_title": "The Matrix",
+      "overview": "Жизнь Томаса Андерсона разделена на две части: днём он — самый обычный офисный работник, получающий нагоняи от начальства, а ночью превращается в хакера по имени Нео, и нет места в сети, куда он бы не смог проникнуть. Но однажды всё меняется. Томас узнаёт ужасающую правду о реальности.",
+      "popularity": 48.4774,
+      "poster_path": "/kEDbym5htJgDQNenjUtSJxAHysB.jpg",
+      "release_date": "1999-03-31",
+      "softcore": false,
+      "video": false,
+      "vote_average": 8.267,
+      "vote_count": 29505
+    },
+    {
+      "adult": false,
+      "backdrop_path": "/ihOJcrorpDQtHTzIOrobbOhpJsj.jpg",
+      "genre_ids": [
+        28,
+        53,
+        878
+      ],
+      "id": 604,
+      "title": "Матрица: Перезагрузка",
+      "original_language": "en",
+      "original_title": "The Matrix Reloaded",
+      "overview": "Борцы за свободу Нео, Тринити и Морфеус продолжают руководить восстанием людей против армии машин. Они вынуждены использовать не только арсенал превосходного оружия, но и свои выдающиеся навыки. Участие в миссии по спасению человеческой расы от истребления приносит им более глубокое понимание Матрицы и осознание центральной роли Нео в судьбе человечества.",
+      "popularity": 17.3697,
+      "poster_path": "/d0xVNNxIYxId2qHkqpgE39soOvD.jpg",
+      "release_date": "2003-05-15",
+      "softcore": false,
+      "video": false,
+      "vote_average": 7.089,
+      "vote_count": 12663
+    },
+    {
+      "adult": false,
+      "backdrop_path": "/eNI7PtK6DEYgZmHWP9gQNuff8pv.jpg",
+      "genre_ids": [
+        878,
+        28,
+        12
+      ],
+      "id": 624860,
+      "title": "Матрица: Воскрешение",
+      "original_language": "en",
+      "original_title": "The Matrix Resurrections",
+      "overview": "Продолжение саги, начатой в «Матрице», стирающее грань между бытием и иллюзией. Нео и Тринити возвращаются, но не как воспоминания, не как призраки прошлого, а как сила, способная изменить саму ткань реальности. Мир, в который они возвращаются, наполнен знакомыми образами, но искажает их, как отражение в треснувшем зеркале. Здесь реальность не фиксирована — она дышит, подстраивается под героев. Чтобы увидеть истину, недостаточно выбрать таблетку. Нужно перестать верить в саму возможность выбора. Потому что теперь всё, что остаётся, — это довериться падению.",
+      "popularity": 14.5488,
+      "poster_path": "/wUNFs1bTM8O4ZmRNU3Pgi6c68sX.jpg",
+      "release_date": "2021-12-16",
+      "softcore": false,
+      "video": false,
+      "vote_average": 6.296,
+      "vote_count": 6951
+    }
+  ],
+  "total_pages": 5,
+  "total_results": 91
+}

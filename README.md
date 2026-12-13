@@ -179,9 +179,12 @@ composer --working-dir=backend audit
 npm --prefix frontend run lint
 npm --prefix frontend test
 npm --prefix frontend run build
+npm --prefix frontend run e2e
 ```
 
-GitHub Actions запускает эти проверки и HTTP smoke при push и pull request.
+GitHub Actions запускает эти проверки, browser E2E и HTTP smoke при push и pull request.
+Browser E2E использует Playwright Test с mock API: критические страницы и действия
+проверяются в Chromium desktop и Pixel 5 без production-записей и внешнего TMDB.
 Отдельный workflow `Uptime` каждые 15 минут проверяет `/api/health`,
 `/api/ready` и главную страницу на production. На сервере
 `gexusfilm-healthcheck.timer` каждые 5 минут проверяет сервисы, диск, RAM,

@@ -13,7 +13,12 @@ npm run dev
 npm test
 npm run lint
 npm run build
+npm run e2e
 ```
+
+`npm run e2e` собирает production-бандл, поднимает `vite preview` на
+`127.0.0.1:4173` и запускает Playwright Test с mock API. Для локального запуска
+нужен установленный Chromium: `npx playwright install chromium`.
 
 Vite в dev-режиме проксирует `/api` на локальный backend. Не размещайте TMDB
 credentials или другие секреты в `VITE_*`: переменные Vite встраиваются в

@@ -1,0 +1,79 @@
+{
+  "page": 1,
+  "results": [
+    {
+      "id": 64840,
+      "name": "Сигнал",
+      "adult": false,
+      "overview": "Детектив из настоящего находит странную рацию, по которой он может общаться с детективом из прошлого. Вместе они начинают распутывать сложные криминальные дела, в том числе дело легендарного хвасонского серийного убийцы.",
+      "softcore": false,
+      "genre_ids": [
+        80,
+        9648,
+        10765
+      ],
+      "media_type": "tv",
+      "popularity": 54.3952,
+      "vote_count": 217,
+      "poster_path": "/4COiPvsmlW8x8c2u5Xe1xwHXgl2.jpg",
+      "vote_average": 8.147,
+      "backdrop_path": "/qjHOXzsHcsuZBgdlcKiJzHXKGmx.jpg",
+      "original_name": "시그널",
+      "first_air_date": "2016-01-22",
+      "origin_country": [
+        "KR"
+      ],
+      "original_language": "ko"
+    },
+    {
+      "id": 153312,
+      "name": "Король Талсы",
+      "adult": false,
+      "overview": "Мафиози Дуайт «Генерал» Манфреди вышел на свободу после 25-летней отсидки и оказался в совсем другом мире. В родном Нью-Йорке Генералу уже не рады и отправляют гангстера в Талсу, штат Оклахома. Но надеявшиеся там его похоронить просчитались — Манфреди постепенно собирает вокруг себя новую команду, которая поможет ему сколотить новую криминальную империю с нуля.",
+      "softcore": false,
+      "genre_ids": [
+        80,
+        18,
+        35
+      ],
+      "media_type": "tv",
+      "popularity": 214.3167,
+      "vote_count": 3007,
+      "poster_path": "/sDpI1EBsock7mqmpbCoIwwmjXdI.jpg",
+      "vote_average": 8.3,
+      "backdrop_path": "/v1d3baYqMfyQKxBHXu5Pmu6vTZ3.jpg",
+      "original_name": "Tulsa King",
+      "first_air_date": "2022-11-13",
+      "origin_country": [
+        "US"
+      ],
+      "original_language": "en"
+    },
+    {
+      "id": 107113,
+      "name": "Убийства в одном здании",
+      "adult": false,
+      "overview": "История о трёх жителях Нью-Йорка, которые разделяют общее увлечение - раскрытие преступлений, но при  этом они ограничивают свои любительские расследования только убийствами, произошедшими в их доме. И вот однажды они сами оказываются втянуты в одно из них.",
+      "softcore": false,
+      "genre_ids": [
+        35,
+        9648,
+        80
+      ],
+      "media_type": "tv",
+      "popularity": 135.3954,
+      "vote_count": 2376,
+      "poster_path": "/581lwUzv4F5awhg1chYcxIJvIuN.jpg",
+      "vote_average": 8.386,
+      "backdrop_path": "/5GLTnUnyGVA2jGFFG9VcWRQGlM8.jpg",
+      "original_name": "Only Murders in the Building",
+      "first_air_date": "2021-08-31",
+      "origin_country": [
+        "US"
+      ],
+      "original_language": "en"
+    }
+  ],
+  "total_pages": 500,
+  "total_results": 10000
+}

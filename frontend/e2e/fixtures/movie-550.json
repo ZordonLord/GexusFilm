@@ -1,0 +1,420 @@
+{
+  "id": 550,
+  "title": "Бойцовский клуб",
+  "original_title": "Fight Club",
+  "overview": "Сотрудник страховой компании страдает хронической бессонницей и отчаянно пытается вырваться из мучительно скучной жизни. Однажды в очередной командировке он встречает некоего Тайлера Дёрдена — харизматического торговца мылом с извращенной философией. Тайлер уверен, что самосовершенствование — удел слабых, а единственное, ради чего стоит жить, — саморазрушение.\r Проходит немного времени, и вот уже новые друзья лупят друг друга почем зря на стоянке перед баром, и очищающий мордобой доставляет им высшее блаженство. Приобщая других мужчин к простым радостям физической жестокости, они основывают тайный Бойцовский клуб, который начинает пользоваться невероятной популярностью.",
+  "tagline": "«Интриги. Хаос. Мыло»",
+  "status": "Released",
+  "runtime": 139,
+  "release_date": "1999-10-15",
+  "vote_average": 8.438,
+  "vote_count": 33212,
+  "poster_path": "/66RvLrRJTm4J8l3uHXWF09AICol.jpg",
+  "backdrop_path": "/c6OLXfKAk5BKeR6broC8pYiCquX.jpg",
+  "original_language": "en",
+  "popularity": 40.7905,
+  "genres": [
+    {
+      "id": 18,
+      "name": "драма"
+    },
+    {
+      "id": 53,
+      "name": "триллер"
+    }
+  ],
+  "production_companies": [
+    {
+      "id": 711,
+      "name": "Fox 2000 Pictures",
+      "logo_path": "/tEiIH5QesdheJmDAqQwvtN60727.png",
+      "origin_country": "US"
+    },
+    {
+      "id": 508,
+      "name": "Regency Enterprises",
+      "logo_path": "/4sGWXoboEkWPphI6es6rTmqkCBh.png",
+      "origin_country": "US"
+    },
+    {
+      "id": 4700,
+      "name": "Linson Entertainment",
+      "logo_path": "/A32wmjrs9Psf4zw0uaixF0GXfxq.png",
+      "origin_country": "US"
+    },
+    {
+      "id": 25,
+      "name": "20th Century Fox",
+      "logo_path": "/nM2MfoMqzJQRiSynsDabOtFKetD.png",
+      "origin_country": "US"
+    },
+    {
+      "id": 20555,
+      "name": "Taurus Film",
+      "logo_path": "/hD8yEGUBlHOcfHYbujp71vD8gZp.png",
+      "origin_country": "DE"
+    }
+  ],
+  "production_countries": [
+    {
+      "name": "Germany",
+      "iso_3166_1": "DE"
+    },
+    {
+      "name": "United States of America",
+      "iso_3166_1": "US"
+    }
+  ],
+  "origin_country": [
+    "US"
+  ],
+  "belongs_to_collection": null,
+  "videos": {
+    "results": [
+      {
+        "id": "6a9db549f9c8f3de914b4652",
+        "key": "R1KrYM4Srn0",
+        "name": "Бойцовский клуб (Дэвид Финчер), трейлер",
+        "site": "YouTube",
+        "size": 1080,
+        "type": "Trailer",
+        "official": false,
+        "iso_639_1": "ru",
+        "iso_3166_1": "RU",
+        "published_at": "2026-09-06T18:47:10.000Z"
+      },
+      {
+        "id": "67029de2c9a10d46ea7d4f41",
+        "key": "wPiyAoTY8Ys",
+        "name": "Трейлер",
+        "site": "YouTube",
+        "size": 1080,
+        "type": "Trailer",
+        "official": false,
+        "iso_639_1": "ru",
+        "iso_3166_1": "RU",
+        "published_at": "2023-09-04T17:00:24.000Z"
+      }
+    ]
+  },
+  "credits": {
+    "cast": [
+      {
+        "id": 819,
+        "name": "Эдвард Нортон",
+        "adult": false,
+        "order": 0,
+        "gender": 2,
+        "cast_id": 4,
+        "character": "Narrator",
+        "credit_id": "52fe4250c3a36847f80149f3",
+        "popularity": 7.798,
+        "profile_path": "/8nytsqL59SFJTVYVrN72k6qkGgJ.jpg",
+        "original_name": "Edward Norton",
+        "known_for_department": "Acting"
+      },
+      {
+        "id": 287,
+        "name": "Брэд Питт",
+        "adult": false,
+        "order": 1,
+        "gender": 2,
+        "cast_id": 5,
+        "character": "Tyler Durden",
+        "credit_id": "52fe4250c3a36847f80149f7",
+        "popularity": 10.861,
+        "profile_path": "/ajNaPmXVVMJFg9GWmu6MJzTaXdV.jpg",
+        "original_name": "Brad Pitt",
+        "known_for_department": "Acting"
+      },
+      {
+        "id": 1283,
+        "name": "Хелена Бонем Картер",
+        "adult": false,
+        "order": 2,
+        "gender": 1,
+        "cast_id": 285,
+        "character": "Marla Singer",
+        "credit_id": "631f0de8bd32090082733691",
+        "popularity": 4.4846,
+        "profile_path": "/hJMbNSPJ2PCahsP3rNEU39C8GWU.jpg",
+        "original_name": "Helena Bonham Carter",
+        "known_for_department": "Acting"
+      },
+      {
+        "id": 7470,
+        "name": "Meat Loaf",
+        "adult": false,
+        "order": 3,
+        "gender": 2,
+        "cast_id": 7,
+        "character": "Robert Paulson",
+        "credit_id": "52fe4250c3a36847f80149ff",
+        "popularity": 1.439,
+        "profile_path": "/1zkohpaG3my4qQAZGVgzgPuXwZ6.jpg",
+        "original_name": "Meat Loaf",
+        "known_for_department": "Acting"
+      },
+      {
+        "id": 7499,
+        "name": "Джаред Лето",
+        "adult": false,
+        "order": 4,
+        "gender": 2,
+        "cast_id": 286,
+        "character": "Angel Face",
+        "credit_id": "631f0e29ce9e91007f757d86",
+        "popularity": 3.6636,
+        "profile_path": "/ca3x0OfIKbJppZh8S1Alx3GfUZO.jpg",
+        "original_name": "Jared Leto",
+        "known_for_department": "Acting"
+      }
+    ],
+    "crew": [
+      {
+        "id": 7468,
+        "job": "Novel",
+        "name": "Чак Паланик",
+        "adult": false,
+        "gender": 2,
+        "credit_id": "52fe4250c3a36847f8014a4d",
+        "department": "Writing",
+        "popularity": 0.7244,
+        "profile_path": "/r8WZhWea6RXCNO7HXvvB4lWYxzu.jpg",
+        "original_name": "Chuck Palahniuk",
+        "known_for_department": "Writing"
+      },
+      {
+        "id": 7474,
+        "job": "Producer",
+        "name": "Ross Grayson Bell",
+        "adult": false,
+        "gender": 2,
+        "credit_id": "52fe4250c3a36847f8014a05",
+        "department": "Production",
+        "popularity": 0.2948,
+        "profile_path": null,
+        "original_name": "Ross Grayson Bell",
+        "known_for_department": "Production"
+      },
+      {
+        "id": 7480,
+        "job": "Editor",
+        "name": "James Haygood",
+        "adult": false,
+        "gender": 2,
+        "credit_id": "52fe4250c3a36847f8014a29",
+        "department": "Editing",
+        "popularity": 0.763,
+        "profile_path": null,
+        "original_name": "James Haygood",
+        "known_for_department": "Editing"
+      },
+      {
+        "id": 7475,
+        "job": "Producer",
+        "name": "Ceán Chaffin",
+        "adult": false,
+        "gender": 1,
+        "credit_id": "52fe4250c3a36847f8014a0b",
+        "department": "Production",
+        "popularity": 0.5515,
+        "profile_path": "/rk8DPo1CAMTWL0YjRsMFIy3gRmT.jpg",
+        "original_name": "Ceán Chaffin",
+        "known_for_department": "Production"
+      },
+      {
+        "id": 1254,
+        "job": "Producer",
+        "name": "Art Linson",
+        "adult": false,
+        "gender": 2,
+        "credit_id": "52fe4250c3a36847f8014a11",
+        "department": "Production",
+        "popularity": 0.7632,
+        "profile_path": "/p9JPMQt4RRHYdQgvnrmFNiZ4eW6.jpg",
+        "original_name": "Art Linson",
+        "known_for_department": "Production"
+      }
+    ]
+  },
+  "recommendations": {
+    "page": 1,
+    "results": [
+      {
+        "id": 187,
+        "adult": false,
+        "title": "Город грехов",
+        "video": false,
+        "overview": "Город грехов - это адская бездна преступлений. Один из его жителей пытается найти убийцу своей невесты. Другой, фотограф, случайно убивает полицейского и старается скрыть свое преступление. Спуститесь по глухому переулку города, и вы найдете кое-что еще. В Городе грехов полиция коррумпирована и улицы смертельно опасны…",
+        "softcore": false,
+        "genre_ids": [
+          80,
+          53
+        ],
+        "media_type": "movie",
+        "popularity": 9.7481,
+        "vote_count": 9188,
+        "poster_path": "/kxOAIDJd23t8HIZaOWyXMPu4rpi.jpg",
+        "release_date": "2005-04-01",
+        "vote_average": 7.464,
+        "backdrop_path": "/t9kQnqiaxQ8TLB25rTzDKLd0fdM.jpg",
+        "original_title": "Sin City",
+        "original_language": "en"
+      },
+      {
+        "id": 641,
+        "adult": false,
+        "title": "Реквием по мечте",
+        "video": false,
+        "overview": "Каждый стремится к своей заветной мечте. Сара Голдфарб мечтала сняться в известном телешоу, ее сын Гарольд с другом Тайроном — сказочно разбогатеть, подруга Гарольда Мэрион грезила о собственном модном магазине, но на их пути были всевозможные препятствия. Все они выбирают неочевидные пути достижения своих целей, и мечты по-прежнему остаются недостижимыми, а жизни героев рушатся безвозвратно.",
+        "softcore": false,
+        "genre_ids": [
+          18
+        ],
+        "media_type": "movie",
+        "popularity": 7.0378,
+        "vote_count": 11446,
+        "poster_path": "/zjSGcoP8q8C3bTtMqeQnxUXoklW.jpg",
+        "release_date": "2000-10-06",
+        "vote_average": 8.008,
+        "backdrop_path": "/fAGYRJCujRBMw7TCuTp893eSG8e.jpg",
+        "original_title": "Requiem for a Dream",
+        "original_language": "en"
+      },
+      {
+        "id": 426249,
+        "adult": false,
+        "title": "Властелины хаоса",
+        "video": false,
+        "overview": "Норвегия, 1987 год. Участники блэк-метал группы Mayhem решают не останавливаться только на песнях с сатанинскими текстами, но и действовать — сжигать церкви.",
+        "softcore": false,
+        "genre_ids": [
+          18,
+          53,
+          10402
+        ],
+        "media_type": "movie",
+        "popularity": 2.7591,
+        "vote_count": 589,
+        "poster_path": "/5jDShbwEsILXa2AAmAbOLxyNwyq.jpg",
+        "release_date": "2018-09-20",
+        "vote_average": 6.8,
+        "backdrop_path": "/oaDTXNmyqeNEEBat3h4ijiu27jv.jpg",
+        "original_title": "Lords of Chaos",
+        "original_language": "en"
+      }
+    ],
+    "total_pages": 17,
+    "total_results": 336
+  },
+  "images": {
+    "backdrops": [
+      {
+        "width": 2560,
+        "height": 1440,
+        "file_path": "/c6OLXfKAk5BKeR6broC8pYiCquX.jpg",
+        "iso_639_1": null,
+        "iso_3166_1": null,
+        "vote_count": 32,
+        "aspect_ratio": 1.778,
+        "vote_average": 6.14
+      },
+      {
+        "width": 1422,
+        "height": 800,
+        "file_path": "/hZkgoQYus5vegHoetLkCJzb17zJ.jpg",
+        "iso_639_1": null,
+        "iso_3166_1": null,
+        "vote_count": 37,
+        "aspect_ratio": 1.778,
+        "vote_average": 5.636
+      },
+      {
+        "width": 1920,
+        "height": 1080,
+        "file_path": "/xRyINp9KfMLVjRiO5nCsoRDdvvF.jpg",
+        "iso_639_1": null,
+        "iso_3166_1": null,
+        "vote_count": 23,
+        "aspect_ratio": 1.778,
+        "vote_average": 5.456
+      }
+    ],
+    "posters": [],
+    "logos": []
+  },
+  "watch/providers": {
+    "results": {
+      "AD": {
+        "link": "https://www.themoviedb.org/movie/550-fight-club/watch?locale=AD",
+        "flatrate": [
+          {
+            "logo_path": "/rK1KljqmbvO9HQa1PBFLILWah72.png",
+            "provider_id": 8,
+            "provider_name": "Netflix",
+            "display_priority": 0
+          }
+        ]
+      },
+      "AE": {
+        "buy": [
+          {
+            "logo_path": "/qdEGArH3lKfFnAtYXMkSYk5wxuG.png",
+            "provider_id": 2,
+            "provider_name": "Apple TV Store",
+            "display_priority": 3
+          }
+        ],
+        "link": "https://www.themoviedb.org/movie/550-fight-club/watch?locale=AE",
+        "rent": [
+          {
+            "logo_path": "/qdEGArH3lKfFnAtYXMkSYk5wxuG.png",
+            "provider_id": 2,
+            "provider_name": "Apple TV Store",
+            "display_priority": 3
+          }
+        ],
+        "flatrate": [
+          {
+            "logo_path": "/rK1KljqmbvO9HQa1PBFLILWah72.png",
+            "provider_id": 8,
+            "provider_name": "Netflix",
+            "display_priority": 0
+          }
+        ]
+      }
+    }
+  },
+  "alternative_titles": {
+    "titles": [
+      {
+        "type": "romanization",
+        "title": "Mo'adon Krav",
+        "iso_3166_1": "IL"
+      },
+      {
+        "type": "",
+        "title": "Borilački klub",
+        "iso_3166_1": "RS"
+      }
+    ]
+  },
+  "translations": {
+    "translations": [
+      {
+        "data": {
+          "title": "",
+          "runtime": 139,
+          "tagline": "Mischief. Mayhem. Soap.",
+          "homepage": "https://www.20thcenturystudios.com/movies/fight-club",
+          "overview": "A ticking-time-bomb insomniac and a slippery soap salesman channel primal male aggression into a shocking new form of therapy. Their concept catches on, with underground \"fight clubs\" forming in every town, until an eccentric gets in the way and ignites an out-of-control spiral toward oblivion."
+        },
+        "name": "English",
+        "iso_639_1": "en",
+        "iso_3166_1": "US",
+        "english_name": "English"
+      }
+    ]
+  }
+}

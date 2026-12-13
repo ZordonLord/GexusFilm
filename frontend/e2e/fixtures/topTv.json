@@ -1,0 +1,75 @@
+{
+  "page": 1,
+  "results": [
+    {
+      "id": 312359,
+      "name": "Dragon Ball Super: Бирус",
+      "adult": false,
+      "overview": "",
+      "softcore": false,
+      "genre_ids": [
+        16,
+        10759,
+        10765
+      ],
+      "popularity": 23.2266,
+      "vote_count": 445,
+      "poster_path": "/sGuCmIy8kEmx3FWZyMj654rF6g8.jpg",
+      "vote_average": 9.6,
+      "backdrop_path": "/kIDWT8gOEu6AufLKvT3Zq0gRodh.jpg",
+      "original_name": "ドラゴンボール超 ビルス",
+      "first_air_date": "2026-10-11",
+      "origin_country": [
+        "JP"
+      ],
+      "original_language": "ja"
+    },
+    {
+      "id": 276161,
+      "name": "Истинное образование",
+      "adult": false,
+      "overview": "Когда в школах рушится уважение, на место выезжают необычные инспекторы, чтобы навести порядок — с помощью жестких и прагматичных уроков, которых не найдешь в учебниках.",
+      "softcore": false,
+      "genre_ids": [
+        10759,
+        18,
+        35
+      ],
+      "popularity": 33.1432,
+      "vote_count": 1043,
+      "poster_path": "/k5XFkspikw2fGcXZ1GwbTRhzJHy.jpg",
+      "vote_average": 9.347,
+      "backdrop_path": "/sGitHICLzIQQBiwE67lZLy6W67u.jpg",
+      "original_name": "참교육",
+      "first_air_date": "2026-06-05",
+      "origin_country": [
+        "KR"
+      ],
+      "original_language": "ko"
+    },
+    {
+      "id": 299167,
+      "name": "Ранчо Даттонов",
+      "adult": false,
+      "overview": "Ранчо Даттонов - дом Бет и Рипа, стало символом той жизни, о которой они мечтали, за которую отчаянно боролись и ради которой едва не пожертвовали всем. Они всей душой привязались к своей земле площадью 7000 акров, превратив её в место, которое готовы защищать любой ценой. Даже в самые тяжёлые времена Бет и Рип делают всё возможное, чтобы выстоять, сохранить своё ранчо и обеспечить достойное будущее себе и своему приёмному сыну Картеру.",
+      "softcore": false,
+      "genre_ids": [
+        37,
+        18
+      ],
+      "popularity": 27.0309,
+      "vote_count": 680,
+      "poster_path": "/mmxsx98NnY56CvataUqM1ktt14O.jpg",
+      "vote_average": 9.1,
+      "backdrop_path": "/ewlmL0nxo2lLqBj69upgp2gjHpV.jpg",
+      "original_name": "Dutton Ranch",
+      "first_air_date": "2026-05-15",
+      "origin_country": [
+        "US"
+      ],
+      "original_language": "en"
+    }
+  ],
+  "total_pages": 133,
+  "total_results": 2655
+}
