@@ -1,0 +1,3 @@
+# Production helper-скрипты и конфиги должны попадать в release с LF,
+# независимо от Windows-настроек core.autocrlf.
+deploy/production/** text eol=lf
