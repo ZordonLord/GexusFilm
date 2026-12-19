@@ -369,8 +369,10 @@ final class AdminRepository implements AdminRepositoryInterface
         $params = [];
         $query = trim($query);
         if ($query !== '') {
-            $conditions[] = "(u.email ILIKE :query ESCAPE '\\' OR COALESCE(u.display_name, '') ILIKE :query ESCAPE '\\')";
-            $params['query'] = '%' . $this->escapeLike($query) . '%';
+            $conditions[] = "(u.email ILIKE :query_email ESCAPE '\\' OR COALESCE(u.display_name, '') ILIKE :query_name ESCAPE '\\')";
+            $pattern = '%' . $this->escapeLike($query) . '%';
+            $params['query_email'] = $pattern;
+            $params['query_name'] = $pattern;
         }
 
         if ($role !== null && $role !== '') {
@@ -412,9 +414,13 @@ final class AdminRepository implements AdminRepositoryInterface
 
         $query = trim($query);
         if ($query !== '') {
-            $conditions[] = "(c.body ILIKE :query ESCAPE '\\' OR c.media_title ILIKE :query ESCAPE '\\'"
-                . " OR u.email ILIKE :query ESCAPE '\\' OR COALESCE(u.display_name, '') ILIKE :query ESCAPE '\\')";
-            $params['query'] = '%' . $this->escapeLike($query) . '%';
+            $conditions[] = "(c.body ILIKE :query_body ESCAPE '\\' OR c.media_title ILIKE :query_title ESCAPE '\\'"
+                . " OR u.email ILIKE :query_email ESCAPE '\\' OR COALESCE(u.display_name, '') ILIKE :query_name ESCAPE '\\')";
+            $pattern = '%' . $this->escapeLike($query) . '%';
+            $params['query_body'] = $pattern;
+            $params['query_title'] = $pattern;
+            $params['query_email'] = $pattern;
+            $params['query_name'] = $pattern;
         }
 
         if ($mediaType !== null && $mediaType !== '') {
