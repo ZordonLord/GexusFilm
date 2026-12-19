@@ -240,3 +240,58 @@ export const deleteComment = (commentId) =>
 
 export const getPublicAnalytics = (options = {}) =>
   request("/analytics/public", {}, { timeout: 5000, ...options });
+
+// -- Admin panel --
+
+const adminRequest = async (endpoint, params = {}) =>
+  (await api.get(`/admin${endpoint}`, { params })).data;
+
+const adminWrite = async (method, endpoint, data = {}) => {
+  const { data: csrf } = await api.get("/auth/csrf");
+  const response = await api.request({
+    method,
+    url: `/admin${endpoint}`,
+    data,
+    headers: { "X-CSRF-Token": csrf.csrf_token },
+  });
+  return response.data;
+};
+
+export const adminReauth = (password) => adminWrite("post", "/reauth", { password });
+
+export const getAdminOverview = () => adminRequest("/overview");
+
+export const getAdminUsers = (params = {}) => adminRequest("/users", params);
+
+export const getAdminUser = async (id) => (await adminRequest(`/users/${id}`)).user;
+
+export const updateAdminUserRole = async (id, { role, reason }) =>
+  (await adminWrite("patch", `/users/${id}/role`, { role, reason })).user;
+
+export const revokeAdminUserSessions = (id, reason) =>
+  adminWrite("post", `/users/${id}/revoke-sessions`, { reason });
+
+export const deleteAdminUser = (id, reason) => adminWrite("delete", `/users/${id}`, { reason });
+
+export const getAdminComments = (params = {}) => adminRequest("/comments", params);
+
+export const updateAdminCommentStatus = async (id, { status, reason }) =>
+  (await adminWrite("patch", `/comments/${id}/status`, { status, reason })).comment;
+
+export const getAdminCacheStats = async () => (await adminRequest("/cache/stats")).cache;
+
+export const purgeAdminCache = (scope, reason) =>
+  adminWrite("post", "/cache/purge", { scope, reason });
+
+export const getAdminAudit = (params = {}) => adminRequest("/audit", params);
+
+export const getAdminBackups = async () => (await adminRequest("/backups")).backups;
+
+export const runAdminBackup = () => adminWrite("post", "/backups/run", {});
+
+export const cleanupAdminBackups = () => adminWrite("post", "/backups/cleanup", { confirm: true });
+
+export const adminUmamiSso = () => adminWrite("post", "/umami/sso", {});
+
+export const adminBackupDownloadUrl = (name) =>
+  `${API_BASE_URL}/api/admin/backups/download?name=${encodeURIComponent(name)}`;

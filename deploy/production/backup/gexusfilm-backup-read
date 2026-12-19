@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Потоково отдаёт дамп или его SHA-256 файл для скачивания из админки.
+
+umask 077
+DIR="${BACKUP_DIR:-/var/backups/gexusfilm}"
+name="${1:-}"
+
+if [[ ! "$name" =~ ^gexusfilm-[0-9]{8}T[0-9]{6}Z\.dump(\.sha256)?$ ]]; then
+  echo "invalid backup name" >&2
+  exit 64
+fi
+
+target="$DIR/$name"
+if [[ ! -f "$target" || -L "$target" ]]; then
+  echo "backup not found" >&2
+  exit 65
+fi
+
+real="$(readlink -f -- "$target")"
+if [[ "$real" != "$target" ]]; then
+  echo "refusing symlink" >&2
+  exit 65
+fi
+
+exec cat -- "$target"

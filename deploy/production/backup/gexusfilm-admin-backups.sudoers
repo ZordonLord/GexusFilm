@@ -1,0 +1,16 @@
+# Sudoers-правила для helper-скриптов админки GexusFilm (www-data).
+# Установка:
+#   sudo install -o root -g root -m 0440 deploy/production/backup/gexusfilm-admin-backups.sudoers \
+#     /etc/sudoers.d/gexusfilm-admin-backups
+#   sudo visudo -cf /etc/sudoers.d/gexusfilm-admin-backups
+#
+# Все аргументы валидируются внутри helper-скриптов. Не добавляйте сюда
+# произвольные shell-команды.
+
+Defaults:www-data !requiretty
+
+www-data ALL=(root) NOPASSWD: \
+    /usr/local/sbin/gexusfilm-backup-status, \
+    /usr/local/sbin/gexusfilm-backup-read, \
+    /usr/local/sbin/gexusfilm-backup-delete, \
+    /usr/local/sbin/gexusfilm-backup-start

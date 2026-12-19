@@ -106,6 +106,8 @@ export default function Header() {
     setMenuError("");
     try {
       await logout();
+      localStorage.removeItem("umami.auth");
+      localStorage.removeItem("umami.last-team");
       setMenuOpen(false);
       if (PROTECTED_PATHS.has(location.pathname)) {
         navigate("/", { replace: true });
@@ -234,6 +236,11 @@ export default function Header() {
                     <Link role="menuitem" to="/settings" className="site-header__menu-item" onClick={closeMenu}>
                       Настройки
                     </Link>
+                    {(user.role === "admin" || user.role === "moderator") && (
+                      <Link role="menuitem" to="/admin" className="site-header__menu-item" onClick={closeMenu}>
+                        Админка
+                      </Link>
+                    )}
                     <div className="site-header__menu-separator" role="separator" />
                     {menuError && <p className="site-header__menu-error" role="alert">{menuError}</p>}
                     <button

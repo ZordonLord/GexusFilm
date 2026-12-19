@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Запускает ручной backup через systemd-сервис и не блокирует PHP-запрос.
+
+umask 077
+LOCK=/run/lock/gexusfilm-backup-start.lock
+exec 9>"$LOCK"
+flock -n 9 || { echo "backup already running" >&2; exit 75; }
+
+if systemctl is-active --quiet gexusfilm-backup.service; then
+  echo "backup already running" >&2
+  exit 75
+fi
+
+systemctl start --no-block gexusfilm-backup.service
+echo "started"

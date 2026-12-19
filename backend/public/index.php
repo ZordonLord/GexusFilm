@@ -28,6 +28,26 @@ $isSeoPage = in_array($path, [
     '/watch-later', '/movie', '/tv', '/person',
 ], true) || $isMediaPage || $isPersonPage;
 
+$isAdminPage = $path === '/admin' || str_starts_with($path, '/admin/');
+if ($isAdminPage && $_SERVER['REQUEST_METHOD'] === 'GET') {
+    $html = file_get_contents(dirname(__DIR__, 2) . '/frontend/dist/index.html');
+    if ($html === false) {
+        http_response_code(503);
+        exit;
+    }
+    $html = str_replace(
+        '<!-- SEO_DYNAMIC_METADATA -->',
+        '<meta name="robots" content="noindex,nofollow">' . "\n",
+        $html,
+    );
+    http_response_code(200);
+    header('Content-Type: text/html; charset=utf-8');
+    header('X-Robots-Tag: noindex, nofollow');
+    header('Cache-Control: no-store, private');
+    echo $html;
+    exit;
+}
+
 if (
     $_SERVER['REQUEST_METHOD'] === 'GET'
     && !str_starts_with($path, '/api/')
@@ -113,9 +133,14 @@ $isHealthRoute = $path === '/api/health';
 $isOptionsRequest = $_SERVER['REQUEST_METHOD'] === 'OPTIONS';
 $isApiRequest = str_starts_with($path, '/api/');
 
+if (str_starts_with($path, '/api/admin/')) {
+    header('Cache-Control: no-store, private');
+    header('Pragma: no-cache');
+}
+
 $requestBody = [];
 
-if (in_array($_SERVER['REQUEST_METHOD'], ['POST', 'PUT', 'DELETE'], true)) {
+if (in_array($_SERVER['REQUEST_METHOD'], ['POST', 'PUT', 'PATCH', 'DELETE'], true)) {
     $rawBody = file_get_contents('php://input', false, null, 0, 16385);
 
     if ($rawBody === false || strlen($rawBody) > 16384) {
@@ -180,6 +205,65 @@ if (!$isHealthRoute && !$isOptionsRequest && $isApiRequest) {
         ], 429, $headers);
 
         exit;
+    }
+
+    if (str_starts_with($path, '/api/admin/')) {
+        $windowSeconds = rate_limit_config()['window_seconds'];
+        try {
+            $adminResult = rate_limiter()->check(
+                $_SERVER['REMOTE_ADDR'] ?? 'unknown',
+                'admin',
+                max(1, (int) env_value('ADMIN_RATE_LIMIT', '120')),
+                $windowSeconds,
+            );
+        } catch (Throwable $exception) {
+            error_log('Admin rate limiter unavailable: ' . $exception::class);
+            Response::json([
+                'error' => [
+                    'code' => 'SERVICE_UNAVAILABLE',
+                    'message' => 'Сервис временно недоступен',
+                ],
+            ], 503, ['Retry-After' => '30']);
+            exit;
+        }
+        if (!$adminResult->allowed) {
+            Response::json([
+                'error' => [
+                    'code' => 'RATE_LIMITED',
+                    'message' => 'Слишком много запросов',
+                ],
+            ], 429, ['Retry-After' => (string) $adminResult->retryAfter]);
+            exit;
+        }
+    }
+
+    if ($path === '/api/admin/reauth' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+        try {
+            $reauthResult = auth_rate_limiter()->check(
+                $_SERVER['REMOTE_ADDR'] ?? 'unknown',
+                'admin-reauth',
+                max(1, (int) env_value('ADMIN_REAUTH_RATE_LIMIT', '5')),
+                auth_rate_limit_config()['window_seconds'],
+            );
+        } catch (Throwable $exception) {
+            error_log('Admin reauth limiter unavailable: ' . $exception::class);
+            Response::json([
+                'error' => [
+                    'code' => 'SERVICE_UNAVAILABLE',
+                    'message' => 'Сервис временно недоступен',
+                ],
+            ], 503, ['Retry-After' => '30']);
+            exit;
+        }
+        if (!$reauthResult->allowed) {
+            Response::json([
+                'error' => [
+                    'code' => 'RATE_LIMITED',
+                    'message' => 'Слишком много попыток. Повторите позже',
+                ],
+            ], 429, ['Retry-After' => (string) $reauthResult->retryAfter]);
+            exit;
+        }
     }
 
     $authActions = [

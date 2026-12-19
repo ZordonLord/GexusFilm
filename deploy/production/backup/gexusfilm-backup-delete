@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Удаляет один backup по имени из stdin. Защищает latest/newest и симлинки.
+
+umask 077
+DIR=/var/backups/gexusfilm
+LOCK=/run/lock/gexusfilm-backup-delete.lock
+exec 9>"$LOCK"
+flock -n 9 || { echo "delete already running" >&2; exit 75; }
+
+name=$(head -n1 || true)
+name=${name%$'\r'}
+
+if [[ ! "$name" =~ ^gexusfilm-[0-9]{8}T[0-9]{6}Z\.dump$ ]]; then
+  echo "invalid backup name" >&2
+  exit 64
+fi
+
+target="$DIR/$name"
+if [[ ! -f "$target" ]]; then
+  echo "backup not found" >&2
+  exit 65
+fi
+
+real=$(readlink -f -- "$target")
+if [[ "$real" != "$target" ]]; then
+  echo "refusing symlink" >&2
+  exit 65
+fi
+
+latest=$(readlink -f -- "$DIR/latest.dump" 2>/dev/null || true)
+if [[ -n "$latest" && "$real" == "$latest" ]]; then
+  echo "refusing latest backup" >&2
+  exit 66
+fi
+
+newest=$(find "$DIR" -maxdepth 1 -type f -name 'gexusfilm-*.dump' -printf '%T@ %p\n' | sort -nr | head -n1 | cut -d' ' -f2- || true)
+if [[ -n "$newest" && "$real" == "$newest" ]]; then
+  echo "refusing newest backup" >&2
+  exit 66
+fi
+
+rm -f -- "$target" "$target.sha256"
+logger -t gexusfilm-backup "gxv-admin deleted $name"
+echo "deleted $name"

@@ -36,6 +36,18 @@ use App\Service\UserMediaService;
 use App\Http\Controllers\UserMediaController;
 use App\Service\AnalyticsService;
 use App\Http\Controllers\AnalyticsController;
+use App\Repository\AdminRepository;
+use App\Service\AdminAuditService;
+use App\Service\AdminGuard;
+use App\Service\AdminService;
+use App\Service\BackupService;
+use App\Service\UmamiSsoService;
+use App\Http\Controllers\AdminDashboardController;
+use App\Http\Controllers\AdminUserController;
+use App\Http\Controllers\AdminCommentController;
+use App\Http\Controllers\AdminSystemController;
+use App\Http\Controllers\AdminBackupController;
+use App\Http\Controllers\AdminUmamiController;
 use App\Infrastructure\Resilience\FileRateLimiter;
 use App\Infrastructure\Resilience\ProtectedContentSource;
 use App\Infrastructure\Resilience\CircuitBreaker;
@@ -147,6 +159,7 @@ function auth_controller(): AuthController
 
     $pdo = Database::connect();
     $users = new UserRepository($pdo);
+    $roles = new AdminRepository($pdo);
     $captchaConfig = turnstile_config();
     $turnstile = $captchaConfig['configured']
         ? new CloudflareTurnstileVerifier(
@@ -159,7 +172,7 @@ function auth_controller(): AuthController
     $emailSender = new SmtpEmailSender(email_delivery_config());
 
     $controller = new AuthController(
-        new AuthService($users),
+        new AuthService($users, $roles),
         new RegistrationService(
             $users,
             new EmailVerificationRepository($pdo),
@@ -247,6 +260,83 @@ function comment_controller(): CommentController
     );
 
     return $controller;
+}
+
+function admin_pdo(): PDO
+{
+    static $pdo = null;
+
+    if (!$pdo instanceof PDO) {
+        $pdo = Database::connect();
+    }
+
+    return $pdo;
+}
+
+function admin_guard(): AdminGuard
+{
+    $users = new UserRepository(admin_pdo());
+
+    return new AdminGuard(
+        new AuthSession($users),
+        new AdminRepository(admin_pdo()),
+        $users,
+    );
+}
+
+function admin_service(): AdminService
+{
+    $repository = new AdminRepository(admin_pdo());
+
+    return new AdminService(
+        $repository,
+        new UserRepository(admin_pdo()),
+        new AdminAuditService($repository),
+    );
+}
+
+function admin_dashboard_controller(): AdminDashboardController
+{
+    return new AdminDashboardController(
+        admin_guard(),
+        admin_service(),
+        new BackupService(),
+        new UmamiSsoService(),
+        new AdminAuditService(new AdminRepository(admin_pdo())),
+    );
+}
+
+function admin_user_controller(): AdminUserController
+{
+    return new AdminUserController(admin_guard(), admin_service());
+}
+
+function admin_comment_controller(): AdminCommentController
+{
+    return new AdminCommentController(admin_guard(), admin_service());
+}
+
+function admin_system_controller(): AdminSystemController
+{
+    return new AdminSystemController(admin_guard(), admin_service());
+}
+
+function admin_backup_controller(): AdminBackupController
+{
+    return new AdminBackupController(
+        admin_guard(),
+        new BackupService(),
+        new AdminAuditService(new AdminRepository(admin_pdo())),
+    );
+}
+
+function admin_umami_controller(): AdminUmamiController
+{
+    return new AdminUmamiController(
+        admin_guard(),
+        new UmamiSsoService(),
+        new AdminAuditService(new AdminRepository(admin_pdo())),
+    );
 }
 
 function rate_limiter(): RateLimitCheckerInterface

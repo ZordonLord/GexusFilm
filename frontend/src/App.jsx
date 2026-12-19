@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
 
 import HomePage from "./pages/HomePage";
@@ -19,6 +19,8 @@ import { WatchLaterProvider } from "./contexts/WatchLaterContext";
 import { SidebarProvider } from "./components/SidebarProvider";
 import PageMetadata from "./components/PageMetadata";
 import CookieConsent from "./components/CookieConsent";
+
+const AdminPage = lazy(() => import("./pages/admin/AdminPage"));
 
 const LEGAL_METADATA = {
   "/privacy": {
@@ -138,6 +140,10 @@ function RouteMetadata() {
     );
   }
 
+  if (pathname === "/admin" || pathname.startsWith("/admin/")) {
+    return <PageMetadata title="Админка — GexusFilm" indexable={false} />;
+  }
+
   if (/^\/(movie|tv)\/[^/]+$/.test(pathname) || /^\/person\/[^/]+$/.test(pathname)) {
     return null;
   }
@@ -175,6 +181,14 @@ export default function App() {
               <Route path="/terms" element={<LegalPage kind="terms" />} />
               <Route path="/copyright" element={<LegalPage kind="copyright" />} />
               <Route path="/contacts" element={<LegalPage kind="contacts" />} />
+              <Route
+                path="/admin/*"
+                element={(
+                  <Suspense fallback={<main className="admin-page__loading" id="main-content"><p role="status">Загружаем админку…</p></main>}>
+                    <AdminPage />
+                  </Suspense>
+                )}
+              />
               <Route path="/:type/:id" element={<MediaPage />} />
               <Route path="*" element={<NotFoundPage />} />
             </Routes>

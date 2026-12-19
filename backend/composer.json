@@ -27,7 +27,10 @@
         "test": "phpunit",
         "lint": "phpcs",
         "lint-fix": "phpcbf",
-        "migrate": "php bin/migrate.php"
+        "migrate": "php bin/migrate.php",
+        "admin:grant": "php bin/admin.php grant",
+        "admin:revoke": "php bin/admin.php revoke",
+        "admin:list": "php bin/admin.php list"
     },
     "config": {
         "sort-packages": true,

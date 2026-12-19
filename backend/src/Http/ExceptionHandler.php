@@ -14,6 +14,7 @@ use App\Exception\UnauthorizedException;
 use App\Exception\EmailNotVerifiedException;
 use App\Exception\NotFoundException;
 use App\Exception\RateLimitedException;
+use App\Exception\ReauthRequiredException;
 use Throwable;
 use InvalidArgumentException;
 
@@ -89,6 +90,17 @@ class ExceptionHandler
             self::jsonResponse([
                 'error' => [
                     'code' => 'FORBIDDEN',
+                    'message' => $exception->getMessage(),
+                ],
+            ]);
+            return;
+        }
+
+        if ($exception instanceof ReauthRequiredException) {
+            http_response_code(403);
+            self::jsonResponse([
+                'error' => [
+                    'code' => 'REAUTH_REQUIRED',
                     'message' => $exception->getMessage(),
                 ],
             ]);

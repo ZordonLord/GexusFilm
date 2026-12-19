@@ -111,7 +111,7 @@ final class SiteRenderer
         if ($path === '/robots.txt') {
             header('Content-Type: text/plain; charset=utf-8');
 
-            return "User-agent: *\nAllow: /\nDisallow: /api/\n\n"
+            return "User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /admin/\nDisallow: /analytics/\n\n"
                 . "User-agent: GPTBot\nAllow: /\n\n"
                 . "User-agent: ClaudeBot\nAllow: /\n\n"
                 . "User-agent: PerplexityBot\nAllow: /\n\n"

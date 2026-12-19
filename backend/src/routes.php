@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/bootstrap.php';
+require_once __DIR__ . '/routes/admin.php';
 
 use App\Database;
 use App\Router;
@@ -450,6 +451,9 @@ function createRouter(bool $withCatalogControllers = true): Router
     $router->get('/api/discover', static function (array $params) use ($searchController): void {
         json_response($searchController->discover($params));
     });
+
+    // ── Админка ─────────────────────────────────────────────────
+    register_admin_routes($router);
 
     return $router;
 }

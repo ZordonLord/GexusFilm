@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Выводит метаданные backup-хранилища для админки GexusFilm.
+# Формат строк: KEY\tvalue...; не содержит содержимого дампов.
+
+umask 077
+export LC_ALL=C
+
+DB_NAME="${DB_NAME:-gexusfilm}"
+BACKUP_DIR="${BACKUP_DIR:-/var/backups/gexusfilm}"
+
+printf 'NOW=%s\n' "$(date -u +%s)"
+
+if [[ -d "$BACKUP_DIR" ]]; then
+  while IFS= read -r -d '' file; do
+    name="${file##*/}"
+    printf 'DUMP\t%s\t%s\t%s\n' \
+      "$name" \
+      "$(stat -c '%s' -- "$file")" \
+      "$(stat -c '%Y' -- "$file")"
+  done < <(find "$BACKUP_DIR" -maxdepth 1 -type f -name "${DB_NAME}-*.dump" -print0 | sort -z)
+
+  while IFS= read -r -d '' file; do
+    name="${file##*/}"
+    printf 'HASH\t%s\t%s\t%s\n' \
+      "$name" \
+      "$(stat -c '%s' -- "$file")" \
+      "$(stat -c '%Y' -- "$file")"
+  done < <(find "$BACKUP_DIR" -maxdepth 1 -type f -name "${DB_NAME}-*.dump.sha256" -print0 | sort -z)
+fi
+
+latest_name=""
+if [[ -L "$BACKUP_DIR/latest.dump" ]]; then
+  latest_real="$(readlink -f -- "$BACKUP_DIR/latest.dump" 2>/dev/null || true)"
+  latest_name="${latest_real##*/}"
+fi
+printf 'LATEST=%s\n' "$latest_name"
+
+service_value() {
+  local unit="$1" property="$2"
+  systemctl show -p "$property" --value "$unit" 2>/dev/null || true
+}
+
+printf 'TIMER_ACTIVE=%s\n' "$(systemctl is-active gexusfilm-backup.timer 2>/dev/null || true)"
+printf 'TIMER_NEXT=%s\n' "$(service_value gexusfilm-backup.timer NextElapseUSecRealtime)"
+printf 'TIMER_LAST=%s\n' "$(service_value gexusfilm-backup.timer LastTriggerUSec)"
+printf 'SERVICE_ACTIVE=%s\n' "$(systemctl is-active gexusfilm-backup.service 2>/dev/null || true)"
+printf 'SERVICE_RESULT=%s\n' "$(service_value gexusfilm-backup.service Result)"
+printf 'SERVICE_STATUS=%s\n' "$(service_value gexusfilm-backup.service ExecMainStatus)"
+
+disk_total="$(df -B1 --output=size "$BACKUP_DIR" 2>/dev/null | tail -n1 | tr -d ' ' || true)"
+disk_free="$(df -B1 --output=avail "$BACKUP_DIR" 2>/dev/null | tail -n1 | tr -d ' ' || true)"
+printf 'DISK_TOTAL=%s\n' "$disk_total"
+printf 'DISK_FREE=%s\n' "$disk_free"

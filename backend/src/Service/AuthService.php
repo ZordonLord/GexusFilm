@@ -8,19 +8,23 @@ use App\Exception\EmailNotVerifiedException;
 use App\Exception\UnauthorizedException;
 use App\Exception\ValidationException;
 use App\Repository\UserRepositoryInterface;
+use App\Repository\UserRoleReaderInterface;
 
 final class AuthService
 {
     private const PASSWORD_MAX_LENGTH = 1024;
     private const WATCH_TAB_ORDERS = ['official_first', 'search_first'];
     private const DUMMY_PASSWORD_HASH = '$argon2id$v=19$m=65536,t=4,p=1$OGoxbXkycHBZRDMvR2ZWVA$0H5m8y4zW4UvuThZQv9ER/VPnJtmRmHn1jPlZlooVNI';
+    private const ROLES = ['user', 'moderator', 'admin'];
 
-    public function __construct(private UserRepositoryInterface $users)
-    {
+    public function __construct(
+        private UserRepositoryInterface $users,
+        private ?UserRoleReaderInterface $roles = null,
+    ) {
     }
 
     /** @param array<string, mixed> $input
-     *  @return array{id: int, email: string, display_name: ?string, watch_tab_order: string, session_version: int}
+     *  @return array{id: int, email: string, display_name: ?string, watch_tab_order: string, role: string, session_version: int}
      */
     public function login(array $input): array
     {
@@ -52,7 +56,7 @@ final class AuthService
         ];
     }
 
-    /** @return array{id: int, email: string, display_name: ?string, watch_tab_order: string} */
+    /** @return array{id: int, email: string, display_name: ?string, watch_tab_order: string, role: string} */
     public function getProfile(int $userId): array
     {
         $user = $this->users->findPublicById($userId);
@@ -109,10 +113,12 @@ final class AuthService
     }
 
     /** @param array<string, mixed> $user
-     *  @return array{id: int, email: string, display_name: ?string, watch_tab_order: string}
+     *  @return array{id: int, email: string, display_name: ?string, watch_tab_order: string, role: string}
      */
     private function publicUser(array $user): array
     {
+        $role = $this->roles?->findRole((int) $user['id']) ?? 'user';
+
         return [
             'id' => (int) $user['id'],
             'email' => (string) $user['email'],
@@ -120,6 +126,7 @@ final class AuthService
             'watch_tab_order' => in_array($user['watch_tab_order'] ?? null, self::WATCH_TAB_ORDERS, true)
                 ? (string) $user['watch_tab_order']
                 : 'official_first',
+            'role' => in_array($role, self::ROLES, true) ? $role : 'user',
         ];
     }
 
