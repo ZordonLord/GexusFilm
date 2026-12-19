@@ -51,5 +51,11 @@ docker-data/
 /dev.ps1
 /.dev-run/
 AI_AGENTS.md
+# Test artifacts
+/test-results/
+/playwright-report/
 backend/.phpunit.cache/test-results
 CLAUDE.md
+
+# Temporary design source
+new-design/

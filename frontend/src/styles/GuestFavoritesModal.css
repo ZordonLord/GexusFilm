@@ -74,10 +74,12 @@
 
 .guest-favorites-modal__poster--empty {
   display: grid;
+  height: auto;
   place-items: center;
-  color: var(--text-muted);
-  font-size: 1.4rem;
-  font-weight: 700;
+}
+
+.guest-favorites-modal__poster--empty .poster-placeholder__logo {
+  width: 72%;
 }
 
 .guest-favorites-modal__item-title {

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { getMediaId, getMediaTitle } from "../utils/media";
 import { getFranchiseParts } from "../utils/movieCollection";
@@ -188,7 +188,7 @@ function TrailerSection({ videos, mediaType }) {
 }
 
 function GallerySection({ images, mediaType }) {
-  const backdrops = (Array.isArray(images?.backdrops) ? images.backdrops : [])
+  const backdrops = useMemo(() => (Array.isArray(images?.backdrops) ? images.backdrops : [])
     .map((image) => ({
       key: image.file_path,
       src: getTmdbImageUrl(image.file_path, "w780"),
@@ -197,27 +197,93 @@ function GallerySection({ images, mediaType }) {
       height: image.height || 440,
     }))
     .filter((image) => image.key && image.src && image.fullSize)
-    .slice(0, 8);
+    .slice(0, 8), [images]);
   const dialogRef = useRef(null);
+  const closeButtonRef = useRef(null);
+  const touchStartRef = useRef(null);
   const [activeIndex, setActiveIndex] = useState(0);
+  const [isOpen, setIsOpen] = useState(false);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+
+    if (isOpen) {
+      if (!dialog.open) dialog.showModal();
+      closeButtonRef.current?.focus({ preventScroll: true });
+      return;
+    }
+
+    if (dialog.open) dialog.close();
+  }, [isOpen, backdrops.length]);
+
+  useEffect(() => {
+    if (!isOpen || backdrops.length === 0) return undefined;
+
+    const handleKeyDown = (event) => {
+      if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+
+      event.preventDefault();
+      setActiveIndex((currentIndex) => (
+        currentIndex + (event.key === "ArrowRight" ? 1 : -1) + backdrops.length
+      ) % backdrops.length);
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [backdrops.length, isOpen]);
+
+  // Заранее загружаем соседние кадры, чтобы листание не ждало загрузки.
+  useEffect(() => {
+    if (!isOpen || backdrops.length < 2) return;
+
+    const nextImage = backdrops[(activeIndex + 1) % backdrops.length];
+    const previousImage = backdrops[(activeIndex - 1 + backdrops.length) % backdrops.length];
+    [nextImage, previousImage].forEach((image) => {
+      if (!image) return;
+      const preload = new window.Image();
+      preload.src = image.fullSize;
+    });
+  }, [activeIndex, backdrops, isOpen]);
+
   if (backdrops.length === 0) return null;
 
-  const activeImage = backdrops[activeIndex];
+  const safeIndex = activeIndex % backdrops.length;
+  const activeImage = backdrops[safeIndex];
 
   function showImage(index) {
     setActiveIndex(index);
-    dialogRef.current?.showModal();
+    setIsOpen(true);
+  }
+
+  function closeGallery() {
+    setIsOpen(false);
   }
 
   function moveImage(direction) {
-    setActiveIndex((currentIndex) => (currentIndex + direction + backdrops.length) % backdrops.length);
+    setActiveIndex((currentIndex) => (
+      currentIndex + direction + backdrops.length
+    ) % backdrops.length);
   }
 
-  function handleDialogKeyDown(event) {
-    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+  function handleTouchStart(event) {
+    const touch = event.changedTouches[0];
+    touchStartRef.current = touch ? { x: touch.clientX, y: touch.clientY } : null;
+  }
 
-    event.preventDefault();
-    moveImage(event.key === "ArrowRight" ? 1 : -1);
+  function handleTouchEnd(event) {
+    const start = touchStartRef.current;
+    touchStartRef.current = null;
+    if (!start) return;
+
+    const touch = event.changedTouches[0];
+    if (!touch) return;
+
+    const deltaX = touch.clientX - start.x;
+    const deltaY = touch.clientY - start.y;
+    if (Math.abs(deltaX) < 40 || Math.abs(deltaX) < Math.abs(deltaY)) return;
+
+    moveImage(deltaX < 0 ? 1 : -1);
   }
 
   return (
@@ -239,18 +305,21 @@ function GallerySection({ images, mediaType }) {
       <dialog
         className="movie-details__lightbox"
         ref={dialogRef}
+        tabIndex={-1}
         aria-labelledby="movie-details-lightbox-title"
-        onKeyDown={handleDialogKeyDown}
+        onClose={closeGallery}
+        onTouchStart={handleTouchStart}
+        onTouchEnd={handleTouchEnd}
         onClick={(event) => {
-          if (event.target === dialogRef.current) dialogRef.current.close();
+          if (event.target === dialogRef.current) closeGallery();
         }}
       >
         <button
           className="movie-details__lightbox-close"
           type="button"
           aria-label="Закрыть галерею"
-          autoFocus
-          onClick={() => dialogRef.current?.close()}
+          ref={closeButtonRef}
+          onClick={closeGallery}
         >
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
             <path d="m6 6 12 12M18 6 6 18" />
@@ -267,9 +336,17 @@ function GallerySection({ images, mediaType }) {
           </svg>
         </button>
         <figure className="movie-details__lightbox-figure">
-          <img src={activeImage.fullSize} alt="Кадр из фильма" width={activeImage.width} height={activeImage.height} />
+          <img
+            key={activeImage.key}
+            src={activeImage.fullSize}
+            alt="Кадр из фильма"
+            width={activeImage.width}
+            height={activeImage.height}
+            draggable="false"
+            decoding="async"
+          />
           <figcaption id="movie-details-lightbox-title">
-            Кадр {activeIndex + 1} из {backdrops.length}
+            Кадр {safeIndex + 1} из {backdrops.length}
           </figcaption>
         </figure>
         <button
@@ -520,10 +597,10 @@ function RecommendationsSection({ recommendations, mediaType }) {
   if (items.length === 0) return null;
 
   return (
-    <Section title={mediaType === "tv" ? "Похожие сериалы" : "Рекомендации"} className="movie-details__section--recommendations">
+    <Section title={mediaType === "tv" ? "Похожие сериалы" : "Похожие фильмы"} className="movie-details__section--recommendations">
       <div className="movie-details__scroll-header">
-        <p className="movie-details__scroll-hint">{mediaType === "tv" ? "Ещё сериалы для просмотра" : "Ещё фильмы для просмотра"}</p>
-        <ScrollControls targetRef={recommendationsRef} label="Рекомендации" />
+        <p className="movie-details__scroll-hint">{mediaType === "tv" ? "Ещё сериалы для просмотра" : "Если понравился этот фильм"}</p>
+        <ScrollControls targetRef={recommendationsRef} label="Похожие" />
       </div>
       <div className="movie-details__recommendations-viewport" ref={recommendationsRef} tabIndex="0" aria-label="Рекомендованные фильмы">
         <div className="movie-details__recommendations">
@@ -536,20 +613,20 @@ function RecommendationsSection({ recommendations, mediaType }) {
   );
 }
 
-export function MediaDetailsSections({ media, collection, mediaType = "movie", children }) {
+export function MediaDetailsSections({ media, collection, mediaType = "movie", children, showWatch = false }) {
   const hasTrailer = Boolean(getTrailer(media.videos));
   const hasBackdrops = Array.isArray(media.images?.backdrops) && media.images.backdrops.length > 0;
 
   return (
     <div className="movie-details movie-details--cast-first">
-      <CastSection credits={media.credits} />
-      <WatchSection media={media} mediaType={mediaType} />
+      {showWatch && <WatchSection media={media} mediaType={mediaType} />}
       {(hasTrailer || hasBackdrops) && (
         <div className={`movie-details__media-row${hasTrailer && hasBackdrops ? " movie-details__media-row--split" : ""}`}>
           <TrailerSection videos={media.videos} mediaType={mediaType} />
           <GallerySection images={media.images} mediaType={mediaType} />
         </div>
       )}
+      <CastSection credits={media.credits} />
       {children}
       {mediaType === "movie" && <FranchiseSection media={media} collection={collection} />}
       <RecommendationsSection recommendations={media.recommendations} mediaType={mediaType} />

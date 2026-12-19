@@ -14,14 +14,20 @@ export function readGuestFavorites() {
     const raw = window.localStorage.getItem(GUEST_FAVORITES_KEY);
     const parsed = raw === null ? [] : JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
-    return parsed.filter(
-      (item) =>
-        item !== null
-        && typeof item === "object"
-        && (item.media_type === "movie" || item.media_type === "tv")
-        && Number.isInteger(item.source_id)
-        && item.source_id > 0,
-    );
+    return parsed
+      .filter(
+        (item) =>
+          item !== null
+          && typeof item === "object"
+          && (item.media_type === "movie" || item.media_type === "tv")
+          && Number.isInteger(item.source_id)
+          && item.source_id > 0,
+      )
+      .map((item) => ({
+        media_type: item.media_type,
+        source_id: item.source_id,
+        added_at: typeof item.added_at === "string" ? item.added_at : new Date().toISOString(),
+      }));
   } catch {
     return [];
   }

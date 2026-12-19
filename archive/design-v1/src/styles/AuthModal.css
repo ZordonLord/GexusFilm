@@ -1,0 +1,84 @@
+/* Модальное окно входа/регистрации */
+
+.auth-modal {
+  width: min(100% - 32px, 500px);
+  max-width: 500px;
+  max-height: calc(100dvh - 40px);
+  margin: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  overflow: visible;
+}
+
+.auth-modal::backdrop {
+  background: rgba(4, 8, 16, 0.74);
+  backdrop-filter: blur(5px);
+}
+
+.auth-modal__body {
+  position: relative;
+  max-height: calc(100dvh - 40px);
+  overflow-y: auto;
+  border-radius: var(--radius-xl);
+  overscroll-behavior: contain;
+}
+
+.auth-modal .auth-card {
+  width: 100%;
+  max-width: none;
+  padding: clamp(24px, 5vw, 38px);
+}
+
+.auth-modal__close {
+  position: absolute;
+  z-index: 2;
+  top: 14px;
+  right: 14px;
+  display: inline-grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: rgba(9, 18, 38, 0.72);
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.auth-modal__close:hover {
+  color: #fff;
+  background: var(--surface-raised);
+}
+
+.auth-modal__close:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.auth-modal__close svg {
+  width: 18px;
+  height: 18px;
+}
+
+.auth-card__back--button {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--focus-ring);
+  font: inherit;
+  cursor: pointer;
+}
+
+@media (max-width: 560px) {
+  .auth-modal {
+    width: calc(100% - 16px);
+    max-height: calc(100dvh - 16px);
+  }
+
+  .auth-modal__body {
+    max-height: calc(100dvh - 16px);
+  }
+}

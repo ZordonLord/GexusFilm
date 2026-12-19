@@ -1,0 +1,101 @@
+.cookie-consent {
+  position: fixed;
+  z-index: 900;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  border-top: 1px solid var(--border);
+  background: var(--surface-overlay);
+  backdrop-filter: var(--backdrop);
+  -webkit-backdrop-filter: var(--backdrop);
+  padding: var(--space-4) var(--space-6) calc(var(--space-4) + env(safe-area-inset-bottom));
+}
+
+.cookie-consent__inner {
+  display: flex;
+  width: min(100%, 1280px);
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-inline: auto;
+}
+
+.cookie-consent__text {
+  max-width: 780px;
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: .875rem;
+  line-height: 1.5;
+}
+
+.cookie-consent__actions {
+  display: flex;
+  flex: 0 0 auto;
+  gap: var(--space-3);
+}
+
+.cookie-consent__accept,
+.cookie-consent__decline {
+  min-height: 44px;
+  padding: 0 var(--space-6);
+  border-radius: var(--radius-pill);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background var(--duration-fast) var(--ease-standard), border-color var(--duration-fast) var(--ease-standard);
+}
+
+.cookie-consent__accept {
+  border: 0;
+  background: var(--primary);
+  color: #fff;
+}
+
+.cookie-consent__accept:hover {
+  background: var(--primary-hover);
+}
+
+.cookie-consent__decline {
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text);
+}
+
+.cookie-consent__decline:hover {
+  border-color: var(--border-hover);
+  background: var(--surface-hover);
+}
+
+.cookie-consent__accept:focus-visible,
+.cookie-consent__decline:focus-visible {
+  outline: 3px solid var(--focus-ring-contrast);
+  outline-offset: 3px;
+}
+
+body.has-cookie-consent {
+  padding-bottom: 96px;
+}
+
+@media (max-width: 700px) {
+  .cookie-consent {
+    padding-inline: var(--space-4);
+  }
+
+  .cookie-consent__inner {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .cookie-consent__actions {
+    flex-direction: column-reverse;
+  }
+
+  .cookie-consent__accept,
+  .cookie-consent__decline {
+    width: 100%;
+  }
+
+  body.has-cookie-consent {
+    padding-bottom: 232px;
+  }
+}

@@ -7,6 +7,7 @@ import { getLatestComments } from "../services/api";
 import { formatCommentDate, truncateComment } from "../utils/comments";
 import { getMediaRoute } from "../utils/media";
 import { getTmdbImageUrl } from "../utils/tmdbImage";
+import PosterPlaceholder from "./PosterPlaceholder";
 
 export default function LatestComments() {
   const [items, setItems] = useState([]);
@@ -86,7 +87,7 @@ export default function LatestComments() {
                   loading="lazy"
                 />
               ) : (
-                <span className="latest-comments__poster latest-comments__poster--empty" aria-hidden="true">?</span>
+                <PosterPlaceholder className="latest-comments__poster latest-comments__poster--empty" ariaHidden />
               )}
               <span className="latest-comments__content">
                 <span className="latest-comments__media">

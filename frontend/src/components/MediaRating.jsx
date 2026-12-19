@@ -21,20 +21,29 @@ function votesWord(count) {
   return "голосов";
 }
 
-export default function MediaRating({ mediaType, mediaId }) {
+export default function MediaRating({ mediaType, mediaId, onSummaryChange }) {
   const { user } = useAuth();
   const [summary, setSummary] = useState(null);
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState("");
 
+  function applySummary(nextSummary) {
+    setSummary(nextSummary);
+    onSummaryChange?.(nextSummary);
+  }
+
   useEffect(() => {
     let active = true;
     getMediaRatings(mediaType, mediaId)
-      .then((data) => { if (active) setSummary(data); })
+      .then((data) => {
+        if (!active) return;
+        setSummary(data);
+        onSummaryChange?.(data);
+      })
       .catch(() => { if (active) setMessage("Не удалось загрузить оценки."); });
 
     return () => { active = false; };
-  }, [mediaType, mediaId, user]);
+  }, [mediaType, mediaId, user, onSummaryChange]);
 
   async function selectRating(value) {
     if (!user) {
@@ -46,7 +55,7 @@ export default function MediaRating({ mediaType, mediaId }) {
     setPending(true);
     setMessage("");
     try {
-      setSummary(await rateMedia(mediaType, mediaId, value));
+      applySummary(await rateMedia(mediaType, mediaId, value));
       setMessage("Оценка сохранена.");
     } catch {
       setMessage("Не удалось сохранить оценку. Попробуйте ещё раз.");
@@ -60,7 +69,7 @@ export default function MediaRating({ mediaType, mediaId }) {
     setPending(true);
     setMessage("");
     try {
-      setSummary(await deleteRating(mediaType, mediaId));
+      applySummary(await deleteRating(mediaType, mediaId));
       setMessage("Оценка удалена.");
     } catch {
       setMessage("Не удалось удалить оценку. Попробуйте ещё раз.");

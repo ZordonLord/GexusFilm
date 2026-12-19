@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 
 import { getTmdbImageUrl } from "../utils/tmdbImage";
+import PosterPlaceholder from "./PosterPlaceholder";
 
 import "../styles/GuestFavoritesModal.css";
 
@@ -75,9 +76,7 @@ export default function GuestFavoritesModal({
                       loading="lazy"
                     />
                   ) : (
-                    <div className="guest-favorites-modal__poster guest-favorites-modal__poster--empty" aria-hidden="true">
-                      ?
-                    </div>
+                    <PosterPlaceholder className="guest-favorites-modal__poster guest-favorites-modal__poster--empty" ariaHidden />
                   )}
                   <span className="guest-favorites-modal__item-title">{title}</span>
                 </li>

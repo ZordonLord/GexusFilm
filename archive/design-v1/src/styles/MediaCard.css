@@ -1,0 +1,392 @@
+/* MediaCard — горизонтальная карточка с постером и описанием. */
+
+.media-card-link {
+  --media-card-radius: var(--radius-lg);
+  container-type: inline-size;
+  container-name: media-card;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+}
+
+.media-card {
+  display: grid;
+  grid-template-columns: minmax(112px, 32%) minmax(0, 1fr);
+  min-width: 0;
+  min-height: 260px;
+  overflow: clip;
+  border: 1px solid var(--border);
+  border-radius: var(--media-card-radius);
+  background: linear-gradient(135deg, rgba(30, 41, 59, 0.92), rgba(15, 23, 42, 0.98));
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.2);
+  transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+}
+
+.media-card-link:hover .media-card {
+  transform: translateY(-2px);
+  border-color: var(--border-hover);
+  box-shadow: 0 18px 36px rgba(0, 0, 0, 0.32);
+}
+
+.media-card-link:focus-visible .media-card {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 3px;
+}
+
+.media-card__poster-wrapper {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 100%;
+  overflow: clip;
+  background: #111827;
+}
+
+.media-card__poster {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 220ms ease, filter 180ms ease;
+}
+
+.media-card__poster.is-loaded {
+  opacity: 1;
+}
+
+.media-card-link:hover .media-card__poster.is-loaded {
+  filter: saturate(1.08) brightness(0.88);
+}
+
+.media-card__poster-placeholder,
+.media-card__skeleton {
+  position: absolute;
+  inset: 0;
+}
+
+.media-card__poster-placeholder {
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle at 30% 20%, rgba(34, 211, 238, 0.16), transparent 42%), linear-gradient(145deg, #1e293b, #0f172a);
+  color: rgba(148, 163, 184, 0.58);
+}
+
+.media-card__poster-placeholder svg {
+  width: 30%;
+  min-width: 28px;
+  max-width: 52px;
+}
+
+.media-card__skeleton,
+.skeleton-text {
+  background: linear-gradient(110deg, rgba(51, 65, 85, 0.75) 8%, rgba(71, 85, 105, 0.4) 18%, rgba(51, 65, 85, 0.75) 33%);
+  background-size: 200% 100%;
+  animation: media-card-shimmer 1.5s linear infinite;
+}
+
+@keyframes media-card-shimmer {
+  to { background-position-x: -200%; }
+}
+
+.media-card__content {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 12px;
+  padding: clamp(16px, 2.5cqi, 28px);
+}
+
+.media-card__heading {
+  min-width: 0;
+}
+
+.media-card__title {
+  display: -webkit-box;
+  margin: 0;
+  overflow: clip;
+  color: var(--text);
+  font-size: clamp(1.05rem, 2.5cqi, 1.65rem);
+  font-weight: 800;
+  line-height: 1.12;
+  letter-spacing: -0.025em;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.media-card__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.media-card__rating {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: #fbbf24;
+}
+
+.media-card__rating svg {
+  width: 13px;
+  height: 13px;
+}
+
+.media-card__genres {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.media-card__genre {
+  max-width: 100%;
+  overflow: hidden;
+  padding: 5px 9px;
+  border: 1px solid rgba(34, 211, 238, 0.18);
+  border-radius: 999px;
+  background: rgba(34, 211, 238, 0.08);
+  color: #a5f3fc;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.media-card__overview {
+  display: -webkit-box;
+  margin: 0;
+  overflow: clip;
+  color: var(--text-secondary);
+  font-size: clamp(0.78rem, 1.35cqi, 0.9375rem);
+  line-height: 1.55;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  line-clamp: 4;
+}
+
+.media-card__action {
+  display: inline-flex;
+  width: fit-content;
+  min-height: 40px;
+  align-items: center;
+  gap: 8px;
+  margin-block-start: auto;
+  padding: 0 14px;
+  border: 1px solid rgba(34, 211, 238, 0.28);
+  border-radius: 10px;
+  background: rgba(8, 145, 178, 0.18);
+  color: #cffafe;
+  font-size: 0.8125rem;
+  font-weight: 800;
+  transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease;
+}
+
+.media-card--dense {
+  grid-template-columns: minmax(96px, 26%) minmax(0, 1fr);
+  min-height: 190px;
+}
+
+.media-card--dense .media-card__content {
+  gap: 10px;
+  padding: 18px clamp(16px, 2.5cqi, 24px);
+}
+
+.media-card--dense .media-card__action {
+  margin-block-start: 0;
+}
+
+.media-card-link:hover .media-card__action {
+  border-color: rgba(34, 211, 238, 0.5);
+  background: rgba(8, 145, 178, 0.34);
+  color: #fff;
+}
+
+.media-card__action svg {
+  width: 15px;
+  height: 15px;
+  transition: transform 180ms ease;
+}
+
+.media-card-link:hover .media-card__action svg {
+  transform: translateX(2px);
+}
+
+/* Компактная poster-first карточка используется в рядах главной и grid-каталоге. */
+.media-card-link--compact .media-card {
+  display: block;
+  width: 100%;
+  min-height: 0;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  box-shadow: none;
+}
+
+.media-card-link--compact .media-card__poster-wrapper {
+  position: relative;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 2 / 3;
+  min-height: 0;
+  border: 0;
+  border-radius: 14px;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.24);
+}
+
+.media-card__poster-meta {
+  position: absolute;
+  right: 8px;
+  top: 8px;
+  left: 8px;
+  z-index: 2;
+  display: inline-flex;
+  min-height: 26px;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: rgba(2, 8, 23, 0.58);
+  box-shadow: 0 5px 16px rgba(0, 0, 0, 0.3);
+  color: #e2e8f0;
+  font-size: 0.6875rem;
+  font-weight: 750;
+  line-height: 1;
+  text-align: center;
+  backdrop-filter: blur(8px);
+}
+
+.media-card__poster-meta .media-card__rating {
+  color: #fde68a;
+}
+
+.media-card__poster-meta .media-card__rating svg {
+  width: 11px;
+  height: 11px;
+}
+
+.media-card-link--compact .media-card__content {
+  display: block;
+  padding: 10px 2px 0;
+}
+
+.media-card-link--compact .media-card__skeleton {
+  width: 100%;
+  height: 100%;
+}
+
+.media-card-link--compact .media-card__title {
+  font-size: 0.975rem;
+  line-height: 1.25;
+}
+
+.media-card-link--compact .media-card__meta {
+  gap: 5px;
+  margin-top: 5px;
+  font-size: 0.75rem;
+}
+
+.media-card-link--compact .media-card__meta--compact-hidden {
+  display: none;
+}
+
+.media-card-link--compact .media-card__genres--compact {
+  display: flex;
+  margin-top: 6px;
+  gap: 4px;
+}
+
+.media-card-link--compact .media-card__genres--compact .media-card__genre {
+  padding: 3px 6px;
+  font-size: 0.625rem;
+}
+
+.media-card-link--compact .media-card__rating svg {
+  width: 11px;
+  height: 11px;
+}
+
+.media-card-link--compact .media-card__action {
+  display: none;
+}
+
+.media-card-link--compact:hover .media-card__poster-wrapper {
+  border-color: rgba(147, 197, 253, 0.6);
+  box-shadow: 0 16px 32px rgba(0, 0, 0, 0.38);
+  transform: translateY(-3px);
+}
+
+.media-card-link--compact .media-card__poster-wrapper {
+  transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+}
+
+.skeleton-text {
+  flex: 0 0 auto;
+  height: 11px;
+  border-radius: 999px;
+}
+
+.skeleton-text--title { width: 72%; height: 22px; }
+.skeleton-text--meta { width: 48%; }
+.skeleton-text--genres { width: 62%; }
+.skeleton-text--overview { width: 96%; }
+.skeleton-text--overview-short { width: 68%; }
+.skeleton-text--action { width: 104px; height: 40px; margin-block-start: auto; border-radius: 10px; }
+
+@container media-card (max-width: 360px) {
+  .media-card {
+    grid-template-columns: minmax(112px, 32%) minmax(0, 1fr);
+    min-height: 210px;
+  }
+
+  .media-card__content {
+    gap: 8px;
+    padding: 13px;
+  }
+
+  .media-card__overview {
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+  }
+
+  .media-card__action {
+    min-height: 36px;
+    padding-inline: 11px;
+    font-size: 0.75rem;
+  }
+}
+
+@container media-card (max-width: 260px) {
+  .media-card__genres,
+  .media-card__overview {
+    display: none;
+  }
+
+  .media-card__content {
+    justify-content: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .media-card__skeleton,
+  .skeleton-text {
+    animation: none;
+  }
+
+  .media-card,
+  .media-card__poster,
+  .media-card__action,
+  .media-card__action svg {
+    transition: none;
+  }
+}

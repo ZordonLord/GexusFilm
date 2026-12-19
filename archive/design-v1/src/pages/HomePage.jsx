@@ -1,0 +1,223 @@
+// Главная страница
+
+import { useEffect, useState } from "react";
+
+import Header from "../components/Header";
+import Sidebar from "../components/Sidebar";
+import Footer from "../components/Footer";
+import Hero from "../components/Hero";
+import MediaRow from "../components/MediaRow";
+import LatestComments from "../components/LatestComments";
+
+import {
+  getTopRatedMovies,
+  getTrendingMoviesWeek,
+  getNewMovies,
+  getTopRatedTv,
+  getTrendingTvWeek,
+  getNewTv,
+} from "../services/api";
+
+import "../styles/HomePage.css";
+
+export default function HomePage() {
+  const [topRatedMovies, setTopRatedMovies] = useState([]);
+  const [trendingMoviesWeek, setTrendingMoviesWeek] = useState([]);
+  const [newMovies, setNewMovies] = useState([]);
+  const [topRatedTv, setTopRatedTv] = useState([]);
+  const [trendingTvWeek, setTrendingTvWeek] = useState([]);
+  const [newTv, setNewTv] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
+  const [heroIndex, setHeroIndex] = useState(0);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadData() {
+      setLoading(true);
+      setError(false);
+
+      const requests = [
+        getTopRatedMovies(),
+        getTrendingMoviesWeek(),
+        getNewMovies(),
+        getTopRatedTv(),
+        getTrendingTvWeek(),
+        getNewTv(),
+      ];
+
+      try {
+        const results = await Promise.allSettled(requests);
+
+        if (cancelled) {
+          return;
+        }
+
+        const getResults = (index) => (
+          results[index].status === "fulfilled"
+            ? results[index].value?.results || []
+            : []
+        );
+
+        setTopRatedMovies(getResults(0));
+        setTrendingMoviesWeek(getResults(1));
+        setNewMovies(getResults(2));
+        setTopRatedTv(getResults(3));
+        setTrendingTvWeek(getResults(4));
+        setNewTv(getResults(5));
+
+        if (results.every((result) => result.status === "rejected")) {
+          setError(true);
+        }
+      } catch (loadError) {
+        console.error(loadError);
+        setError(true);
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    }
+
+    loadData();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [reloadKey]);
+
+  const heroItems = [
+    ...trendingMoviesWeek.map((item) => ({ ...item, media_type: item.media_type || "movie" })),
+    ...trendingTvWeek.map((item) => ({ ...item, media_type: item.media_type || "tv" })),
+  ];
+
+  const hasContent = [
+    topRatedMovies,
+    trendingMoviesWeek,
+    newMovies,
+    topRatedTv,
+    trendingTvWeek,
+    newTv,
+  ].some((items) => items.length > 0);
+
+  const activeHeroIndex = Math.min(heroIndex, Math.max(heroItems.length - 1, 0));
+
+  const handleRetry = () => setReloadKey((key) => key + 1);
+
+  return (
+    <div className="home-page-shell">
+      <Header />
+
+      <div className="home-page-shell__body">
+        <Sidebar />
+
+        <main className="home-page-shell__main" id="main-content" tabIndex="-1">
+          <section className="home-page__intro" aria-label="О каталоге GexusFilm">
+            <h1>Фильмы и сериалы: каталог, подборки и описания</h1>
+            <p>Находите, что посмотреть, и изучайте актуальные описания фильмов и сериалов.</p>
+          </section>
+          <div className="home-page__top">
+            <Hero
+              items={heroItems}
+              loading={loading}
+              error={error}
+              onRetry={handleRetry}
+              activeIndex={activeHeroIndex}
+              onActiveIndexChange={setHeroIndex}
+              compact
+            />
+
+            <section className="latest-comments" aria-labelledby="latest-comments-title">
+            <div className="latest-comments__header">
+              <div>
+                <span className="latest-comments__eyebrow">Сообщество</span>
+                <h2 id="latest-comments-title">Последние комментарии</h2>
+              </div>
+            </div>
+            <LatestComments />
+            </section>
+          </div>
+
+          {!(error && !hasContent) && (
+            <div className="home-page__rows">
+              {error && (
+                <p className="home-page__partial-error" role="status">
+                  Часть подборок временно недоступна. Уже загруженные разделы остаются доступны.
+                </p>
+              )}
+
+            <MediaRow
+                title="Популярные фильмы"
+                items={topRatedMovies}
+                mediaType="movie"
+                loading={loading}
+                compact
+                showOverlayControls={false}
+                titleHref="/movies?sort_by=popularity.desc"
+              />
+
+              <MediaRow
+                title="Популярные сериалы"
+                items={topRatedTv}
+                mediaType="tv"
+                loading={loading}
+                compact
+                showOverlayControls={false}
+                titleHref="/tv?sort_by=popularity.desc"
+              />
+
+              <MediaRow
+                title="Новые фильмы"
+                items={newMovies}
+                mediaType="movie"
+                loading={loading}
+                compact
+                showOverlayControls={false}
+                titleHref="/movies?sort_by=year.desc"
+              />
+
+              <MediaRow
+                title="Новые сериалы"
+                items={newTv}
+                mediaType="tv"
+                loading={loading}
+                compact
+                showOverlayControls={false}
+                titleHref="/tv?sort_by=year.desc"
+              />
+
+              <MediaRow
+                title="Фильмы в тренде за неделю"
+                items={trendingMoviesWeek}
+                mediaType="movie"
+                loading={loading}
+                compact
+                showOverlayControls={false}
+                titleHref="/discover?type=movie"
+              />
+
+              <MediaRow
+                title="Сериалы в тренде за неделю"
+                items={trendingTvWeek}
+                mediaType="tv"
+                loading={loading}
+                compact
+                showOverlayControls={false}
+                titleHref="/discover?type=tv"
+              />
+
+              {!loading && !hasContent && (
+                <section className="home-page__state" role="status">
+                  <h2>Подборки пока пусты</h2>
+                  <p>Откройте каталог, чтобы найти фильм или сериал самостоятельно.</p>
+                </section>
+              )}
+            </div>
+          )}
+
+          <Footer />
+        </main>
+      </div>
+    </div>
+  );
+}

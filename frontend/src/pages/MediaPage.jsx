@@ -1,7 +1,7 @@
 // Универсальная страница медиа (фильм / сериал)
 
 import { useEffect, useState } from "react";
-import { useLocation, useNavigate, useParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 
 import { getMovie, getMovieCollection, getTvShow, recordMediaVisit } from "../services/api";
 import { getMediaRoute, parseMediaId } from "../utils/media";
@@ -12,8 +12,8 @@ import Header from "../components/Header";
 import Sidebar from "../components/Sidebar";
 import Footer from "../components/Footer";
 import MediaHero from "../components/MediaHero";
+import { MediaFactsCard, MediaTagsCard, MediaWatchCard } from "../components/MediaSidebar";
 import DeferredSection from "../components/DeferredSection";
-import MediaRating from "../components/MediaRating";
 import EpisodeProgress from "../components/EpisodeProgress";
 import MovieDetailsSections, { MediaDetailsSections } from "../components/MovieDetailsSections";
 import CommentsSection from "../components/CommentsSection";
@@ -171,32 +171,51 @@ export default function MediaPage() {
               "--media-backdrop-image": `url("${backdropUrl}")`,
             } : undefined}
           >
+            <nav className="media-breadcrumbs" aria-label="Хлебные крошки">
+              <Link to="/">
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M3 10.5 12 3l9 7.5M5.5 9.5V20h13V9.5" />
+                </svg>
+                Главная
+              </Link>
+              <span aria-hidden="true">/</span>
+              <Link to={type === "tv" ? "/tv" : "/movies"}>{type === "tv" ? "Сериалы" : "Фильмы"}</Link>
+              <span aria-hidden="true">/</span>
+              <span aria-current="page">{title}</span>
+            </nav>
+
             <MediaHero media={media} type={type} />
 
-            <div className="media-library-panel">
-              <MediaRating key={`rating-${mediaId}`} mediaType={type} mediaId={Number(mediaId)} />
-              {type === "tv" && <EpisodeProgress key={`progress-${mediaId}`} media={media} />}
+            <div className="media-content-layout">
+              <div className="media-main-column">
+                {type === "movie" && (
+                  <DeferredSection minHeight={360}>
+                    <MovieDetailsSections media={media} collection={collection}>
+                      <DeferredSection minHeight={200} rootMargin="200px 0px">
+                        <CommentsSection mediaType={type} mediaId={Number(mediaId)} />
+                      </DeferredSection>
+                    </MovieDetailsSections>
+                  </DeferredSection>
+                )}
+
+                {type === "tv" && (
+                  <DeferredSection minHeight={360}>
+                    <MediaDetailsSections media={media} mediaType="tv">
+                      <DeferredSection minHeight={200} rootMargin="200px 0px">
+                        <CommentsSection mediaType={type} mediaId={Number(mediaId)} />
+                      </DeferredSection>
+                    </MediaDetailsSections>
+                  </DeferredSection>
+                )}
+              </div>
+
+              <aside className="media-side-column" aria-label="Дополнительная информация">
+                <MediaWatchCard media={media} mediaType={type} />
+                {type === "tv" && <EpisodeProgress key={`progress-${mediaId}`} media={media} />}
+                <MediaFactsCard media={media} mediaType={type} />
+                <MediaTagsCard media={media} mediaType={type} />
+              </aside>
             </div>
-
-            {type === "movie" && (
-              <DeferredSection minHeight={360}>
-                <MovieDetailsSections media={media} collection={collection}>
-                  <DeferredSection minHeight={200} rootMargin="200px 0px">
-                    <CommentsSection mediaType={type} mediaId={Number(mediaId)} />
-                  </DeferredSection>
-                </MovieDetailsSections>
-              </DeferredSection>
-            )}
-
-            {type === "tv" && (
-              <DeferredSection minHeight={360}>
-                <MediaDetailsSections media={media} mediaType="tv">
-                  <DeferredSection minHeight={200} rootMargin="200px 0px">
-                    <CommentsSection mediaType={type} mediaId={Number(mediaId)} />
-                  </DeferredSection>
-                </MediaDetailsSections>
-              </DeferredSection>
-            )}
           </div>
 
           <Footer />

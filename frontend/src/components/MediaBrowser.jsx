@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 
 import MediaCard from "./MediaCard";
+import PosterPlaceholder from "./PosterPlaceholder";
 import SkeletonCard from "./SkeletonCard";
 import { getMediaId, getMediaKey, getMediaTitle } from "../utils/media";
 import { getTmdbImageUrl } from "../utils/tmdbImage";
@@ -95,11 +96,7 @@ function PersonCard({ person }) {
       <article className="media-card media-card--person">
         <div className="media-card__poster-wrapper media-card__poster-wrapper--person">
           {profile ? <img className="media-card__poster is-loaded" src={profile} alt="" loading="lazy" /> : (
-            <div className="media-card__poster-placeholder" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M20 21a8 8 0 0 0-16 0m8-10a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z" />
-              </svg>
-            </div>
+            <PosterPlaceholder className="media-card__poster-placeholder" ariaHidden />
           )}
         </div>
         <div className="media-card__content">

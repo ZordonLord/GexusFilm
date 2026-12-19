@@ -1,9 +1,11 @@
 import { test, expect } from "@playwright/test";
 
-import { loadFixture } from "./helpers/mockApi";
-import { expectNoPageErrors, preparePage } from "./helpers/setup";
+import { loadFixture, mockUser } from "./helpers/mockApi";
+import { expectNoHorizontalOverflow, expectNoPageErrors, preparePage } from "./helpers/setup";
 
 const trending = loadFixture("trending.json");
+const topRated = loadFixture("topRated.json");
+const movie = loadFixture("movie-550.json");
 
 test.describe("home", () => {
   test("renders hero, rows and empty comments", async ({ page }) => {
@@ -41,5 +43,143 @@ test.describe("home", () => {
     await expect(page.locator("#home-hero-title")).toHaveText(trending.results[0].title);
 
     expect(errors.filter((message) => !message.includes("503"))).toEqual([]);
+  });
+
+  test("shows up to three genres and favorite/list actions on cards", async ({ page }) => {
+    const errors = await preparePage(page, { cookieConsent: "accepted" });
+
+    await page.goto("/");
+
+    const firstCard = page.locator(".home-main .media-card-shell--compact").first();
+    await expect(firstCard).toBeVisible();
+    const genresText = await firstCard.locator(".media-card__genres-text").textContent();
+    const genres = genresText.split(" · ").filter(Boolean);
+    expect(genres.length).toBeGreaterThan(0);
+    expect(genres.length).toBeLessThanOrEqual(3);
+    await expect(firstCard.locator(".media-card__genres-text")).toBeVisible();
+
+    const title = (await firstCard.locator(".media-card__title").textContent()).trim();
+    const favoriteButton = firstCard.getByRole("button", { name: `Добавить «${title}» в список избранного` });
+    await expect(favoriteButton).toBeVisible();
+    await favoriteButton.click();
+    await expect(firstCard.getByRole("button", { name: `Убрать «${title}» из списка избранного` })).toBeVisible();
+
+    const collection = page.locator(".home-profile-card");
+    await expect(collection.getByRole("heading", { name: "Ваша коллекция" })).toBeVisible();
+    const favoritesLink = collection.getByRole("link", { name: /Избранное/ });
+    await expect(favoritesLink).toHaveAttribute("href", "/favorites");
+    await expect(favoritesLink.getByText("1", { exact: true })).toBeVisible();
+    await expect(collection.locator(".home-profile__favorites-list")).toContainText(title);
+    await expect(collection.locator(".home-profile__favorites-list")).toContainText("В избранном");
+
+    await expect(firstCard.getByRole("combobox")).toHaveCount(0);
+    await firstCard.getByRole("button", { name: `Войдите, чтобы добавить «${title}» в списки` }).click();
+    const authHint = page.locator(".media-card__auth-hint");
+    await expect(authHint).toBeVisible();
+    await expect(authHint).toContainText("Войдите или создайте аккаунт, чтобы добавлять фильмы в списки.");
+    await authHint.getByRole("button", { name: "Войти" }).click();
+    await expect(page.locator("dialog.auth-modal")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.locator("dialog.auth-modal")).toHaveCount(0);
+
+    await firstCard.getByRole("button", { name: `Убрать «${title}» из списка избранного` }).click();
+    await expect(firstCard.getByRole("button", { name: `Добавить «${title}» в список избранного` })).toBeVisible();
+    await expect(favoritesLink).toHaveCount(0);
+
+    expectNoPageErrors(errors);
+  });
+
+  test("lets authorized users manage list status from a card", async ({ page }) => {
+    const errors = await preparePage(page, { user: mockUser, cookieConsent: "accepted" });
+
+    await page.goto("/");
+
+    const firstCard = page.locator(".home-main .media-card-shell--compact").first();
+    await expect(firstCard).toBeVisible();
+    const title = (await firstCard.locator(".media-card__title").textContent()).trim();
+
+    await expect(firstCard.getByRole("button", { name: `Добавить «${title}» в список избранного` })).toBeVisible();
+    await firstCard.getByRole("button", { name: `Добавить «${title}» в список избранного` }).click();
+    await expect(firstCard.getByRole("button", { name: `Убрать «${title}» из списка избранного` })).toBeVisible();
+
+    const listSelect = firstCard.getByRole("combobox", { name: /^Список для/ });
+    await expect(listSelect).toBeVisible();
+    await listSelect.selectOption("watched");
+    await expect(firstCard.locator(".media-card__action-button--watched")).toBeVisible();
+
+    const collection = page.locator(".home-profile-card");
+    await expect(collection.locator(".home-profile__favorites-list")).toContainText(title);
+    await expect(collection.locator(".home-profile__favorites-list")).toContainText("Просмотрено");
+
+    expectNoPageErrors(errors);
+  });
+
+  test("uses the cat logo when a poster is missing", async ({ page }) => {
+    const errors = await preparePage(page);
+    const responseWithoutPoster = {
+      ...topRated,
+      results: topRated.results.map((item, index) => (
+        index === 0 ? { ...item, poster_path: null } : item
+      )),
+    };
+    await page.route("**/api/movies/top-rated", (route) => route.fulfill({
+      status: 200,
+      contentType: "application/json; charset=utf-8",
+      body: JSON.stringify(responseWithoutPoster),
+    }));
+
+    await page.goto("/");
+
+    const firstCard = page.locator(".home-main .media-card-shell--compact").first();
+    const logo = firstCard.locator('.poster-placeholder img[src="/logo-mark.png"]');
+    await expect(logo).toBeVisible();
+    await expect(logo).toHaveAttribute("src", "/logo-mark.png");
+
+    expectNoPageErrors(errors);
+  });
+
+  test("shows recent favorites link and counter in the collection block", async ({ page }) => {
+    const errors = await preparePage(page, {
+      user: mockUser,
+      cookieConsent: "accepted",
+      favorites: ["movie:550"],
+    });
+
+    await page.goto("/");
+
+    const collection = page.locator(".home-profile-card");
+    await expect(collection.getByRole("heading", { name: "Ваша коллекция" })).toBeVisible();
+    const favoritesLink = collection.getByRole("link", { name: /Избранное/ });
+    await expect(favoritesLink).toHaveAttribute("href", "/favorites");
+    await expect(favoritesLink.getByText("1", { exact: true })).toBeVisible();
+    await expect(collection.locator(".home-profile__favorites-list")).toContainText(movie.title);
+
+    expectNoPageErrors(errors);
+  });
+
+  test("shows visitor statistics in the footer", async ({ page }) => {
+    const errors = await preparePage(page);
+
+    await page.goto("/");
+    await page.locator(".site-footer").scrollIntoViewIfNeeded();
+
+    const panel = page.locator(".site-footer__stats-panel");
+    await expect(panel).toBeVisible();
+    await expect(panel.getByRole("heading", { name: "GexusFilm в цифрах" })).toBeVisible();
+    await expect(panel).toContainText("Анонимная статистика Umami");
+
+    const cards = panel.locator(".site-footer__stat");
+    await expect(cards).toHaveCount(3);
+    await expect(cards.nth(0)).toContainText("Сейчас онлайн");
+    await expect(cards.nth(0)).toContainText("0");
+    await expect(cards.nth(1)).toContainText("За 24 часа");
+    await expect(cards.nth(1)).toContainText("6");
+    await expect(cards.nth(1)).toContainText("54");
+    await expect(cards.nth(2)).toContainText("За 30 дней");
+    await expect(cards.nth(2)).toContainText("63");
+    await expect(cards.nth(2)).toContainText("233");
+
+    await expectNoHorizontalOverflow(page);
+    expectNoPageErrors(errors);
   });
 });

@@ -43,15 +43,56 @@ function writeCachedStats(stats) {
   }
 }
 
-function StatCard({ label, value, meta, online = false }) {
+function ActivityIcon() {
   return (
-    <div className={`site-footer__stat${online ? " site-footer__stat--online" : ""}`}>
-      <span className="site-footer__stat-label">
-        {online ? <span className="site-footer__pulse" aria-hidden="true" /> : null}
-        {label}
-      </span>
-      <strong className="site-footer__stat-value">{value}</strong>
-      {meta ? <span className="site-footer__stat-meta">{meta}</span> : null}
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+      <path strokeLinecap="round" strokeLinejoin="round" d="M3 12h4l2.5-7 5 14 2.5-7h4" />
+    </svg>
+  );
+}
+
+function UsersIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+      <path strokeLinecap="round" strokeLinejoin="round" d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+      <circle cx="9" cy="7" r="4" />
+      <path strokeLinecap="round" strokeLinejoin="round" d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
+    </svg>
+  );
+}
+
+function ChartIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+      <path strokeLinecap="round" strokeLinejoin="round" d="M4 19V9m5.5 10V5M15 19v-7m5 7V8" />
+    </svg>
+  );
+}
+
+function StatsHeader() {
+  return (
+    <div className="site-footer__stats-head">
+      <div>
+        <span className="site-footer__stats-eyebrow">Статистика посещений</span>
+        <h2 className="site-footer__stats-title">GexusFilm в цифрах</h2>
+      </div>
+      <p className="site-footer__stats-note">Анонимная статистика Umami · обновляется раз в минуту</p>
+    </div>
+  );
+}
+
+function StatCard({ label, value, meta, icon, tone = "day", online = false }) {
+  return (
+    <div className={`site-footer__stat site-footer__stat--${tone}`}>
+      <span className="site-footer__stat-icon" aria-hidden="true">{icon}</span>
+      <div className="site-footer__stat-body">
+        <span className="site-footer__stat-label">
+          {online ? <span className="site-footer__pulse" aria-hidden="true" /> : null}
+          {label}
+        </span>
+        <strong className="site-footer__stat-value">{value}</strong>
+        {meta ? <span className="site-footer__stat-meta">{meta}</span> : null}
+      </div>
     </div>
   );
 }
@@ -98,11 +139,14 @@ export default function FooterStats() {
 
   if (!stats) {
     return (
-      <div className="site-footer__stats site-footer__stats--loading" aria-hidden="true">
-        <StatCard label="Сейчас онлайн" value="—" />
-        <StatCard label="За 24 часа" value="—" />
-        <StatCard label="За 30 дней" value="—" />
-      </div>
+      <section className="site-footer__stats-panel">
+        <StatsHeader />
+        <div className="site-footer__stats site-footer__stats--loading" aria-hidden="true">
+          <StatCard label="Сейчас онлайн" value="—" icon={<ActivityIcon />} tone="online" online />
+          <StatCard label="За 24 часа" value="—" icon={<UsersIcon />} tone="day" />
+          <StatCard label="За 30 дней" value="—" icon={<ChartIcon />} tone="month" />
+        </div>
+      </section>
     );
   }
 
@@ -110,23 +154,32 @@ export default function FooterStats() {
   const monthVisitors = formatNumber(stats.month?.visitors);
 
   return (
-    <div className="site-footer__stats" aria-label="Статистика посещений сайта">
-      <StatCard
-        label="Сейчас онлайн"
-        value={formatNumber(stats.online)}
-        meta={pluralize(stats.online, "посетитель", "посетителя", "посетителей")}
-        online
-      />
-      <StatCard
-        label="За 24 часа"
-        value={dayVisitors}
-        meta={`${pluralize(stats.day?.visitors ?? 0, "посетитель", "посетителя", "посетителей")} · ${formatNumber(stats.day?.pageviews)} ${pluralize(stats.day?.pageviews ?? 0, "просмотр", "просмотра", "просмотров")}`}
-      />
-      <StatCard
-        label="За 30 дней"
-        value={monthVisitors}
-        meta={`${pluralize(stats.month?.visitors ?? 0, "посетитель", "посетителя", "посетителей")} · ${formatNumber(stats.month?.pageviews)} ${pluralize(stats.month?.pageviews ?? 0, "просмотр", "просмотра", "просмотров")}`}
-      />
-    </div>
+    <section className="site-footer__stats-panel" aria-label="Статистика посещений сайта">
+      <StatsHeader />
+      <div className="site-footer__stats">
+        <StatCard
+          label="Сейчас онлайн"
+          value={formatNumber(stats.online)}
+          meta={pluralize(stats.online, "посетитель", "посетителя", "посетителей")}
+          icon={<ActivityIcon />}
+          tone="online"
+          online
+        />
+        <StatCard
+          label="За 24 часа"
+          value={dayVisitors}
+          meta={`${pluralize(stats.day?.visitors ?? 0, "посетитель", "посетителя", "посетителей")} · ${formatNumber(stats.day?.pageviews)} ${pluralize(stats.day?.pageviews ?? 0, "просмотр", "просмотра", "просмотров")}`}
+          icon={<UsersIcon />}
+          tone="day"
+        />
+        <StatCard
+          label="За 30 дней"
+          value={monthVisitors}
+          meta={`${pluralize(stats.month?.visitors ?? 0, "посетитель", "посетителя", "посетителей")} · ${formatNumber(stats.month?.pageviews)} ${pluralize(stats.month?.pageviews ?? 0, "просмотр", "просмотра", "просмотров")}`}
+          icon={<ChartIcon />}
+          tone="month"
+        />
+      </div>
+    </section>
   );
 }

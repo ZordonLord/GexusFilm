@@ -27,6 +27,13 @@ test.describe("media details", () => {
     await expect(page.getByRole("heading", { name: movie.title, level: 1 })).toBeVisible();
     await expect(page.getByRole("button", { name: "В избранное" })).toBeVisible();
     await expect(page.getByRole("link", { name: "Где смотреть" })).toBeVisible();
+    const watchSection = page.locator("#watch-section");
+    await expect(watchSection.getByRole("tab", { name: "Официальные источники" })).toBeVisible();
+    const searchTab = watchSection.getByRole("tab", { name: "Искать в интернете бесплатно" });
+    await expect(searchTab).toBeVisible();
+    await searchTab.click();
+    await expect(watchSection.getByText("Поисковый запрос")).toBeVisible();
+    await watchSection.getByRole("tab", { name: "Официальные источники" }).click();
     await expect(page.getByRole("heading", { name: "Ваша оценка" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Оценить на 5 из 5" })).toBeVisible();
     await page.locator(".deferred-section").first().scrollIntoViewIfNeeded();
@@ -37,6 +44,101 @@ test.describe("media details", () => {
       "href",
       "https://gexusfilm.net/movie/550-fight_club_1999",
     );
+
+    expectNoPageErrors(errors);
+  });
+
+  test("centers and enlarges the hero poster on mobile", async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== "mobile", "mobile layout only");
+    const errors = await preparePage(page);
+
+    await page.goto("/movie/550-fight_club_1999");
+    const poster = await page.locator(".media-hero__poster").boundingBox();
+    const hero = await page.locator(".media-hero").boundingBox();
+    expect(poster.width).toBeGreaterThanOrEqual(270);
+    const leftGap = poster.x - hero.x;
+    const rightGap = hero.x + hero.width - (poster.x + poster.width);
+    expect(Math.abs(leftGap - rightGap)).toBeLessThan(4);
+
+    expectNoPageErrors(errors);
+  });
+
+  test("shows the GexusFilm rating beside TMDB and places the rating block near the scores", async ({ page }) => {
+    const errors = await preparePage(page);
+
+    await page.goto("/movie/550-fight_club_1999");
+    const hero = page.locator(".media-hero");
+    const scoreBlocks = hero.locator(".media-hero__ratings .media-hero__score-block");
+    await expect(scoreBlocks).toHaveCount(2);
+    await expect(hero.getByText("Рейтинг TMDB", { exact: true })).toBeVisible();
+    await expect(hero.getByText("Рейтинг GexusFilm", { exact: true })).toBeVisible();
+    await expect(hero.locator(".media-hero__score--site span")).toHaveText("4.2");
+    await expect(hero.getByText("из 5 · 10 голосов", { exact: true })).toBeVisible();
+
+    const poster = await hero.locator(".media-hero__poster").boundingBox();
+    const ratings = await hero.locator(".media-hero__ratings").boundingBox();
+    const ratingCard = await hero.locator(".media-hero__rating").boundingBox();
+    const isMobileLayout = (page.viewportSize()?.width ?? 1280) <= 767;
+
+    if (isMobileLayout) {
+      expect(ratingCard.y).toBeGreaterThanOrEqual(ratings.y + ratings.height - 1);
+    } else {
+      expect(ratingCard.y).toBeGreaterThanOrEqual(poster.y + poster.height - 1);
+      expect(Math.abs(ratingCard.x - poster.x)).toBeLessThan(4);
+    }
+
+    expectNoPageErrors(errors);
+  });
+
+  test("scrolls to the watch block with its heading visible and highlights it", async ({ page }) => {
+    const errors = await preparePage(page);
+
+    await page.goto("/movie/550-fight_club_1999");
+    const watchCard = page.locator("#watch-section");
+    await page.getByRole("link", { name: "Где смотреть" }).click();
+
+    await expect(watchCard).toHaveClass(/media-watch-card--highlight/);
+    await expect.poll(async () => {
+      const heading = await page.locator("#media-watch-title").boundingBox();
+      const header = await page.locator(".site-header").boundingBox();
+      if (!heading || !header) return false;
+      const headerBottom = header.y + header.height;
+      return heading.y >= headerBottom && heading.y <= headerBottom + 80;
+    }).toBe(true);
+
+    await expect(watchCard).not.toHaveClass(/media-watch-card--highlight/, { timeout: 3000 });
+    expectNoPageErrors(errors);
+  });
+
+  test("opens the selected gallery frame and navigates between frames", async ({ page }) => {
+    const errors = await preparePage(page);
+
+    await page.goto("/movie/550-fight_club_1999");
+    await page.locator(".deferred-section").first().scrollIntoViewIfNeeded();
+    const gallery = page.locator(".movie-details__gallery");
+    await expect(gallery.locator("button")).toHaveCount(3);
+    const thirdFrame = gallery.getByRole("button", { name: "Открыть кадр 3 из 3" });
+    await thirdFrame.scrollIntoViewIfNeeded();
+    const scrollBefore = await page.evaluate(() => window.scrollY);
+    await thirdFrame.click();
+
+    const dialog = page.locator(".movie-details__lightbox");
+    await expect(dialog).toBeVisible();
+    await expect(dialog.locator("figcaption")).toHaveText("Кадр 3 из 3");
+    await expect(dialog.locator("figure img")).toHaveAttribute("src", /xRyINp9KfMLVjRiO5nCsoRDdvvF/);
+    expect(Math.abs((await page.evaluate(() => window.scrollY)) - scrollBefore)).toBeLessThan(5);
+
+    await dialog.getByRole("button", { name: "Следующий кадр" }).click();
+    await expect(dialog.locator("figcaption")).toHaveText("Кадр 1 из 3");
+    await dialog.getByRole("button", { name: "Предыдущий кадр" }).click();
+    await expect(dialog.locator("figcaption")).toHaveText("Кадр 3 из 3");
+    await page.keyboard.press("ArrowLeft");
+    await expect(dialog.locator("figcaption")).toHaveText("Кадр 2 из 3");
+    await page.keyboard.press("ArrowRight");
+    await expect(dialog.locator("figcaption")).toHaveText("Кадр 3 из 3");
+
+    await dialog.getByRole("button", { name: "Закрыть галерею" }).click();
+    await expect(dialog).toBeHidden();
 
     expectNoPageErrors(errors);
   });

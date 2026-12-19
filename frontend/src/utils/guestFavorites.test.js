@@ -56,6 +56,7 @@ test("adds and reads guest favorites", () => {
   assert.equal(items[0].media_type, "tv");
   assert.equal(items[0].source_id, 603);
   assert.equal(typeof items[0].added_at, "string");
+  assert.equal("list_status" in items[0], false);
 });
 
 test("ignores malformed stored values", () => {

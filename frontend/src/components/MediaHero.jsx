@@ -1,4 +1,4 @@
-// Универсальный hero-блок медиа (фильм / сериал)
+// Hero-блок страницы фильма или сериала: постер, метаданные, описание и действия.
 
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
@@ -22,6 +22,8 @@ import {
 } from "../utils/guestFavorites";
 import { hasCookieConsent } from "../utils/cookieConsent";
 import { useAuth } from "../contexts/useAuth";
+import MediaRating from "./MediaRating";
+import PosterPlaceholder from "./PosterPlaceholder";
 import WatchLaterButton from "./WatchLaterButton";
 
 import "../styles/MediaHero.css";
@@ -31,10 +33,10 @@ function Icon({ name }) {
     star: <path d="m12 3 2.7 5.47 6.03.88-4.36 4.25 1.03 6.01L12 16.77l-5.4 2.84 1.03-6.01-4.36-4.25 6.03-.88L12 3Z" />,
     calendar: <><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M16 3v4M8 3v4M3 11h18" /></>,
     clock: <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>,
-    catalog: <><rect x="3" y="3" width="8" height="8" rx="1.5" /><rect x="13" y="3" width="8" height="8" rx="1.5" /><rect x="3" y="13" width="8" height="8" rx="1.5" /><rect x="13" y="13" width="8" height="8" rx="1.5" /></>,
     play: <path d="m8 5 11 7-11 7V5Z" />,
-    arrow: <><path d="M7 17 17 7M8 7h9v9" /></>,
+    share: <><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7" /><path d="M12 16V3m0 0L7.5 7.5M12 3l4.5 4.5" /></>,
     image: <><rect x="3" y="3" width="18" height="18" rx="2" /><circle cx="8.5" cy="8.5" r="1.5" /><path d="m21 15-5-5L5 21" /></>,
+    arrowLeft: <path d="M19 12H5m6-6-6 6 6 6" />,
   };
 
   return (
@@ -42,6 +44,8 @@ function Icon({ name }) {
       className="media-hero__icon"
       viewBox="0 0 24 24"
       fill={name === "star" || name === "play" ? "currentColor" : "none"}
+      stroke="currentColor"
+      strokeWidth={name === "star" || name === "play" ? 0 : 1.8}
       aria-hidden="true"
       focusable="false"
     >
@@ -75,10 +79,24 @@ function getStatusLabel(status) {
 function peopleForm(count) {
   const last = count % 10;
   const tens = count % 100;
-
   if (last === 1 && tens !== 11) return "человека";
-
   return "человек";
+}
+
+function ratingsWord(count) {
+  const last = count % 10;
+  const tens = count % 100;
+  if (last === 1 && tens !== 11) return "оценка";
+  if (last >= 2 && last <= 4 && (tens < 12 || tens > 14)) return "оценки";
+  return "оценок";
+}
+
+function votesWord(count) {
+  const last = count % 10;
+  const tens = count % 100;
+  if (last === 1 && tens !== 11) return "голос";
+  if (last >= 2 && last <= 4 && (tens < 12 || tens > 14)) return "голоса";
+  return "голосов";
 }
 
 function notifyFavoritesChanged() {
@@ -96,8 +114,13 @@ export default function MediaHero({ media, type = "movie" }) {
   const [favoriteMessage, setFavoriteMessage] = useState("");
   const [favoriteMessageLink, setFavoriteMessageLink] = useState(false);
   const [listStats, setListStats] = useState(null);
+  const [siteRatingSummary, setSiteRatingSummary] = useState(null);
+  const [isMobile, setIsMobile] = useState(() => (
+    typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches
+  ));
   const { user } = useAuth();
   const overviewRef = useRef(null);
+  const watchHighlightTimerRef = useRef(null);
 
   const poster = posterFailed
     ? null
@@ -112,6 +135,15 @@ export default function MediaHero({ media, type = "movie" }) {
   const runtimeLabel = runtime > 0 ? `${runtime} мин` : null;
   const hasRating = rating !== "—";
   const hasYear = year !== "—";
+  const voteCount = Number(media.vote_count) || 0;
+  const scorePercent = Math.min(10, Math.max(0, Number(media.vote_average) || 0)) * 10;
+  const siteAverageValue = Number(siteRatingSummary?.average);
+  const siteVoteCount = Number(siteRatingSummary?.count) || 0;
+  const hasSiteRating = siteVoteCount > 0 && Number.isFinite(siteAverageValue);
+  const siteRating = hasSiteRating ? siteAverageValue.toFixed(1) : "—";
+  const siteScorePercent = hasSiteRating
+    ? Math.min(100, Math.max(0, (siteAverageValue / 5) * 100))
+    : 0;
   const overview = media.overview?.trim();
   const originalTitle = (media.original_title || media.original_name)?.trim();
   const englishTitle = getEnglishAlternativeTitle(media.alternative_titles, media.translations, originalTitle);
@@ -188,9 +220,18 @@ export default function MediaHero({ media, type = "movie" }) {
     return () => { active = false; };
   }, [user, type, media.id]);
 
+  useEffect(() => () => window.clearTimeout(watchHighlightTimerRef.current), []);
+
+  useEffect(() => {
+    const mobileQuery = window.matchMedia("(max-width: 767px)");
+    const updateIsMobile = (event) => setIsMobile(event.matches);
+
+    mobileQuery.addEventListener("change", updateIsMobile);
+    return () => mobileQuery.removeEventListener("change", updateIsMobile);
+  }, []);
+
   async function toggleFavorite() {
     if (!user) {
-      // Гостю сохраняем локально, но предупреждает о необходимости авторизации.
       if (!hasCookieConsent()) {
         setFavoriteMessage("Разрешите необязательные функции в настройках куки, чтобы сохранять избранное в браузере.");
         return;
@@ -250,6 +291,30 @@ export default function MediaHero({ media, type = "movie" }) {
     }
   }
 
+  function scrollToWatch(event) {
+    event.preventDefault();
+    const target = document.getElementById("watch-section");
+    if (!target) return;
+
+    const header = document.querySelector(".site-header");
+    const headerHeight = header ? header.getBoundingClientRect().height : 80;
+    const targetTop = target.getBoundingClientRect().top + window.scrollY - headerHeight - 16;
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    window.scrollTo({
+      top: Math.max(targetTop, 0),
+      behavior: reducedMotion ? "auto" : "smooth",
+    });
+
+    target.classList.remove("media-watch-card--highlight");
+    void target.offsetWidth;
+    target.classList.add("media-watch-card--highlight");
+    window.clearTimeout(watchHighlightTimerRef.current);
+    watchHighlightTimerRef.current = window.setTimeout(() => {
+      target.classList.remove("media-watch-card--highlight");
+    }, 1000);
+  }
+
   async function shareMedia() {
     const shareData = {
       title,
@@ -273,49 +338,54 @@ export default function MediaHero({ media, type = "movie" }) {
     }
   }
 
+  const ratingBlock = (
+    <div className="media-hero__rating">
+      <MediaRating
+        key={`rating-${type}-${media.id}`}
+        mediaType={type}
+        mediaId={Number(media.id)}
+        onSummaryChange={setSiteRatingSummary}
+      />
+    </div>
+  );
+
   return (
     <section className="media-hero" aria-labelledby="media-title">
-      <div className="media-hero__poster" aria-label={`Постер: ${title}`}>
-        {poster ? (
-          <img
-            src={poster}
-            alt={`Постер: ${title}`}
-            width="500"
-            height="750"
-            fetchPriority="high"
-            decoding="async"
-            onError={() => setPosterFailed(true)}
-          />
-        ) : (
-          <div className="media-hero__poster-placeholder" role="img" aria-label="Постер недоступен">
-            <Icon name="image" />
-            <span>Постер недоступен</span>
-          </div>
-        )}
+      <div className="media-hero__poster-column">
+        <div className="media-hero__poster" aria-label={`Постер: ${title}`}>
+          {poster ? (
+            <img
+              src={poster}
+              alt={`Постер: ${title}`}
+              width="500"
+              height="750"
+              fetchPriority="high"
+              decoding="async"
+              onError={() => setPosterFailed(true)}
+            />
+          ) : (
+            <PosterPlaceholder className="media-hero__poster-placeholder" />
+          )}
+        </div>
+        {!isMobile && ratingBlock}
       </div>
 
       <div className="media-hero__content">
-        <p className="media-hero__eyebrow">{mediaTypeLabel}</p>
-        <h1 className="media-hero__title" id="media-title">{title}</h1>
-
-        {type !== "movie" && tagline && <p className="media-hero__tagline">{tagline}</p>}
-
-        {(originalTitle && originalTitle !== title) || (englishTitle && englishTitle !== title) ? (
-          <div className="media-hero__titles">
-            {originalTitle && originalTitle !== title && (
-              <p className="media-hero__original-title">
-                <span>Оригинальное название</span>
-                <strong>{originalTitle}</strong>
-              </p>
-            )}
-            {englishTitle && englishTitle !== originalTitle && englishTitle !== title && (
-              <p className="media-hero__english-title">
-                <span>Английское название</span>
-                <strong>{englishTitle}</strong>
-              </p>
-            )}
-          </div>
-        ) : null}
+        <div className="media-hero__headline">
+          <span className="media-hero__type">{mediaTypeLabel}</span>
+          <h1 className="media-hero__title" id="media-title">{title}</h1>
+          {tagline && <p className="media-hero__tagline">{tagline}</p>}
+          {((originalTitle && originalTitle !== title) || (englishTitle && englishTitle !== title)) && (
+            <div className="media-hero__titles">
+              {originalTitle && originalTitle !== title && (
+                <p><span>Оригинальное название</span><strong>{originalTitle}</strong></p>
+              )}
+              {englishTitle && englishTitle !== originalTitle && englishTitle !== title && (
+                <p><span>Английское название</span><strong>{englishTitle}</strong></p>
+              )}
+            </div>
+          )}
+        </div>
 
         <ul className="media-hero__meta" aria-label="Информация о медиа">
           {hasYear && (
@@ -324,28 +394,17 @@ export default function MediaHero({ media, type = "movie" }) {
               <span>{year}</span>
             </li>
           )}
-          {releaseDate && (
-            <li className="media-badge">
-              <Icon name="calendar" />
-              <span>{type === "tv" ? "Премьера сериала:" : "Премьера:"} {releaseDate}</span>
-            </li>
-          )}
-          {status && (
-            <li className="media-badge media-badge--status">
-              <span>{status}</span>
-            </li>
-          )}
-          {hasRating && (
-            <li className="media-badge media-badge--rating">
-              <Icon name="star" />
-              <span>{rating}</span>
-              <span className="media-hero__meta-label">TMDB</span>
-            </li>
-          )}
           {runtimeLabel && (
             <li className="media-badge">
               <Icon name="clock" />
               <span>{runtimeLabel}</span>
+            </li>
+          )}
+          {status && <li className="media-badge media-badge--status"><span>{status}</span></li>}
+          {releaseDate && (
+            <li className="media-badge">
+              <Icon name="calendar" />
+              <span>{type === "tv" ? "Премьера: " : "Премьера: "}{releaseDate}</span>
             </li>
           )}
           {type === "tv" && media.number_of_seasons > 0 && (
@@ -370,31 +429,48 @@ export default function MediaHero({ media, type = "movie" }) {
           </div>
         )}
 
-        {crewGroups.length > 0 && (
-          <div className="media-hero__crew" aria-label="Съёмочная группа">
-            <h2 className="media-hero__crew-title">Съёмочная группа</h2>
-            <dl className="media-hero__crew-list">
-              {crewGroups.map((group) => (
-                <div className="media-hero__crew-item" key={group.label}>
-                  <dt>{group.label}</dt>
-                  <dd>
-                    {group.people.map((person, index) => (
-                      <span key={`${group.label}-${person.id || person.name}`}>
-                        {index > 0 && ", "}
-                        {person.id ? (
-                          <Link to={`/person/${person.id}`}>{person.name}</Link>
-                        ) : person.name}
-                      </span>
-                    ))}
-                    {group.hiddenCount > 0 && (
-                      <span className="media-hero__crew-more"> +{group.hiddenCount}</span>
-                    )}
-                  </dd>
-                </div>
-              ))}
-            </dl>
+        <div className="media-hero__ratings" aria-label="Рейтинги">
+          {hasRating && (
+            <div className="media-hero__score-block">
+              <div
+                className="media-hero__score"
+                style={{ "--media-score": `${scorePercent}%` }}
+                role="img"
+                aria-label={`Рейтинг TMDB ${rating}`}
+              >
+                <span>{rating}</span>
+              </div>
+              <div className="media-hero__score-copy">
+                <strong>Рейтинг TMDB</strong>
+                <span>
+                  {voteCount > 0
+                    ? `${voteCount.toLocaleString("ru-RU")} ${ratingsWord(voteCount)}`
+                    : "Оценка зрителей"}
+                </span>
+              </div>
+            </div>
+          )}
+          <div className="media-hero__score-block">
+            <div
+              className={`media-hero__score${hasSiteRating ? " media-hero__score--site" : ""}`}
+              style={{ "--media-score": `${siteScorePercent}%` }}
+              role="img"
+              aria-label={`Рейтинг GexusFilm ${siteRating}`}
+            >
+              <span>{siteRating}</span>
+            </div>
+            <div className="media-hero__score-copy">
+              <strong>Рейтинг GexusFilm</strong>
+              <span>
+                {siteVoteCount > 0
+                  ? `из 5 · ${siteVoteCount.toLocaleString("ru-RU")} ${votesWord(siteVoteCount)}`
+                  : "Пока нет оценок"}
+              </span>
+            </div>
           </div>
-        )}
+        </div>
+
+        {isMobile && ratingBlock}
 
         <div className="media-hero__summary">
           <h2 className="media-hero__section-title">Описание</h2>
@@ -432,7 +508,9 @@ export default function MediaHero({ media, type = "movie" }) {
             disabled={favoritePending}
             aria-pressed={isFavorite}
           >
-            <span aria-hidden="true">{isFavorite ? "♥" : "♡"}</span>
+            <svg className="media-hero__heart" viewBox="0 0 24 24" fill={isFavorite ? "currentColor" : "none"} stroke="currentColor" strokeWidth={1.8} aria-hidden="true">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M4.318 6.318a4.5 4.5 0 0 0 0 6.364L12 20.364l7.682-7.682a4.5 4.5 0 0 0-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 0 0-6.364 0Z" />
+            </svg>
             <span>{favoritePending ? "Сохраняем…" : isFavorite ? "В избранном" : "В избранное"}</span>
           </button>
           <WatchLaterButton mediaType={type} mediaId={Number(media.id)} />
@@ -456,7 +534,11 @@ export default function MediaHero({ media, type = "movie" }) {
               </select>
             </label>
           )}
-          <a className="media-hero__button media-hero__button--primary" href="#watch-section">
+          <a
+            className="media-hero__button media-hero__button--primary"
+            href="#watch-section"
+            onClick={scrollToWatch}
+          >
             <Icon name="play" />
             <span>Где смотреть</span>
           </a>
@@ -465,13 +547,41 @@ export default function MediaHero({ media, type = "movie" }) {
             type="button"
             onClick={shareMedia}
           >
-            <Icon name="arrow" />
+            <Icon name="share" />
             <span>Поделиться</span>
           </button>
           <Link className="media-hero__catalog-link" to="/discover">
+            <Icon name="arrowLeft" />
             Вернуться в каталог
           </Link>
         </div>
+
+        {crewGroups.length > 0 && (
+          <div className="media-hero__crew" aria-label="Съёмочная группа">
+            <h2 className="media-hero__crew-title">Съёмочная группа</h2>
+            <dl className="media-hero__crew-list">
+              {crewGroups.map((group) => (
+                <div className="media-hero__crew-item" key={group.label}>
+                  <dt>{group.label}</dt>
+                  <dd>
+                    {group.people.map((person, index) => (
+                      <span key={`${group.label}-${person.id || person.name}`}>
+                        {index > 0 && ", "}
+                        {person.id ? (
+                          <Link to={`/person/${person.id}`}>{person.name}</Link>
+                        ) : person.name}
+                      </span>
+                    ))}
+                    {group.hiddenCount > 0 && (
+                      <span className="media-hero__crew-more"> +{group.hiddenCount}</span>
+                    )}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        )}
+
         {listStats && listStats.favorites > 0 && (
           <section className="media-hero__list-stats" aria-label="Статистика списков у людей">
             <h2>В списках у людей</h2>
@@ -494,6 +604,7 @@ export default function MediaHero({ media, type = "movie" }) {
             <p className="media-hero__stats-total">В избранном у {listStats.favorites} {peopleForm(listStats.favorites)}</p>
           </section>
         )}
+
         <p className="media-hero__share-status" role="status" aria-live="polite">
           {[favoriteMessage, shareMessage].filter(Boolean).join(" ")}
           {favoriteMessageLink && (

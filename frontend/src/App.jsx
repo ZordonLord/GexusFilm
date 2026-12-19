@@ -14,6 +14,7 @@ import WatchLaterPage from "./pages/WatchLaterPage";
 import LegalPage from "./pages/LegalPage";
 import NotFoundPage from "./pages/NotFoundPage";
 import { AuthProvider } from "./contexts/AuthContext";
+import { FavoritesProvider } from "./contexts/FavoritesContext";
 import { WatchLaterProvider } from "./contexts/WatchLaterContext";
 import { SidebarProvider } from "./components/SidebarProvider";
 import PageMetadata from "./components/PageMetadata";
@@ -151,8 +152,9 @@ export default function App() {
       <ScrollToTop />
       <RemoveSeoFallback />
       <AuthProvider>
-        <WatchLaterProvider>
-          <SidebarProvider>
+        <FavoritesProvider>
+          <WatchLaterProvider>
+            <SidebarProvider>
             <a className="seo-content-skip-link" href="#main-content">
               Перейти к основной части страницы
             </a>
@@ -177,7 +179,8 @@ export default function App() {
               <Route path="*" element={<NotFoundPage />} />
             </Routes>
           </SidebarProvider>
-        </WatchLaterProvider>
+          </WatchLaterProvider>
+        </FavoritesProvider>
       </AuthProvider>
       <CookieConsent />
     </BrowserRouter>

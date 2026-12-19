@@ -49,6 +49,8 @@ export async function installApiMocks(page, options = {}) {
   const state = {
     user: options.user || null,
     favorites: new Set(options.favorites || []),
+    favoriteListStatuses: new Map((options.favorites || []).map((key) => [key, "planned"])),
+    favoriteAddedAt: new Map((options.favorites || []).map((key) => [key, "2026-01-01T00:00:00+00:00"])),
     watchLater: new Set(options.watchLater || []),
     ratings: new Map(),
     progress: new Map(),
@@ -112,10 +114,17 @@ export async function installApiMocks(page, options = {}) {
 
     if (pathname === "/api/me/favorites" && method === "GET") {
       return json(route, {
-        results: [...state.favorites].map((key) => {
-          const [media_type, source_id] = key.split(":");
-          return { media_type, source_id: Number(source_id), added_at: "2026-01-01T00:00:00+00:00" };
-        }),
+        results: [...state.favorites]
+          .map((key) => {
+            const [media_type, source_id] = key.split(":");
+            return {
+              media_type,
+              source_id: Number(source_id),
+              list_status: state.favoriteListStatuses.get(key) ?? "planned",
+              added_at: state.favoriteAddedAt.get(key) ?? "2026-01-01T00:00:00+00:00",
+            };
+          })
+          .sort((left, right) => right.added_at.localeCompare(left.added_at)),
       });
     }
 
@@ -168,21 +177,40 @@ export async function installApiMocks(page, options = {}) {
       const key = mediaKey(type, id);
 
       if (method === "GET") {
-        return json(route, { is_favorite: state.favorites.has(key), list_status: null });
+        return json(route, {
+          is_favorite: state.favorites.has(key),
+          list_status: state.favorites.has(key) ? (state.favoriteListStatuses.get(key) ?? "planned") : null,
+        });
       }
 
       if (method === "DELETE") {
         state.favorites.delete(key);
+        state.favoriteListStatuses.delete(key);
+        state.favoriteAddedAt.delete(key);
         return json(route, { is_favorite: false, list_status: null });
       }
 
       if (listStatusPath) {
-        return json(route, { is_favorite: state.favorites.has(key), list_status: null });
+        const body = request.postDataJSON() || {};
+        const nextStatus = body.list_status ?? null;
+        if (state.favorites.has(key)) {
+          state.favoriteListStatuses.set(key, nextStatus);
+        }
+        return json(route, {
+          is_favorite: state.favorites.has(key),
+          list_status: state.favorites.has(key) ? (state.favoriteListStatuses.get(key) ?? null) : null,
+        });
       }
 
       if (method === "POST") {
+        const body = request.postDataJSON() || {};
         state.favorites.add(key);
-        return json(route, { is_favorite: true, list_status: null });
+        state.favoriteListStatuses.set(key, body.list_status ?? "planned");
+        state.favoriteAddedAt.set(key, new Date().toISOString());
+        return json(route, {
+          is_favorite: true,
+          list_status: state.favoriteListStatuses.get(key) ?? null,
+        });
       }
     }
 
@@ -264,6 +292,7 @@ export async function installApiMocks(page, options = {}) {
     if (pathname === "/api/movies/top-rated") return json(route, fixture("topRated.json"));
     if (pathname === "/api/movies/trending-week") return json(route, fixture("trending.json"));
     if (pathname === "/api/movies/new") return json(route, fixture("newMovies.json"));
+    if (pathname === "/api/movies/upcoming") return json(route, fixture("newMovies.json"));
 
     if (pathname.startsWith("/api/tv-shows/") && options.failTvFeeds) {
       return json(route, { error: { code: "SERVICE_UNAVAILABLE" } }, 503);
