@@ -56,6 +56,9 @@ final class RegistrationService
             if ($issued) {
                 $this->emailSender->sendVerificationCode($email, $code);
             }
+        } else {
+            // Ответ остаётся нейтральным, но владелец адреса получает уведомление о существующем аккаунте.
+            $this->emailSender->sendAlreadyRegisteredNotice($email);
         }
 
         return $this->acceptedResponse();
@@ -193,6 +196,10 @@ final class RegistrationService
 
         if ($displayName !== null && (!is_string($displayName) || mb_strlen(trim($displayName)) > 80)) {
             $details[] = ['field' => 'display_name', 'issue' => 'invalid'];
+        }
+
+        if (($input['consent_accepted'] ?? null) !== true) {
+            $details[] = ['field' => 'consent', 'issue' => 'required'];
         }
 
         if ($details !== []) {

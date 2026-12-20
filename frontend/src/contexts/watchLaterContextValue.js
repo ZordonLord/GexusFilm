@@ -6,7 +6,10 @@ export const WatchLaterContext = createContext({
   loading: false,
   available: false,
   isInWatchLater: () => false,
+  getListStatus: () => null,
   isPending: () => false,
-  toggle: async () => {},
+  add: async () => null,
+  setStatus: async () => null,
+  remove: async () => {},
   refresh: async () => {},
 });

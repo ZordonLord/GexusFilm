@@ -165,20 +165,12 @@ export const clearVisitHistory = () => authenticatedWrite("delete", "/me/history
 export const getFavoriteStatus = async (mediaType, sourceId) =>
   (await api.get(`/me/favorites/${mediaType}/${sourceId}`)).data;
 
-export const setFavorite = async (mediaType, sourceId, isFavorite, listStatus) =>
+export const setFavorite = async (mediaType, sourceId, isFavorite) =>
   authenticatedWrite(
     isFavorite ? "post" : "delete",
     `/me/favorites/${mediaType}/${sourceId}`,
-    listStatus ? { list_status: listStatus } : {},
+    {},
     { requireConsent: isFavorite },
-  );
-
-export const setFavoriteListStatus = async (mediaType, sourceId, listStatus) =>
-  authenticatedWrite(
-    "post",
-    `/me/favorites/${mediaType}/${sourceId}/list-status`,
-    { list_status: listStatus },
-    { requireConsent: true },
   );
 
 export const getMediaListStats = (mediaType, sourceId) =>
@@ -195,6 +187,20 @@ export const setWatchLater = async (mediaType, sourceId, inWatchLater) =>
   authenticatedWrite(
     inWatchLater ? "post" : "delete",
     `/me/watch-later/${mediaType}/${sourceId}`,
+  );
+
+export const addToWatchLater = async (mediaType, sourceId, listStatus) =>
+  authenticatedWrite(
+    "post",
+    `/me/watch-later/${mediaType}/${sourceId}`,
+    listStatus ? { list_status: listStatus } : {},
+  );
+
+export const setWatchLaterListStatus = async (mediaType, sourceId, listStatus) =>
+  authenticatedWrite(
+    "post",
+    `/me/watch-later/${mediaType}/${sourceId}/list-status`,
+    { list_status: listStatus },
   );
 
 export const getMediaRatings = async (mediaType, sourceId) =>

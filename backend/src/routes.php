@@ -135,21 +135,10 @@ function createRouter(bool $withCatalogControllers = true): Router
     });
 
     $router->post('/api/me/favorites/{media_type}/{source_id}', static function (array $params): void {
-        $listStatus = $params['list_status'] ?? null;
         json_response(user_media_controller()->addFavorite(
             request_body_csrf_token($params),
             (string) ($params['media_type'] ?? ''),
             (int) ($params['source_id'] ?? 0),
-            is_string($listStatus) && $listStatus !== '' ? $listStatus : null,
-        ));
-    });
-
-    $router->post('/api/me/favorites/{media_type}/{source_id}/list-status', static function (array $params): void {
-        json_response(user_media_controller()->setListStatus(
-            request_body_csrf_token($params),
-            (string) ($params['media_type'] ?? ''),
-            (int) ($params['source_id'] ?? 0),
-            is_string($params['list_status'] ?? null) ? $params['list_status'] : null,
         ));
     });
 
@@ -196,10 +185,22 @@ function createRouter(bool $withCatalogControllers = true): Router
     });
 
     $router->post('/api/me/watch-later/{media_type}/{source_id}', static function (array $params): void {
+        $listStatus = $params['list_status'] ?? null;
         json_response(user_media_controller()->addToWatchLater(
             request_body_csrf_token($params),
             (string) ($params['media_type'] ?? ''),
             (int) ($params['source_id'] ?? 0),
+            is_string($listStatus) && $listStatus !== '' ? $listStatus : null,
+        ));
+    });
+
+    $router->post('/api/me/watch-later/{media_type}/{source_id}/list-status', static function (array $params): void {
+        $listStatus = $params['list_status'] ?? null;
+        json_response(user_media_controller()->setWatchLaterStatus(
+            request_body_csrf_token($params),
+            (string) ($params['media_type'] ?? ''),
+            (int) ($params['source_id'] ?? 0),
+            is_string($listStatus) ? $listStatus : null,
         ));
     });
 

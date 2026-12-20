@@ -27,6 +27,7 @@ export default function AuthForm({
   const [resetEmail, setResetEmail] = useState("");
   const [captchaToken, setCaptchaToken] = useState("");
   const [captchaError, setCaptchaError] = useState("");
+  const [consentAccepted, setConsentAccepted] = useState(false);
   const captchaContainer = useRef(null);
   const captchaWidget = useRef(null);
   const captchaSiteKey = import.meta.env.VITE_TURNSTILE_SITE_KEY || "";
@@ -140,6 +141,10 @@ export default function AuthForm({
         setStep("verify");
         resetCaptcha();
       } else if (mode === "register") {
+        if (!consentAccepted) {
+          setError("Необходимо согласие с Политикой конфиденциальности и Пользовательским соглашением.");
+          return;
+        }
         if (captchaSiteKey && !captchaToken) {
           setError("Подтвердите, что вы не робот.");
           return;
@@ -150,6 +155,7 @@ export default function AuthForm({
           display_name: form.get("display_name"),
           captcha_token: captchaToken,
           website: form.get("website"),
+          consent_accepted: true,
         });
         setVerificationEmail(String(form.get("email")).trim());
         setNotice(result.message);
@@ -172,6 +178,7 @@ export default function AuthForm({
           setError("Подтвердите, что вы не робот, и повторите попытку.");
           resetCaptcha();
         }
+        else if (fields.includes("consent")) setError("Необходимо согласие с Политикой конфиденциальности и Пользовательским соглашением.");
         else if (fields.includes("password")) setError("Пароль должен содержать не менее 8 символов, заглавную и строчную буквы, цифру и символ.");
         else if (fields.includes("code")) setError("Введите шестизначный код из письма.");
         else if (step === "verify") setError("Введите корректный адрес и шестизначный код.");
@@ -208,6 +215,7 @@ export default function AuthForm({
   const toggleMode = () => {
     setError("");
     setNotice("");
+    setConsentAccepted(false);
     resetCaptcha();
     setStep("form");
     setMode((current) => current === "login" ? "register" : "login");
@@ -400,6 +408,23 @@ export default function AuthForm({
             </label>
             {mode === "register" && (
               <p id="password-hint" className="auth-form__hint">Не менее 8 символов: заглавная и строчная буквы, цифра и символ.</p>
+            )}
+            {mode === "register" && (
+              <div className="auth-form__consent">
+                <input
+                  id="registration-consent"
+                  name="consent_accepted"
+                  type="checkbox"
+                  checked={consentAccepted}
+                  onChange={(event) => {
+                    setConsentAccepted(event.target.checked);
+                    if (event.target.checked) setError("");
+                  }}
+                />
+                <label htmlFor="registration-consent">
+                  Я согласен с условиями «<a href="/privacy" target="_blank" rel="noopener noreferrer">Политика конфиденциальности</a>» и «<a href="/terms" target="_blank" rel="noopener noreferrer">Пользовательское соглашение</a>».
+                </label>
+              </div>
             )}
             {mode === "login" && (
               <button className="auth-form__secondary" type="button" onClick={beginForgot}>

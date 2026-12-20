@@ -44,6 +44,15 @@ final class SmtpEmailSender implements EmailSenderInterface
         );
     }
 
+    public function sendAlreadyRegisteredNotice(string $email): void
+    {
+        $this->sendCode(
+            $email,
+            'Вы уже зарегистрированы на GexusFilm',
+            "Этот адрес уже зарегистрирован на GexusFilm.\n\nВы можете войти в систему, используя пароль, указанный при регистрации. Если вы не помните пароль, восстановите его на странице входа. Если вы не пытались зарегистрироваться, проигнорируйте это письмо.",
+        );
+    }
+
     private function sendCode(string $email, string $subject, string $body): void
     {
         if (!$this->isAvailable()) {

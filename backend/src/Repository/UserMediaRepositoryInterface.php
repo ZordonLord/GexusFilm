@@ -15,22 +15,28 @@ interface UserMediaRepositoryInterface
     public function countList(int $userId, string $listType): int;
 
     /**
-     * Текущий список статуса элемента избранного.
+     * Элемент списка с его статусом-закладкой.
      *
-     * @return array{list_status: string|null}|null null — элемент не в избранном
+     * @return array{list_status: string|null}|null null — элемента нет в списке
      */
-    public function getFavoriteEntry(int $userId, string $mediaType, int $sourceId): ?array;
+    public function getEntry(int $userId, string $listType, string $mediaType, int $sourceId): ?array;
 
     public function add(int $userId, string $listType, string $mediaType, int $sourceId, ?string $listStatus = null): void;
 
     public function remove(int $userId, string $listType, string $mediaType, int $sourceId): void;
 
-    /** Назначает или снимает список статуса у элемента избранного. */
-    public function setListStatus(int $userId, string $mediaType, int $sourceId, ?string $listStatus): void;
+    /** Назначает список-закладку элементу списка watch_later. */
+    public function setListStatus(
+        int $userId,
+        string $listType,
+        string $mediaType,
+        int $sourceId,
+        ?string $listStatus,
+    ): void;
 
     /**
      * Публичная агрегированная статистика по медиа: сколько людей в избранном
-     * и распределение по спискам статуса.
+     * и распределение по спискам-закладкам.
      *
      * @return array{favorites: int, watching: int, watched: int, planned: int, dropped: int}
      */

@@ -35,12 +35,12 @@ final class UserMediaController
         return $this->media->getFavoriteStatus($this->session->requireUserId(), $mediaType, $sourceId);
     }
 
-    public function addFavorite(string $csrfToken, string $mediaType, int $sourceId, ?string $listStatus = null): array
+    public function addFavorite(string $csrfToken, string $mediaType, int $sourceId): array
     {
         $this->session->verifyCsrf($csrfToken);
-        $this->media->addFavorite($this->session->requireUserId(), $mediaType, $sourceId, $listStatus);
+        $this->media->addFavorite($this->session->requireUserId(), $mediaType, $sourceId);
 
-        return ['is_favorite' => true, 'list_status' => $listStatus];
+        return ['is_favorite' => true];
     }
 
     public function removeFavorite(string $csrfToken, string $mediaType, int $sourceId): array
@@ -49,14 +49,6 @@ final class UserMediaController
         $this->media->removeFavorite($this->session->requireUserId(), $mediaType, $sourceId);
 
         return ['is_favorite' => false];
-    }
-
-    public function setListStatus(string $csrfToken, string $mediaType, int $sourceId, ?string $listStatus): array
-    {
-        $this->session->verifyCsrf($csrfToken);
-        $this->media->setFavoriteListStatus($this->session->requireUserId(), $mediaType, $sourceId, $listStatus);
-
-        return ['is_favorite' => true, 'list_status' => $listStatus];
     }
 
     public function getMediaListStats(string $mediaType, int $sourceId): array
@@ -92,21 +84,43 @@ final class UserMediaController
 
     public function getWatchLaterStatus(string $mediaType, int $sourceId): array
     {
-        return [
-            'in_watch_later' => $this->media->isInWatchLater(
-                $this->session->requireUserId(),
-                $mediaType,
-                $sourceId,
-            ),
-        ];
+        return $this->media->getWatchLaterStatus(
+            $this->session->requireUserId(),
+            $mediaType,
+            $sourceId,
+        );
     }
 
-    public function addToWatchLater(string $csrfToken, string $mediaType, int $sourceId): array
-    {
+    public function addToWatchLater(
+        string $csrfToken,
+        string $mediaType,
+        int $sourceId,
+        ?string $listStatus = null,
+    ): array {
         $this->session->verifyCsrf($csrfToken);
-        $this->media->addToWatchLater($this->session->requireUserId(), $mediaType, $sourceId);
 
-        return ['in_watch_later' => true];
+        return $this->media->addToWatchLater(
+            $this->session->requireUserId(),
+            $mediaType,
+            $sourceId,
+            $listStatus,
+        );
+    }
+
+    public function setWatchLaterStatus(
+        string $csrfToken,
+        string $mediaType,
+        int $sourceId,
+        ?string $listStatus,
+    ): array {
+        $this->session->verifyCsrf($csrfToken);
+
+        return $this->media->setWatchLaterStatus(
+            $this->session->requireUserId(),
+            $mediaType,
+            $sourceId,
+            $listStatus,
+        );
     }
 
     public function removeFromWatchLater(string $csrfToken, string $mediaType, int $sourceId): array

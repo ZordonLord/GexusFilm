@@ -9,7 +9,6 @@ import { useAuth } from "../contexts/useAuth";
 import { useFavorites } from "../contexts/useFavorites";
 import { useWatchLater } from "../contexts/useWatchLater";
 import { openAuthModal } from "../utils/authModal";
-import { favoriteListLabel } from "../utils/favoriteLists";
 import {
   formatRating,
   getMediaId,
@@ -193,7 +192,7 @@ export default function HomeAside({
       </div>
       {recentFavorites.length > 0 ? (
         <ul className="home-profile__favorites-list">
-          {recentFavorites.map(({ media_type, source_id, list_status, media }) => {
+          {recentFavorites.map(({ media_type, source_id, media }) => {
             const type = media_type || getMediaType(media);
             const id = source_id || getMediaId(media);
             const title = getMediaTitle(media);
@@ -211,7 +210,7 @@ export default function HomeAside({
                   </span>
                   <span className="home-profile__favorite-body">
                     <strong>{title}</strong>
-                    <small>{user ? favoriteListLabel(list_status) : "В избранном"}</small>
+                    <small>В избранном</small>
                   </span>
                 </Link>
               </li>

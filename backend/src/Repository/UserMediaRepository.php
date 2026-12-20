@@ -79,13 +79,13 @@ final class UserMediaRepository implements UserMediaRepositoryInterface
     }
 
     /**
-     * Текущий список статуса элемента избранного.
+     * Элемент списка с его статусом-закладкой.
      *
-     * @return array{list_status: string|null}|null null — элемент не в избранном
+     * @return array{list_status: string|null}|null null — элемента нет в списке
      */
-    public function getFavoriteEntry(int $userId, string $mediaType, int $sourceId): ?array
+    public function getEntry(int $userId, string $listType, string $mediaType, int $sourceId): ?array
     {
-        $listId = $this->findListId($userId, 'favorites');
+        $listId = $this->findListId($userId, $listType);
         if ($listId === null) {
             return null;
         }
@@ -161,10 +161,15 @@ final class UserMediaRepository implements UserMediaRepositoryInterface
         ]);
     }
 
-    /** Назначает или снимает список статуса у элемента избранного. */
-    public function setListStatus(int $userId, string $mediaType, int $sourceId, ?string $listStatus): void
-    {
-        $listId = $this->findListId($userId, 'favorites');
+    /** Назначает список-закладку элементу списка watch_later. */
+    public function setListStatus(
+        int $userId,
+        string $listType,
+        string $mediaType,
+        int $sourceId,
+        ?string $listStatus,
+    ): void {
+        $listId = $this->findListId($userId, $listType);
         if ($listId === null) {
             return;
         }
@@ -185,38 +190,51 @@ final class UserMediaRepository implements UserMediaRepositoryInterface
 
     /**
      * Публичная агрегированная статистика по медиа: сколько людей в избранном
-     * и распределение по спискам статуса. Персональные данные не возвращаются.
+     * и распределение по спискам-закладкам. Персональные данные не возвращаются.
      *
      * @return array{favorites: int, watching: int, watched: int, planned: int, dropped: int}
      */
     public function getMediaListStats(string $mediaType, int $sourceId): array
     {
-        $cacheKey = sprintf('favorites-stats:v1:%s:%d', $mediaType, $sourceId);
+        $cacheKey = sprintf('favorites-stats:v2:%s:%d', $mediaType, $sourceId);
         $cached = $this->getCachedStats($cacheKey);
         if ($cached !== null) {
             return $cached;
         }
 
-        $statement = $this->pdo->prepare(
-            "SELECT COUNT(*) AS favorites,
+        $favoriteStatement = $this->pdo->prepare(
+            "SELECT COUNT(*)
+            FROM list_items li
+            JOIN user_lists ul ON ul.id = li.list_id
+            WHERE ul.list_type = 'favorites' AND li.source = :source
+                AND li.media_type = :media_type AND li.source_id = :source_id"
+        );
+        $favoriteStatement->execute([
+            'source' => 'tmdb',
+            'media_type' => $mediaType,
+            'source_id' => $sourceId,
+        ]);
+
+        $statusStatement = $this->pdo->prepare(
+            "SELECT
                 COUNT(*) FILTER (WHERE li.list_status = 'watching') AS watching,
                 COUNT(*) FILTER (WHERE li.list_status = 'watched') AS watched,
                 COUNT(*) FILTER (WHERE li.list_status = 'planned') AS planned,
                 COUNT(*) FILTER (WHERE li.list_status = 'dropped') AS dropped
             FROM list_items li
             JOIN user_lists ul ON ul.id = li.list_id
-            WHERE ul.list_type = 'favorites' AND li.source = :source
+            WHERE ul.list_type = 'watch_later' AND li.source = :source
                 AND li.media_type = :media_type AND li.source_id = :source_id"
         );
-        $statement->execute([
+        $statusStatement->execute([
             'source' => 'tmdb',
             'media_type' => $mediaType,
             'source_id' => $sourceId,
         ]);
-        $row = $statement->fetch();
+        $row = $statusStatement->fetch();
 
         $stats = [
-            'favorites' => (int) ($row['favorites'] ?? 0),
+            'favorites' => (int) $favoriteStatement->fetchColumn(),
             'watching' => (int) ($row['watching'] ?? 0),
             'watched' => (int) ($row['watched'] ?? 0),
             'planned' => (int) ($row['planned'] ?? 0),

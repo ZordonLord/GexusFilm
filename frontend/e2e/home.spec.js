@@ -73,10 +73,10 @@ test.describe("home", () => {
     await expect(collection.locator(".home-profile__favorites-list")).toContainText("В избранном");
 
     await expect(firstCard.getByRole("combobox")).toHaveCount(0);
-    await firstCard.getByRole("button", { name: `Войдите, чтобы добавить «${title}» в списки` }).click();
+    await firstCard.getByRole("button", { name: `Войдите, чтобы добавить «${title}» в закладки` }).click();
     const authHint = page.locator(".media-card__auth-hint");
     await expect(authHint).toBeVisible();
-    await expect(authHint).toContainText("Войдите или создайте аккаунт, чтобы добавлять фильмы в списки.");
+    await expect(authHint).toContainText("Войдите или создайте аккаунт, чтобы добавлять фильмы в закладки.");
     await authHint.getByRole("button", { name: "Войти" }).click();
     await expect(page.locator("dialog.auth-modal")).toBeVisible();
     await page.keyboard.press("Escape");
@@ -89,7 +89,7 @@ test.describe("home", () => {
     expectNoPageErrors(errors);
   });
 
-  test("lets authorized users manage list status from a card", async ({ page }) => {
+  test("keeps favorites and bookmark lists separate on a card", async ({ page }) => {
     const errors = await preparePage(page, { user: mockUser, cookieConsent: "accepted" });
 
     await page.goto("/");
@@ -98,18 +98,30 @@ test.describe("home", () => {
     await expect(firstCard).toBeVisible();
     const title = (await firstCard.locator(".media-card__title").textContent()).trim();
 
-    await expect(firstCard.getByRole("button", { name: `Добавить «${title}» в список избранного` })).toBeVisible();
-    await firstCard.getByRole("button", { name: `Добавить «${title}» в список избранного` }).click();
+    const favoriteButton = firstCard.getByRole("button", { name: `Добавить «${title}» в список избранного` });
+    await expect(favoriteButton).toBeVisible();
+    await favoriteButton.click();
     await expect(firstCard.getByRole("button", { name: `Убрать «${title}» из списка избранного` })).toBeVisible();
 
-    const listSelect = firstCard.getByRole("combobox", { name: /^Список для/ });
-    await expect(listSelect).toBeVisible();
-    await listSelect.selectOption("watched");
-    await expect(firstCard.locator(".media-card__action-button--watched")).toBeVisible();
+    const bookmarkSelect = firstCard.getByRole("combobox", { name: /^Закладка для/ });
+    await expect(bookmarkSelect).toBeVisible();
+    await expect(bookmarkSelect).toHaveValue("");
+    await bookmarkSelect.selectOption("watched");
+    await expect(firstCard.locator(".media-card__action-button--watched.is-active")).toBeVisible();
+    await expect(bookmarkSelect).toHaveValue("watched");
 
     const collection = page.locator(".home-profile-card");
     await expect(collection.locator(".home-profile__favorites-list")).toContainText(title);
-    await expect(collection.locator(".home-profile__favorites-list")).toContainText("Просмотрено");
+    await expect(collection.locator(".home-profile__favorites-list")).toContainText("В избранном");
+    await expect(collection.locator(".home-profile__favorites-list")).not.toContainText("Просмотрено");
+
+    await firstCard.getByRole("button", { name: `Убрать «${title}» из списка избранного` }).click();
+    await expect(firstCard.getByRole("button", { name: `Добавить «${title}» в список избранного` })).toBeVisible();
+    await expect(firstCard.locator(".media-card__action-button--watched.is-active")).toBeVisible();
+
+    await bookmarkSelect.selectOption("__remove");
+    await expect(firstCard.locator(".media-card__action-button--list.is-active")).toHaveCount(0);
+    await expect(bookmarkSelect).toHaveValue("");
 
     expectNoPageErrors(errors);
   });

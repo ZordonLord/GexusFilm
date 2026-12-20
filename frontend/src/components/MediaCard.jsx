@@ -16,10 +16,12 @@ import {
 } from "../utils/media";
 import { getTmdbImageUrl } from "../utils/tmdbImage";
 import {
-  FAVORITE_LIST_STATUSES,
-  favoriteListLabel,
-} from "../utils/favoriteLists";
+  BOOKMARK_STATUSES,
+  DEFAULT_BOOKMARK_STATUS,
+  bookmarkStatusLabel,
+} from "../utils/bookmarkLists";
 import { useFavorites } from "../contexts/useFavorites";
+import { useWatchLater } from "../contexts/useWatchLater";
 import { useAuth } from "../contexts/useAuth";
 import { openAuthModal } from "../utils/authModal";
 import PosterPlaceholder from "./PosterPlaceholder";
@@ -40,11 +42,17 @@ export default function MediaCard({
   const { user } = useAuth();
   const {
     isFavorite,
-    getListStatus,
-    isPending,
+    isPending: isFavoritePending,
     toggleFavorite,
-    setListStatus,
   } = useFavorites();
+  const {
+    isInWatchLater,
+    getListStatus,
+    isPending: isWatchLaterPending,
+    add: addWatchLater,
+    setStatus: setBookmarkStatus,
+    remove: removeWatchLater,
+  } = useWatchLater();
 
   useEffect(() => {
     if (!authHint) return undefined;
@@ -89,13 +97,16 @@ export default function MediaCard({
   const posterAlt = `Постер: ${title}${year !== "—" ? `, ${year}` : ""}`;
   const typeLabel = getMediaTypeLabel(type);
   const favoriteActive = isFavorite(type, mediaId);
+  const bookmarkActive = isInWatchLater(type, mediaId);
   const listStatus = getListStatus(type, mediaId);
-  const pending = isPending(type, mediaId);
+  const favoritePending = isFavoritePending(type, mediaId);
+  const bookmarkPending = isWatchLaterPending(type, mediaId);
   const favoriteLabel = favoriteActive ? "Убрать из избранного" : "В избранное";
   const favoriteAriaLabel = favoriteActive
     ? `Убрать «${title}» из списка избранного`
     : `Добавить «${title}» в список избранного`;
-  const listLabel = favoriteActive ? favoriteListLabel(listStatus) : "не добавлено";
+  const bookmarkLabel = bookmarkActive ? bookmarkStatusLabel(listStatus) : "не в закладках";
+  const bookmarkValue = bookmarkActive ? (listStatus ?? DEFAULT_BOOKMARK_STATUS) : "";
 
   async function handleFavoriteClick() {
     setActionMessage("");
@@ -109,14 +120,20 @@ export default function MediaCard({
   }
 
   async function handleListChange(event) {
-    const nextStatus = event.target.value || null;
+    const nextStatus = event.target.value;
     setActionMessage("");
     try {
-      await setListStatus(type, mediaId, nextStatus);
+      if (nextStatus === "__remove") {
+        await removeWatchLater(type, mediaId);
+      } else if (bookmarkActive) {
+        await setBookmarkStatus(type, mediaId, nextStatus);
+      } else {
+        await addWatchLater(type, mediaId, nextStatus);
+      }
     } catch (error) {
-      setActionMessage(error?.code === "COOKIE_CONSENT_REQUIRED"
-        ? "Разрешите необязательные функции в настройках куки, чтобы сохранять списки в браузере."
-        : "Не удалось изменить список. Попробуйте ещё раз.");
+      setActionMessage(error?.code === "AUTH_REQUIRED"
+        ? "Войдите, чтобы управлять закладками."
+        : "Не удалось изменить закладку. Попробуйте ещё раз.");
     }
   }
 
@@ -230,29 +247,28 @@ export default function MediaCard({
         </article>
       </Link>
 
-      <div className={`media-card__actions${favoriteActive ? " has-active" : ""}`}>
+      <div className={`media-card__actions${favoriteActive || bookmarkActive ? " has-active" : ""}`}>
         {user ? (
           <label
-            className={`media-card__list-control media-card__action-button media-card__action-button--list${favoriteActive ? " is-active" : ""} media-card__action-button--${listStatus ?? "none"}`}
-            title={`Список: ${listLabel}`}
+            className={`media-card__list-control media-card__action-button media-card__action-button--list${bookmarkActive ? " is-active" : ""} media-card__action-button--${bookmarkActive ? (listStatus ?? "none") : "none"}`}
+            title={`Закладка: ${bookmarkLabel}`}
           >
-            <span className="visually-hidden">Список для «{title}»: {listLabel}</span>
+            <span className="visually-hidden">Закладка для «{title}»: {bookmarkLabel}</span>
             <select
               className="media-card__list-select"
-              value={favoriteActive ? (listStatus ?? "") : ""}
+              value={bookmarkValue}
               onChange={handleListChange}
-              disabled={pending}
-              aria-label={`Список для «${title}»: ${listLabel}`}
+              disabled={bookmarkPending}
+              aria-label={`Закладка для «${title}»: ${bookmarkLabel}`}
             >
-              <option value="" disabled={!favoriteActive}>
-                {favoriteActive ? "Без списка" : "Добавить в список"}
-              </option>
-              {FAVORITE_LIST_STATUSES.map((status) => (
-                <option key={status} value={status}>{favoriteListLabel(status)}</option>
+              <option value="" disabled>Добавить в закладки</option>
+              {BOOKMARK_STATUSES.map((status) => (
+                <option key={status} value={status}>{bookmarkStatusLabel(status)}</option>
               ))}
+              {bookmarkActive && <option value="__remove">Убрать из закладок</option>}
             </select>
             <span className="media-card__list-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill={favoriteActive ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.9">
+              <svg viewBox="0 0 24 24" fill={bookmarkActive ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.9">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M6 4.75A1.75 1.75 0 0 1 7.75 3h8.5A1.75 1.75 0 0 1 18 4.75V21l-6-3.75L6 21V4.75Z" />
               </svg>
             </span>
@@ -263,8 +279,8 @@ export default function MediaCard({
             ref={listButtonRef}
             className="media-card__action-button media-card__action-button--list media-card__action-button--guest"
             onClick={handleGuestListClick}
-            aria-label={`Войдите, чтобы добавить «${title}» в списки`}
-            title="Войдите, чтобы добавлять в списки"
+            aria-label={`Войдите, чтобы добавить «${title}» в закладки`}
+            title="Войдите, чтобы добавлять в закладки"
           >
             <span className="media-card__list-icon" aria-hidden="true">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9">
@@ -277,7 +293,7 @@ export default function MediaCard({
           type="button"
           className={`media-card__action-button media-card__action-button--favorite${favoriteActive ? " is-active" : ""}`}
           onClick={handleFavoriteClick}
-          disabled={pending}
+          disabled={favoritePending}
           aria-pressed={favoriteActive}
           aria-label={favoriteAriaLabel}
           title={favoriteLabel}
@@ -294,7 +310,7 @@ export default function MediaCard({
           role="alert"
           style={{ top: `${authHint.top}px`, left: `${authHint.left}px` }}
         >
-          <span>Войдите или создайте аккаунт, чтобы добавлять фильмы в списки.</span>
+          <span>Войдите или создайте аккаунт, чтобы добавлять фильмы в закладки.</span>
           <button
             type="button"
             className="media-card__auth-hint-button"

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link, Navigate } from "react-router-dom";
 import {
   clearVisitHistory,
@@ -6,7 +6,6 @@ import {
   getMediaByType,
   getVisitHistory,
   setFavorite,
-  setFavoriteListStatus,
 } from "../services/api";
 import {
   clearGuestFavorites,
@@ -14,11 +13,6 @@ import {
   countGuestFavorites,
   removeGuestFavorite,
 } from "../utils/guestFavorites";
-import {
-  DEFAULT_FAVORITE_LIST_STATUS,
-  buildFavoriteListCounts,
-  buildFavoriteListFilterOptions,
-} from "../utils/favoriteLists";
 import { useAuth } from "../contexts/useAuth";
 import Header from "../components/Header";
 import Sidebar from "../components/Sidebar";
@@ -26,8 +20,6 @@ import Footer from "../components/Footer";
 import MediaCard from "../components/MediaCard";
 import GuestFavoritesPanel from "../components/GuestFavoritesPanel";
 import GuestFavoritesModal from "../components/GuestFavoritesModal";
-import FavoriteListFilter from "../components/FavoriteListFilter";
-import FavoriteStatusSelect from "../components/FavoriteStatusSelect";
 import { useSidebar } from "../components/SidebarContext";
 import { getMediaIdentityKey, getMediaTitle } from "../utils/media";
 import "../styles/UserMediaPage.css";
@@ -39,7 +31,6 @@ export default function UserMediaPage({ kind }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [clearing, setClearing] = useState(false);
-  const [listFilter, setListFilter] = useState("all");
   const [guestCount, setGuestCount] = useState(0);
   const [guestItems, setGuestItems] = useState([]);
   const [showMergeModal, setShowMergeModal] = useState(false);
@@ -61,7 +52,6 @@ export default function UserMediaPage({ kind }) {
             ...media,
             media_type: item.media_type,
             source_id: item.source_id,
-            list_status: item.list_status ?? null,
             added_at: item.added_at ?? null,
             last_viewed_at: item.last_viewed_at,
           };
@@ -119,27 +109,6 @@ export default function UserMediaPage({ kind }) {
     }
   };
 
-  async function changeItemStatus(item, nextStatus) {
-    const next = nextStatus === "" ? null : nextStatus;
-    setItems((current) => current.map((entry) => (
-      entry.media_type === item.media_type && entry.source_id === item.source_id
-        ? { ...entry, list_status: next }
-        : entry
-    )));
-    try {
-      await setFavoriteListStatus(item.media_type, item.source_id, next);
-      setMergeMessage("");
-    } catch {
-      // Откатываем локальное состояние, если сервер отклонил смену списка.
-      setItems((current) => current.map((entry) => (
-        entry.media_type === item.media_type && entry.source_id === item.source_id
-          ? { ...entry, list_status: item.list_status }
-          : entry
-      )));
-      setError("Не удалось изменить список. Попробуйте ещё раз.");
-    }
-  }
-
   async function mergeGuestFavorites() {
     setMerging(true);
     setMergeMessage("");
@@ -147,7 +116,7 @@ export default function UserMediaPage({ kind }) {
       const records = readGuestFavorites();
       let imported = 0;
       for (const record of records) {
-        await setFavorite(record.media_type, record.source_id, true, DEFAULT_FAVORITE_LIST_STATUS);
+        await setFavorite(record.media_type, record.source_id, true);
         imported += 1;
       }
       clearGuestFavorites();
@@ -155,7 +124,7 @@ export default function UserMediaPage({ kind }) {
       setShowMergeModal(false);
       window.dispatchEvent(new Event("favorites:changed"));
       await loadItems();
-      setMergeMessage(`Перенесено в аккаунт: ${imported}. Все добавлены в список «В планах».`);
+      setMergeMessage(`Перенесено в аккаунт: ${imported}. Все добавлены в избранное.`);
     } catch {
       setMergeMessage("Не удалось перенести всё избранное. Попробуйте ещё раз.");
     } finally {
@@ -192,18 +161,6 @@ export default function UserMediaPage({ kind }) {
     }
   }
 
-  const filterOptions = useMemo(
-    () => buildFavoriteListFilterOptions(buildFavoriteListCounts(items)),
-    [items],
-  );
-  const activeFilter = filterOptions.includes(listFilter) ? listFilter : "all";
-
-  const filteredItems = useMemo(() => {
-    if (activeFilter === "all") return items;
-    if (activeFilter === "none") return items.filter((item) => !item.list_status);
-    return items.filter((item) => item.list_status === activeFilter);
-  }, [items, activeFilter]);
-
   if (!isFavorites && !authLoading && !user) return <Navigate to="/auth" replace />;
 
   return (
@@ -216,7 +173,7 @@ export default function UserMediaPage({ kind }) {
             <div>
               <p className="user-media-page__eyebrow">Моя коллекция</p>
               <h1>{isFavorites ? "Избранное" : "История просмотров"}</h1>
-              <p>{isFavorites ? "Сохранённые фильмы и сериалы и их списки." : "Недавно открытые страницы фильмов и сериалов."}</p>
+              <p>{isFavorites ? "Любимые фильмы и сериалы в вашей коллекции." : "Недавно открытые страницы фильмов и сериалов."}</p>
             </div>
             {!isFavorites && items.length > 0 && (
               <button type="button" className="user-media-page__clear" onClick={handleClear} disabled={clearing}>
@@ -225,9 +182,6 @@ export default function UserMediaPage({ kind }) {
             )}
           </header>
           {isFavorites && <GuestFavoritesPanel user={user} />}
-          {isFavorites && user && (
-            <FavoriteListFilter items={items} value={activeFilter} onChange={setListFilter} />
-          )}
           {isFavorites && mergeMessage && (
             <p className="user-media-page__notice" role="status">{mergeMessage}</p>
           )}
@@ -238,15 +192,15 @@ export default function UserMediaPage({ kind }) {
               <p>{error}</p>
               <button type="button" onClick={loadItems}>Повторить</button>
             </section>
-          ) : filteredItems.length === 0 ? (
+          ) : items.length === 0 ? (
             <section className="user-media-page__empty">
-              <h2>{isFavorites && activeFilter !== "all" ? "В этом списке пока пусто" : isFavorites ? "Пока ничего не сохранено" : "История пока пуста"}</h2>
+              <h2>{isFavorites ? "Пока ничего не сохранено" : "История пока пуста"}</h2>
               <p>{isFavorites ? "Добавляйте интересное в избранное со страницы фильма или сериала." : "Открытые страницы медиа появятся здесь."}</p>
               <Link to="/discover">Перейти в каталог</Link>
             </section>
           ) : (
             <div className="user-media-page__grid">
-              {filteredItems.map((item) => (
+              {items.map((item) => (
                 <article className="user-media-page__item" key={getMediaIdentityKey(item.media_type, item.id)}>
                   {!isFavorites && item.last_viewed_at && (
                     <time dateTime={item.last_viewed_at}>
@@ -255,12 +209,6 @@ export default function UserMediaPage({ kind }) {
                   )}
                   {isFavorites && (
                     <div className="user-media-page__item-tools">
-                      {user && (
-                        <FavoriteStatusSelect
-                          listStatus={item.list_status}
-                          onChange={(value) => changeItemStatus(item, value)}
-                        />
-                      )}
                       <button
                         type="button"
                         className="user-media-page__item-remove"

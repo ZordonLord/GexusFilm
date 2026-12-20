@@ -69,12 +69,12 @@ final class UserMediaRepositoryStub implements UserMediaRepositoryInterface
         ));
     }
 
-    public function getFavoriteEntry(int $userId, string $mediaType, int $sourceId): ?array
+    public function getEntry(int $userId, string $listType, string $mediaType, int $sourceId): ?array
     {
         foreach ($this->items as $item) {
             if (
                 $item['user_id'] === $userId
-                && $item['list_type'] === 'favorites'
+                && $item['list_type'] === $listType
                 && $item['media_type'] === $mediaType
                 && $item['source_id'] === $sourceId
             ) {
@@ -111,12 +111,17 @@ final class UserMediaRepositoryStub implements UserMediaRepositoryInterface
         ));
     }
 
-    public function setListStatus(int $userId, string $mediaType, int $sourceId, ?string $listStatus): void
-    {
+    public function setListStatus(
+        int $userId,
+        string $listType,
+        string $mediaType,
+        int $sourceId,
+        ?string $listStatus,
+    ): void {
         foreach ($this->items as $index => $item) {
             if (
                 $item['user_id'] === $userId
-                && $item['list_type'] === 'favorites'
+                && $item['list_type'] === $listType
                 && $item['media_type'] === $mediaType
                 && $item['source_id'] === $sourceId
             ) {

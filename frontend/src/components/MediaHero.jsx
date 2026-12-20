@@ -13,8 +13,7 @@ import {
 import { getTmdbImageUrl } from "../utils/tmdbImage";
 import { getEnglishAlternativeTitle } from "../utils/englishTitle";
 import { getCrewGroups } from "../utils/crew";
-import { getFavoriteStatus, setFavorite, setFavoriteListStatus, getMediaListStats } from "../services/api";
-import { DEFAULT_FAVORITE_LIST_STATUS, favoriteListLabel } from "../utils/favoriteLists";
+import { getFavoriteStatus, setFavorite, getMediaListStats } from "../services/api";
 import {
   isGuestFavorite,
   addGuestFavorite,
@@ -109,7 +108,6 @@ export default function MediaHero({ media, type = "movie" }) {
   const [overviewExpanded, setOverviewExpanded] = useState(false);
   const [overviewNeedsToggle, setOverviewNeedsToggle] = useState(false);
   const [isFavorite, setIsFavorite] = useState(false);
-  const [listStatus, setListStatus] = useState(null);
   const [favoritePending, setFavoritePending] = useState(false);
   const [favoriteMessage, setFavoriteMessage] = useState("");
   const [favoriteMessageLink, setFavoriteMessageLink] = useState(false);
@@ -202,14 +200,12 @@ export default function MediaHero({ media, type = "movie" }) {
         .then((status) => {
           if (!active) return;
           setIsFavorite(Boolean(status?.is_favorite));
-          setListStatus(status?.list_status ?? null);
         })
         .catch(() => { if (active) setFavoriteMessage("Не удалось загрузить избранное."); });
     } else {
       Promise.resolve().then(() => {
         if (!active) return;
         setIsFavorite(isGuestFavorite(type, Number(media.id)));
-        setListStatus(null);
       });
     }
 
@@ -258,34 +254,16 @@ export default function MediaHero({ media, type = "movie" }) {
         type,
         Number(media.id),
         !isFavorite,
-        isFavorite ? undefined : DEFAULT_FAVORITE_LIST_STATUS,
       );
       setIsFavorite(Boolean(status?.is_favorite));
-      setListStatus(status?.list_status ?? null);
       setFavoriteMessage(status?.is_favorite
-        ? status?.list_status
-          ? `Добавлено в избранное, список «${favoriteListLabel(status.list_status)}».`
-          : "Добавлено в избранное."
+        ? "Добавлено в избранное."
         : "Удалено из избранного.");
       notifyFavoritesChanged();
     } catch (error) {
       setFavoriteMessage(error?.code === "COOKIE_CONSENT_REQUIRED"
         ? "Разрешите необязательные функции в настройках куки."
         : "Не удалось обновить избранное. Попробуйте ещё раз.");
-    } finally {
-      setFavoritePending(false);
-    }
-  }
-
-  async function changeListStatus(nextStatus) {
-    if (!user || !isFavorite) return;
-    setFavoritePending(true);
-    setFavoriteMessage("");
-    try {
-      const status = await setFavoriteListStatus(type, Number(media.id), nextStatus || null);
-      setListStatus(status?.list_status ?? null);
-    } catch {
-      setFavoriteMessage("Не удалось изменить список. Попробуйте ещё раз.");
     } finally {
       setFavoritePending(false);
     }
@@ -514,26 +492,6 @@ export default function MediaHero({ media, type = "movie" }) {
             <span>{favoritePending ? "Сохраняем…" : isFavorite ? "В избранном" : "В избранное"}</span>
           </button>
           <WatchLaterButton mediaType={type} mediaId={Number(media.id)} />
-          {user && isFavorite && (
-            <label
-              className={`media-hero__list-select media-hero__list-select--${listStatus ?? "none"}`}
-              htmlFor="media-list-select"
-            >
-              <span>Мой список</span>
-              <select
-                id="media-list-select"
-                value={listStatus ?? ""}
-                onChange={(event) => changeListStatus(event.target.value)}
-                disabled={favoritePending}
-              >
-                <option value="">Без списка</option>
-                <option value="watching">Смотрю</option>
-                <option value="watched">Просмотрено</option>
-                <option value="planned">В планах</option>
-                <option value="dropped">Брошено</option>
-              </select>
-            </label>
-          )}
           <a
             className="media-hero__button media-hero__button--primary"
             href="#watch-section"

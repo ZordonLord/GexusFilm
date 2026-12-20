@@ -168,14 +168,15 @@
   }
 
   .row {
-    grid-auto-columns: calc((100% - 36px) / 3);
-    gap: 12px;
+    grid-auto-columns: calc((100% - 20px) / 3);
+    gap: 10px;
     scroll-behavior: auto;
   }
 }
 
 @media (max-width: 479px) {
   .row {
-    grid-auto-columns: 40%;
+    grid-auto-columns: 44%;
+    gap: 8px;
   }
 }

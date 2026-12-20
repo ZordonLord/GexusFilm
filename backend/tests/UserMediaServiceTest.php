@@ -51,37 +51,59 @@ final class UserMediaServiceTest extends TestCase
         $service->addFavorite(10, 'person', 550);
     }
 
-    public function testFavoriteStatusReturnsListStatus(): void
+    public function testFavoriteStatusIsIndependentFromBookmarkLists(): void
     {
         $repository = new UserMediaRepositoryStub();
         $service = new UserMediaService($repository);
 
-        self::assertSame(['is_favorite' => false, 'list_status' => null], $service->getFavoriteStatus(10, 'movie', 550));
+        self::assertSame(['is_favorite' => false], $service->getFavoriteStatus(10, 'movie', 550));
 
-        $service->addFavorite(10, 'movie', 550, 'watching');
-        self::assertSame(['is_favorite' => true, 'list_status' => 'watching'], $service->getFavoriteStatus(10, 'movie', 550));
-    }
-
-    public function testSetListStatusChangesAndClearsStatus(): void
-    {
-        $repository = new UserMediaRepositoryStub();
-        $service = new UserMediaService($repository);
         $service->addFavorite(10, 'movie', 550);
+        $service->addToWatchLater(10, 'movie', 550, 'watching');
 
-        $service->setFavoriteListStatus(10, 'movie', 550, 'planned');
-        self::assertSame('planned', $service->getFavoriteStatus(10, 'movie', 550)['list_status']);
+        self::assertSame(['is_favorite' => true], $service->getFavoriteStatus(10, 'movie', 550));
+        self::assertSame(
+            ['in_watch_later' => true, 'list_status' => 'watching'],
+            $service->getWatchLaterStatus(10, 'movie', 550),
+        );
+        self::assertSame(
+            ['media_type' => 'movie', 'source_id' => 550, 'added_at' => '2026-11-03T00:00:00+00:00'],
+            $service->getFavorites(10)[0],
+        );
+        self::assertSame('watching', $service->getWatchLater(10)[0]['list_status']);
 
-        $service->setFavoriteListStatus(10, 'movie', 550, null);
-        self::assertNull($service->getFavoriteStatus(10, 'movie', 550)['list_status']);
-        self::assertTrue($service->isFavorite(10, 'movie', 550));
+        $service->removeFavorite(10, 'movie', 550);
+        self::assertTrue($service->isInWatchLater(10, 'movie', 550));
+        self::assertFalse($service->isFavorite(10, 'movie', 550));
     }
 
-    public function testSetListStatusRequiresFavoriteItem(): void
+    public function testWatchLaterStatusChangesAndRequiresStatus(): void
+    {
+        $repository = new UserMediaRepositoryStub();
+        $service = new UserMediaService($repository);
+        $service->addToWatchLater(10, 'movie', 550);
+
+        self::assertSame(
+            ['in_watch_later' => true, 'list_status' => 'planned'],
+            $service->getWatchLaterStatus(10, 'movie', 550),
+        );
+
+        self::assertSame(
+            ['in_watch_later' => true, 'list_status' => 'watching'],
+            $service->setWatchLaterStatus(10, 'movie', 550, 'watching'),
+        );
+        self::assertSame('watching', $service->getWatchLaterStatus(10, 'movie', 550)['list_status']);
+
+        $this->expectException(ValidationException::class);
+        $service->setWatchLaterStatus(10, 'movie', 550, null);
+    }
+
+    public function testSetWatchLaterStatusRequiresBookmarkItem(): void
     {
         $service = new UserMediaService(new UserMediaRepositoryStub());
 
         $this->expectException(NotFoundException::class);
-        $service->setFavoriteListStatus(10, 'movie', 550, 'watching');
+        $service->setWatchLaterStatus(10, 'movie', 550, 'watching');
     }
 
     public function testUnknownListStatusIsRejected(): void
@@ -89,7 +111,7 @@ final class UserMediaServiceTest extends TestCase
         $service = new UserMediaService(new UserMediaRepositoryStub());
 
         $this->expectException(ValidationException::class);
-        $service->addFavorite(10, 'movie', 550, 'on_hold');
+        $service->addToWatchLater(10, 'movie', 550, 'on_hold');
     }
 
     public function testCountFavoritesUsesUserContext(): void
@@ -131,10 +153,12 @@ final class UserMediaServiceTest extends TestCase
         $service->addFavorite(10, 'movie', 550);
         $service->addToWatchLater(10, 'movie', 551);
         $service->addToWatchLater(10, 'movie', 551);
+        $service->addToWatchLater(10, 'movie', 551, 'watched');
 
         self::assertTrue($service->isInWatchLater(10, 'movie', 551));
         self::assertFalse($service->isFavorite(10, 'movie', 551));
         self::assertSame(1, $service->countWatchLater(10));
+        self::assertSame('watched', $service->getWatchLater(10)[0]['list_status']);
         self::assertCount(1, $service->getWatchLater(10));
 
         $service->removeFromWatchLater(10, 'movie', 551);

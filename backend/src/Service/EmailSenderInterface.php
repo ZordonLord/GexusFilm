@@ -11,4 +11,6 @@ interface EmailSenderInterface
     public function sendVerificationCode(string $email, string $code): void;
 
     public function sendPasswordResetCode(string $email, string $code): void;
+
+    public function sendAlreadyRegisteredNotice(string $email): void;
 }

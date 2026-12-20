@@ -12,6 +12,8 @@ final class EmailSenderStub implements EmailSenderInterface
     public array $codes = [];
     /** @var array<string, string> */
     public array $passwordResetCodes = [];
+    /** @var list<string> */
+    public array $alreadyRegisteredNotices = [];
     public int $sentCount = 0;
 
     public function __construct(public bool $available = true)
@@ -32,6 +34,12 @@ final class EmailSenderStub implements EmailSenderInterface
     public function sendPasswordResetCode(string $email, string $code): void
     {
         $this->passwordResetCodes[$email] = $code;
+        $this->sentCount++;
+    }
+
+    public function sendAlreadyRegisteredNotice(string $email): void
+    {
+        $this->alreadyRegisteredNotices[] = $email;
         $this->sentCount++;
     }
 }

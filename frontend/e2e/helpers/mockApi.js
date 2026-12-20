@@ -49,9 +49,9 @@ export async function installApiMocks(page, options = {}) {
   const state = {
     user: options.user || null,
     favorites: new Set(options.favorites || []),
-    favoriteListStatuses: new Map((options.favorites || []).map((key) => [key, "planned"])),
     favoriteAddedAt: new Map((options.favorites || []).map((key) => [key, "2026-01-01T00:00:00+00:00"])),
     watchLater: new Set(options.watchLater || []),
+    watchLaterListStatuses: new Map((options.watchLater || []).map((key) => [key, "planned"])),
     ratings: new Map(),
     progress: new Map(),
   };
@@ -120,7 +120,6 @@ export async function installApiMocks(page, options = {}) {
             return {
               media_type,
               source_id: Number(source_id),
-              list_status: state.favoriteListStatuses.get(key) ?? "planned",
               added_at: state.favoriteAddedAt.get(key) ?? "2026-01-01T00:00:00+00:00",
             };
           })
@@ -132,7 +131,12 @@ export async function installApiMocks(page, options = {}) {
       return json(route, {
         results: [...state.watchLater].map((key) => {
           const [media_type, source_id] = key.split(":");
-          return { media_type, source_id: Number(source_id), added_at: "2026-01-01T00:00:00+00:00" };
+          return {
+            media_type,
+            source_id: Number(source_id),
+            list_status: state.watchLaterListStatuses.get(key) ?? "planned",
+            added_at: "2026-01-01T00:00:00+00:00",
+          };
         }),
       });
     }
@@ -171,66 +175,73 @@ export async function installApiMocks(page, options = {}) {
       return json(route, { results: [], next_before: null, total: 0, captcha_required: false });
     }
 
-    const favoriteMatch = pathname.match(/^\/api\/me\/favorites\/(movie|tv)\/(\d+)(\/list-status)?$/);
+    const favoriteMatch = pathname.match(/^\/api\/me\/favorites\/(movie|tv)\/(\d+)$/);
     if (favoriteMatch) {
-      const [, type, id, listStatusPath] = favoriteMatch;
+      const [, type, id] = favoriteMatch;
       const key = mediaKey(type, id);
 
       if (method === "GET") {
-        return json(route, {
-          is_favorite: state.favorites.has(key),
-          list_status: state.favorites.has(key) ? (state.favoriteListStatuses.get(key) ?? "planned") : null,
-        });
+        return json(route, { is_favorite: state.favorites.has(key) });
       }
 
       if (method === "DELETE") {
         state.favorites.delete(key);
-        state.favoriteListStatuses.delete(key);
         state.favoriteAddedAt.delete(key);
-        return json(route, { is_favorite: false, list_status: null });
-      }
-
-      if (listStatusPath) {
-        const body = request.postDataJSON() || {};
-        const nextStatus = body.list_status ?? null;
-        if (state.favorites.has(key)) {
-          state.favoriteListStatuses.set(key, nextStatus);
-        }
-        return json(route, {
-          is_favorite: state.favorites.has(key),
-          list_status: state.favorites.has(key) ? (state.favoriteListStatuses.get(key) ?? null) : null,
-        });
+        return json(route, { is_favorite: false });
       }
 
       if (method === "POST") {
-        const body = request.postDataJSON() || {};
         state.favorites.add(key);
-        state.favoriteListStatuses.set(key, body.list_status ?? "planned");
         state.favoriteAddedAt.set(key, new Date().toISOString());
-        return json(route, {
-          is_favorite: true,
-          list_status: state.favoriteListStatuses.get(key) ?? null,
-        });
+        return json(route, { is_favorite: true });
       }
     }
 
-    const watchLaterMatch = pathname.match(/^\/api\/me\/watch-later\/(movie|tv)\/(\d+)$/);
+    const watchLaterMatch = pathname.match(/^\/api\/me\/watch-later\/(movie|tv)\/(\d+)(\/list-status)?$/);
     if (watchLaterMatch) {
-      const [, type, id] = watchLaterMatch;
+      const [, type, id, listStatusPath] = watchLaterMatch;
       const key = mediaKey(type, id);
 
       if (method === "GET") {
-        return json(route, { in_watch_later: state.watchLater.has(key) });
+        return json(route, {
+          in_watch_later: state.watchLater.has(key),
+          list_status: state.watchLater.has(key)
+            ? (state.watchLaterListStatuses.get(key) ?? "planned")
+            : null,
+        });
       }
 
       if (method === "DELETE") {
         state.watchLater.delete(key);
+        state.watchLaterListStatuses.delete(key);
         return json(route, { in_watch_later: false });
       }
 
+      if (listStatusPath && method === "POST") {
+        const body = request.postDataJSON() || {};
+        const nextStatus = body.list_status;
+        if (state.watchLater.has(key)) {
+          state.watchLaterListStatuses.set(key, nextStatus);
+        }
+        return json(route, {
+          in_watch_later: state.watchLater.has(key),
+          list_status: state.watchLater.has(key)
+            ? (state.watchLaterListStatuses.get(key) ?? "planned")
+            : null,
+        });
+      }
+
       if (method === "POST") {
+        const body = request.postDataJSON() || {};
+        const nextStatus = body.list_status || "planned";
         state.watchLater.add(key);
-        return json(route, { in_watch_later: true });
+        if (!state.watchLaterListStatuses.has(key) || body.list_status) {
+          state.watchLaterListStatuses.set(key, nextStatus);
+        }
+        return json(route, {
+          in_watch_later: true,
+          list_status: state.watchLaterListStatuses.get(key) ?? "planned",
+        });
       }
     }
 

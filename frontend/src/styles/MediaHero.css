@@ -497,15 +497,70 @@
   background: var(--c-surface-2);
 }
 
-.media-hero__actions .watch-later-button--active {
-  border-color: rgba(0, 213, 255, 0.55);
-  background: rgba(0, 213, 255, 0.12);
-  color: var(--c-brand-hover);
+.media-hero__actions .watch-later-control {
+  position: relative;
+  padding-right: 38px;
+}
+
+.media-hero__actions .watch-later-control:focus-within {
+  outline: 2px solid var(--c-brand);
+  outline-offset: 2px;
 }
 
 .media-hero__actions .watch-later-button svg {
   width: 17px;
   height: 17px;
+  flex: 0 0 auto;
+}
+
+.media-hero__actions .watch-later-control__chevron {
+  position: absolute;
+  top: 50%;
+  right: 14px;
+  width: 14px;
+  height: 14px;
+  transform: translateY(-50%);
+  pointer-events: none;
+  opacity: 0.7;
+}
+
+.media-hero__actions .watch-later-control__select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  border: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.media-hero__actions .watch-later-control__select:disabled {
+  cursor: wait;
+}
+
+.media-hero__actions .watch-later-button.watch-later-control--watching {
+  border-color: rgba(59, 130, 246, 0.55);
+  background: rgba(59, 130, 246, 0.16);
+  color: #3b82f6;
+}
+
+.media-hero__actions .watch-later-button.watch-later-control--watched {
+  border-color: rgba(34, 197, 94, 0.55);
+  background: rgba(34, 197, 94, 0.16);
+  color: #22c55e;
+}
+
+.media-hero__actions .watch-later-button.watch-later-control--planned {
+  border-color: rgba(245, 158, 11, 0.55);
+  background: rgba(245, 158, 11, 0.16);
+  color: #f59e0b;
+}
+
+.media-hero__actions .watch-later-button.watch-later-control--dropped {
+  border-color: rgba(239, 68, 68, 0.55);
+  background: rgba(239, 68, 68, 0.16);
+  color: #ef4444;
 }
 
 .media-hero__catalog-link {
@@ -526,28 +581,6 @@
 .media-hero__catalog-link .media-hero__icon {
   width: 16px;
   height: 16px;
-}
-
-.media-hero__list-select {
-  display: inline-flex;
-  min-height: 44px;
-  align-items: center;
-  gap: 8px;
-  padding: 0 10px;
-  border: 1px solid var(--c-border);
-  border-radius: var(--r-sm);
-  background: var(--c-surface);
-  color: var(--c-text-muted);
-  font-size: 12px;
-}
-
-.media-hero__list-select select {
-  min-height: 32px;
-  border: 0;
-  background: transparent;
-  color: var(--c-text);
-  font-size: 13px;
-  outline: none;
 }
 
 .media-hero__crew {
@@ -763,6 +796,10 @@
 
   .media-hero__actions .watch-later-button {
     flex: 1 1 auto;
+  }
+
+  .media-hero__actions .watch-later-control {
+    min-width: 0;
   }
 
   .media-hero__catalog-link {

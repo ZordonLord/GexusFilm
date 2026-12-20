@@ -34,4 +34,39 @@ test.describe("auth", () => {
 
     expectNoPageErrors(errors);
   });
+
+  test("requires consent before registration", async ({ page }) => {
+    const errors = await preparePage(page);
+
+    await page.addInitScript(() => {
+      window.turnstile = {
+        render(container, options) {
+          container.dataset.turnstile = "e2e";
+          window.setTimeout(() => options.callback("e2e-turnstile-token"), 0);
+          return "e2e-widget";
+        },
+        remove() {},
+        reset() {},
+      };
+    });
+
+    await page.goto("/auth?mode=register");
+
+    const form = page.getByRole("form", { name: "Создать аккаунт" });
+    const consent = form.getByRole("checkbox");
+    await expect(consent).not.toBeChecked();
+    await form.getByLabel("Электронная почта").fill("new@example.com");
+    await form.getByLabel("Пароль").fill("E2ePassword1!");
+    await form.getByRole("button", { name: "Зарегистрироваться" }).click();
+
+    await expect(page.getByRole("alert")).toContainText("Необходимо согласие");
+    await expect(page.getByRole("heading", { name: "Подтвердите почту" })).toHaveCount(0);
+
+    await consent.check();
+    await form.getByRole("button", { name: "Зарегистрироваться" }).click();
+
+    await expect(page.getByRole("heading", { name: "Подтвердите почту" })).toBeVisible();
+
+    expectNoPageErrors(errors);
+  });
 });

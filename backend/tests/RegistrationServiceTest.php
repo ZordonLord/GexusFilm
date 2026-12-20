@@ -25,6 +25,7 @@ final class RegistrationServiceTest extends TestCase
             'password' => 'Aa1!bcde',
             'display_name' => '  User  ',
             'captcha_token' => 'valid-captcha',
+            'consent_accepted' => true,
         ], '127.0.0.1');
 
         self::assertSame('accepted', $result['status']);
@@ -54,6 +55,7 @@ final class RegistrationServiceTest extends TestCase
                     'email' => 'user@example.com',
                     'password' => $password,
                     'captcha_token' => 'valid-captcha',
+                    'consent_accepted' => true,
                 ], '127.0.0.1');
                 self::fail("Expected password '{$password}' to be rejected.");
             } catch (ValidationException $exception) {
@@ -64,7 +66,7 @@ final class RegistrationServiceTest extends TestCase
         }
     }
 
-    public function testVerifiedDuplicateEmailIsNotRevealedOrSentAnotherCode(): void
+    public function testVerifiedDuplicateEmailIsNotRevealedAndSendsNotice(): void
     {
         [$service, $users, $codes, $sender] = $this->createService();
         $users->storedUser = [
@@ -79,11 +81,33 @@ final class RegistrationServiceTest extends TestCase
             'email' => 'USER@example.com',
             'password' => 'Aa1!bcde',
             'captcha_token' => 'valid-captcha',
+            'consent_accepted' => true,
         ], '127.0.0.1');
 
         self::assertSame('accepted', $result['status']);
         self::assertSame([], $sender->codes);
+        self::assertSame(['user@example.com'], $sender->alreadyRegisteredNotices);
         self::assertTrue(password_verify('existing-password', $users->storedUser['password_hash']));
+    }
+
+    public function testRegistrationRequiresConsent(): void
+    {
+        [$service, $users, $codes, $sender] = $this->createService();
+
+        try {
+            $service->register([
+                'email' => 'user@example.com',
+                'password' => 'Aa1!bcde',
+                'captcha_token' => 'valid-captcha',
+            ], '127.0.0.1');
+            self::fail('Expected registration without consent to be rejected.');
+        } catch (ValidationException $exception) {
+            self::assertSame('consent', $exception->details[0]['field']);
+        }
+
+        self::assertNull($users->storedUser);
+        self::assertNull($codes->pendingRegistration);
+        self::assertSame(0, $sender->sentCount);
     }
 
     public function testCaptchaIsRequiredBeforeCreatingAnAccount(): void
@@ -91,7 +115,7 @@ final class RegistrationServiceTest extends TestCase
         [$service, $users] = $this->createService(false);
 
         try {
-            $service->register(['email' => 'user@example.com', 'password' => 'Aa1!bcde'], '127.0.0.1');
+            $service->register(['email' => 'user@example.com', 'password' => 'Aa1!bcde', 'consent_accepted' => true], '127.0.0.1');
             self::fail('Expected missing captcha to be rejected.');
         } catch (ValidationException $exception) {
             self::assertSame('captcha', $exception->details[0]['field']);
@@ -107,7 +131,7 @@ final class RegistrationServiceTest extends TestCase
         $service = new RegistrationService($users, $codes, new EmailSenderStub(), null, true);
 
         try {
-            $service->register(['email' => 'user@example.com', 'password' => 'Aa1!bcde'], '127.0.0.1');
+            $service->register(['email' => 'user@example.com', 'password' => 'Aa1!bcde', 'consent_accepted' => true], '127.0.0.1');
             self::fail('Production registration must fail closed without Turnstile.');
         } catch (ServiceUnavailableException) {
             self::assertNull($codes->pendingRegistration);
@@ -122,7 +146,11 @@ final class RegistrationServiceTest extends TestCase
         $sender = new EmailSenderStub();
         $service = new RegistrationService($users, $codes, $sender, null, false);
 
-        $result = $service->register(['email' => 'user@example.com', 'password' => 'Aa1!bcde'], '127.0.0.1');
+        $result = $service->register([
+            'email' => 'user@example.com',
+            'password' => 'Aa1!bcde',
+            'consent_accepted' => true,
+        ], '127.0.0.1');
 
         self::assertSame('accepted', $result['status']);
         self::assertSame(1, $sender->sentCount);
@@ -137,6 +165,7 @@ final class RegistrationServiceTest extends TestCase
             'email' => 'user@example.com',
             'password' => 'Aa1!bcde',
             'captcha_token' => 'valid-captcha',
+            'consent_accepted' => true,
         ], '127.0.0.1');
 
         self::assertSame('accepted', $result['status']);
@@ -152,6 +181,7 @@ final class RegistrationServiceTest extends TestCase
             'email' => 'user@example.com',
             'password' => 'Aa1!bcde',
             'captcha_token' => 'valid-captcha',
+            'consent_accepted' => true,
         ], '127.0.0.1');
 
         $result = $service->verifyEmail([
@@ -179,6 +209,7 @@ final class RegistrationServiceTest extends TestCase
             'email' => 'user@example.com',
             'password' => 'Aa1!bcde',
             'captcha_token' => 'valid-captcha',
+            'consent_accepted' => true,
         ], '127.0.0.1');
 
         try {
@@ -203,6 +234,7 @@ final class RegistrationServiceTest extends TestCase
                 'email' => 'user@example.com',
                 'password' => 'Aa1!bcde',
                 'captcha_token' => 'valid-captcha',
+                'consent_accepted' => true,
             ], '127.0.0.1');
         } finally {
             self::assertNull($users->storedUser);
@@ -216,6 +248,7 @@ final class RegistrationServiceTest extends TestCase
             'email' => 'victim@example.com',
             'password' => 'Attacker1!',
             'captcha_token' => 'valid-captcha',
+            'consent_accepted' => true,
         ], '127.0.0.1');
         $codes->allowIssue = false;
 
@@ -240,6 +273,7 @@ final class RegistrationServiceTest extends TestCase
             'email' => 'user@example.com',
             'password' => 'Aa1!bcde',
             'captcha_token' => 'valid-captcha',
+            'consent_accepted' => true,
         ], '127.0.0.1');
         $passwordHash = $codes->pendingRegistration['password_hash'];
 

@@ -92,12 +92,18 @@ final class UserMediaRepositoryTest extends TestCase
         // Уникальный идентификатор медиа, чтобы не смешиваться с данными разработки.
         $sourceId = 9_000_000_000 + random_int(1, 999_999_999);
 
-        $repository->add($this->firstUserId, 'favorites', 'movie', $sourceId, 'watching');
-        $repository->add($this->secondUserId, 'favorites', 'movie', $sourceId, 'planned');
-        $repository->setListStatus($this->secondUserId, 'movie', $sourceId, 'dropped');
+        $repository->add($this->firstUserId, 'favorites', 'movie', $sourceId);
+        $repository->add($this->secondUserId, 'favorites', 'movie', $sourceId);
+        $repository->add($this->firstUserId, 'watch_later', 'movie', $sourceId, 'watching');
+        $repository->add($this->secondUserId, 'watch_later', 'movie', $sourceId, 'planned');
+        $repository->setListStatus($this->secondUserId, 'watch_later', 'movie', $sourceId, 'dropped');
 
-        self::assertSame(['list_status' => 'watching'], $repository->getFavoriteEntry($this->firstUserId, 'movie', $sourceId));
-        self::assertNull($repository->getFavoriteEntry($this->secondUserId, 'tv', $sourceId));
+        self::assertSame(
+            ['list_status' => 'watching'],
+            $repository->getEntry($this->firstUserId, 'watch_later', 'movie', $sourceId),
+        );
+        self::assertNull($repository->getEntry($this->secondUserId, 'watch_later', 'tv', $sourceId));
+        self::assertNull($repository->getEntry($this->firstUserId, 'favorites', 'movie', $sourceId)['list_status']);
 
         $stats = $repository->getMediaListStats('movie', $sourceId);
         self::assertSame(2, $stats['favorites']);
@@ -106,11 +112,17 @@ final class UserMediaRepositoryTest extends TestCase
         self::assertSame(0, $stats['planned']);
         self::assertSame(1, $stats['dropped']);
 
-        $items = $repository->getList($this->firstUserId, 'favorites');
-        self::assertSame('watching', $items[0]['list_status']);
+        $favorites = $repository->getList($this->firstUserId, 'favorites');
+        self::assertNull($favorites[0]['list_status']);
 
-        $repository->setListStatus($this->firstUserId, 'movie', $sourceId, null);
-        self::assertNull($repository->getFavoriteEntry($this->firstUserId, 'movie', $sourceId)['list_status']);
+        $bookmarks = $repository->getList($this->firstUserId, 'watch_later');
+        self::assertSame('watching', $bookmarks[0]['list_status']);
+
+        $repository->setListStatus($this->firstUserId, 'watch_later', 'movie', $sourceId, 'watched');
+        self::assertSame(
+            ['list_status' => 'watched'],
+            $repository->getEntry($this->firstUserId, 'watch_later', 'movie', $sourceId),
+        );
     }
 
     public function testRatingsAreUniquePerUserAndAggregated(): void

@@ -10,17 +10,25 @@ use App\Repository\UserMediaRepositoryInterface;
 
 final class UserMediaService
 {
-    /** Допустимые списки статуса избранного: Смотрю, Просмотрено, В планах, Брошено. */
-    public const FAVORITE_LIST_STATUSES = ['watching', 'watched', 'planned', 'dropped'];
+    /** Допустимые списки-закладки: Смотрю, Просмотрено, В планах, Брошено. */
+    public const BOOKMARK_STATUSES = ['watching', 'watched', 'planned', 'dropped'];
+    public const DEFAULT_BOOKMARK_STATUS = 'planned';
 
     public function __construct(private UserMediaRepositoryInterface $media)
     {
     }
 
-    /** @return list<array{media_type: string, source_id: int, added_at: string, list_status: string|null}> */
+    /** @return list<array{media_type: string, source_id: int, added_at: string}> */
     public function getFavorites(int $userId): array
     {
-        return $this->media->getList($userId, 'favorites');
+        return array_map(
+            static fn (array $item): array => [
+                'media_type' => $item['media_type'],
+                'source_id' => $item['source_id'],
+                'added_at' => $item['added_at'],
+            ],
+            $this->media->getList($userId, 'favorites'),
+        );
     }
 
     /** Количество элементов в избранном пользователя. */
@@ -35,16 +43,13 @@ final class UserMediaService
         return $this->media->getHistory($userId);
     }
 
-    /** @return array{is_favorite: bool, list_status: string|null} */
+    /** @return array{is_favorite: bool} */
     public function getFavoriteStatus(int $userId, string $mediaType, int $sourceId): array
     {
         $this->validateMediaIdentity($mediaType, $sourceId);
 
-        $entry = $this->media->getFavoriteEntry($userId, $mediaType, $sourceId);
-
         return [
-            'is_favorite' => $entry !== null,
-            'list_status' => $entry['list_status'] ?? null,
+            'is_favorite' => $this->media->contains($userId, 'favorites', $mediaType, $sourceId),
         ];
     }
 
@@ -60,11 +65,10 @@ final class UserMediaService
         $this->media->recordVisit($userId, $mediaType, $sourceId);
     }
 
-    public function addFavorite(int $userId, string $mediaType, int $sourceId, ?string $listStatus = null): void
+    public function addFavorite(int $userId, string $mediaType, int $sourceId): void
     {
         $this->validateMediaIdentity($mediaType, $sourceId);
-        $this->validateListStatus($listStatus);
-        $this->media->add($userId, 'favorites', $mediaType, $sourceId, $listStatus);
+        $this->media->add($userId, 'favorites', $mediaType, $sourceId);
     }
 
     public function removeFavorite(int $userId, string $mediaType, int $sourceId): void
@@ -73,17 +77,22 @@ final class UserMediaService
         $this->media->remove($userId, 'favorites', $mediaType, $sourceId);
     }
 
-    /** Меняет список статуса у элемента, который уже есть в избранном. */
-    public function setFavoriteListStatus(int $userId, string $mediaType, int $sourceId, ?string $listStatus): void
+    /** Меняет список-закладку у элемента, который уже есть в «Посмотреть позже». */
+    public function setWatchLaterStatus(int $userId, string $mediaType, int $sourceId, ?string $listStatus): array
     {
         $this->validateMediaIdentity($mediaType, $sourceId);
+        if ($listStatus === null || $listStatus === '') {
+            throw new ValidationException('Укажите список закладки');
+        }
         $this->validateListStatus($listStatus);
 
-        if ($this->media->getFavoriteEntry($userId, $mediaType, $sourceId) === null) {
-            throw new NotFoundException('Элемент не найден в избранном');
+        if ($this->media->getEntry($userId, 'watch_later', $mediaType, $sourceId) === null) {
+            throw new NotFoundException('Элемент не найден в закладках');
         }
 
-        $this->media->setListStatus($userId, $mediaType, $sourceId, $listStatus);
+        $this->media->setListStatus($userId, 'watch_later', $mediaType, $sourceId, $listStatus);
+
+        return ['in_watch_later' => true, 'list_status' => $listStatus];
     }
 
     /** Публичная статистика «в списках у людей» без персональных данных. */
@@ -99,13 +108,14 @@ final class UserMediaService
         $this->media->clearHistory($userId);
     }
 
-    /** @return list<array{media_type: string, source_id: int, added_at: string}> */
+    /** @return list<array{media_type: string, source_id: int, list_status: string, added_at: string}> */
     public function getWatchLater(int $userId): array
     {
         return array_map(
-            static fn (array $item): array => [
+            fn (array $item): array => [
                 'media_type' => $item['media_type'],
                 'source_id' => $item['source_id'],
+                'list_status' => $this->normalizeBookmarkStatus($item['list_status']),
                 'added_at' => $item['added_at'],
             ],
             $this->media->getList($userId, 'watch_later'),
@@ -124,10 +134,44 @@ final class UserMediaService
         return $this->media->contains($userId, 'watch_later', $mediaType, $sourceId);
     }
 
-    public function addToWatchLater(int $userId, string $mediaType, int $sourceId): void
+    /** @return array{in_watch_later: bool, list_status: string|null} */
+    public function getWatchLaterStatus(int $userId, string $mediaType, int $sourceId): array
     {
         $this->validateMediaIdentity($mediaType, $sourceId);
-        $this->media->add($userId, 'watch_later', $mediaType, $sourceId);
+        $entry = $this->media->getEntry($userId, 'watch_later', $mediaType, $sourceId);
+
+        return [
+            'in_watch_later' => $entry !== null,
+            'list_status' => $entry === null ? null : $this->normalizeBookmarkStatus($entry['list_status']),
+        ];
+    }
+
+    /** @return array{in_watch_later: bool, list_status: string} */
+    public function addToWatchLater(
+        int $userId,
+        string $mediaType,
+        int $sourceId,
+        ?string $listStatus = null,
+    ): array {
+        $this->validateMediaIdentity($mediaType, $sourceId);
+        $this->validateListStatus($listStatus);
+        $entry = $this->media->getEntry($userId, 'watch_later', $mediaType, $sourceId);
+
+        if ($entry === null) {
+            $status = $listStatus ?? self::DEFAULT_BOOKMARK_STATUS;
+            $this->media->add($userId, 'watch_later', $mediaType, $sourceId, $status);
+            return ['in_watch_later' => true, 'list_status' => $status];
+        }
+
+        if ($listStatus !== null && $listStatus !== $this->normalizeBookmarkStatus($entry['list_status'])) {
+            $this->media->setListStatus($userId, 'watch_later', $mediaType, $sourceId, $listStatus);
+            return ['in_watch_later' => true, 'list_status' => $listStatus];
+        }
+
+        return [
+            'in_watch_later' => true,
+            'list_status' => $this->normalizeBookmarkStatus($entry['list_status']),
+        ];
     }
 
     public function removeFromWatchLater(int $userId, string $mediaType, int $sourceId): void
@@ -266,8 +310,15 @@ final class UserMediaService
 
     private function validateListStatus(?string $listStatus): void
     {
-        if ($listStatus !== null && !in_array($listStatus, self::FAVORITE_LIST_STATUSES, true)) {
+        if ($listStatus !== null && !in_array($listStatus, self::BOOKMARK_STATUSES, true)) {
             throw new ValidationException('Указан неизвестный список');
         }
+    }
+
+    private function normalizeBookmarkStatus(?string $listStatus): string
+    {
+        return in_array($listStatus, self::BOOKMARK_STATUSES, true)
+            ? $listStatus
+            : self::DEFAULT_BOOKMARK_STATUS;
     }
 }
