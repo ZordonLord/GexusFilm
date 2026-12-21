@@ -9,6 +9,7 @@ import { useSidebar } from "../components/SidebarContext";
 import Footer from "../components/Footer";
 import MediaBrowser from "../components/MediaBrowser";
 import MediaFilterToolbar from "../components/MediaFilterToolbar";
+import ThematicShelves from "../components/ThematicShelves";
 
 import {
   getDiscoverMovies,
@@ -28,6 +29,7 @@ import {
   parseCatalogParams,
   updateCatalogParams,
 } from "../utils/catalogFilters";
+import { getCountryName } from "../utils/countries";
 
 import "../styles/CatalogPage.css";
 
@@ -237,7 +239,7 @@ export default function CatalogPage({ movieOnly = false, tvOnly = false }) {
       : null,
     committedFilters.minRating ? { key: "rating", label: `Рейтинг от ${committedFilters.minRating}` } : null,
     committedFilters.voteCountGte ? { key: "votes", label: `Голосов от ${committedFilters.voteCountGte}` } : null,
-    committedFilters.country ? { key: "country", label: committedFilters.country } : null,
+    committedFilters.country ? { key: "country", label: getCountryName(committedFilters.country) } : null,
     !committedFilters.releasedOnly ? { key: "released", label: "Включая будущие" } : null,
   ].filter(Boolean);
 
@@ -419,6 +421,10 @@ export default function CatalogPage({ movieOnly = false, tvOnly = false }) {
                   : "Подберите фильм по жанрам и сортировке"}
               </p>
             </div>
+
+            {!movieOnly && !tvOnly && (
+              <ThematicShelves />
+            )}
 
             {!movieOnly && !tvOnly && (
               <div className="catalog-page__type-switch" role="group" aria-label="Тип контента">

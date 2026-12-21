@@ -137,7 +137,7 @@ export default function HomeAside({
       recentFavoriteRecords.map(async (record) => {
         const sourceId = Number(record.source_id);
         const key = `${record.media_type}:${sourceId}`;
-        const known = favoriteLookup.get(key);
+        const known = record.media || favoriteLookup.get(key);
         if (known) return { ...record, media: known };
 
         try {
@@ -242,7 +242,7 @@ export default function HomeAside({
               </Link>
               <Link to="/watch-later" className="home-profile__stat">
                 <strong>{watchLaterCount}</strong>
-                <span>Посмотреть позже</span>
+                <span>Мои списки</span>
               </Link>
               <Link to="/history" className="home-profile__stat">
                 <strong>{visibleHistoryCount}</strong>
@@ -272,7 +272,7 @@ export default function HomeAside({
             </div>
             {favoritesPreview}
             <p className="home-profile__guest-copy">
-              Сохраняйте избранное, отложенное на потом и историю просмотров в одном месте.
+              Сохраняйте избранное, списки и историю просмотров в одном месте.
             </p>
             <div className="home-profile__guest-actions">
               <Link to="/auth?mode=register" className="home-aside-button home-aside-button--primary">

@@ -38,4 +38,26 @@ test.describe("catalog", () => {
 
     expectNoPageErrors(errors);
   });
+
+  test("opens the anime series preset from thematic shelves", async ({ page }) => {
+    const errors = await preparePage(page);
+
+    await page.goto("/discover");
+
+    await expect(page.getByRole("heading", { name: "Тематические подборки" })).toBeVisible();
+    const animeLink = page.getByRole("link", { name: /Аниме-сериалы/ });
+    await expect(animeLink).toHaveAttribute(
+      "href",
+      "/discover?type=tv&genre_ids=16&country=JP&sort_by=popularity.desc",
+    );
+    await animeLink.click();
+
+    await expect(page).toHaveURL(/type=tv/);
+    await expect(page).toHaveURL(/genre_ids=16/);
+    await expect(page).toHaveURL(/country=JP/);
+    await expect(page.getByRole("heading", { name: "Сериалы", exact: true })).toBeVisible();
+    await expect(page.getByRole("link", { name: /Аниме-сериалы/ })).toHaveAttribute("aria-current", "page");
+
+    expectNoPageErrors(errors);
+  });
 });

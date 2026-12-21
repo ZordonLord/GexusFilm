@@ -69,6 +69,56 @@ final class UserMediaRepositoryTest extends TestCase
         self::assertTrue($repository->contains($this->firstUserId, 'favorites', 'tv', 550));
     }
 
+    public function testListAndHistoryIncludeMediaSnapshots(): void
+    {
+        $repository = new UserMediaRepository($this->pdo);
+        $sourceId = 1_000_000_000 + random_int(1, 999_999_999);
+
+        $insertMovie = $this->pdo->prepare(
+            'INSERT INTO movies (
+                tmdb_id, media_type, title, original_title, overview, poster_path, backdrop_path,
+                release_date, vote_average, popularity, genre_ids, genres, tmdb_payload
+             ) VALUES (
+                :tmdb_id, \'movie\', :title, :original_title, :overview, :poster_path, :backdrop_path,
+                :release_date, :vote_average, :popularity, CAST(:genre_ids AS jsonb), CAST(:genres AS jsonb),
+                CAST(:tmdb_payload AS jsonb)
+             )'
+        );
+        $insertMovie->execute([
+            'tmdb_id' => $sourceId,
+            'title' => 'Тестовый фильм',
+            'original_title' => 'Test Movie',
+            'overview' => 'Описание',
+            'poster_path' => '/poster.jpg',
+            'backdrop_path' => '/backdrop.jpg',
+            'release_date' => '2024-01-02',
+            'vote_average' => 7.5,
+            'popularity' => 12.345,
+            'genre_ids' => json_encode([18]),
+            'genres' => json_encode([['id' => 18, 'name' => 'Драма']]),
+            'tmdb_payload' => json_encode(['id' => $sourceId]),
+        ]);
+
+        try {
+            $repository->add($this->firstUserId, 'favorites', 'movie', $sourceId);
+            $repository->recordVisit($this->firstUserId, 'movie', $sourceId);
+
+            $favorites = $repository->getList($this->firstUserId, 'favorites');
+            self::assertSame('Тестовый фильм', $favorites[0]['media']['title']);
+            self::assertSame($sourceId, $favorites[0]['media']['id']);
+            self::assertSame([18], $favorites[0]['media']['genre_ids']);
+            self::assertSame([['id' => 18, 'name' => 'Драма']], $favorites[0]['media']['genres']);
+            self::assertSame(7.5, $favorites[0]['media']['vote_average']);
+
+            $history = $repository->getHistory($this->firstUserId);
+            self::assertSame('Тестовый фильм', $history[0]['media']['title']);
+            self::assertSame('/poster.jpg', $history[0]['media']['poster_path']);
+        } finally {
+            $deleteMovie = $this->pdo->prepare('DELETE FROM movies WHERE tmdb_id = :tmdb_id AND media_type = \'movie\'');
+            $deleteMovie->execute(['tmdb_id' => $sourceId]);
+        }
+    }
+
     public function testHistoryDeduplicatesPerUserAndUpdatesLastVisit(): void
     {
         $repository = new UserMediaRepository($this->pdo);

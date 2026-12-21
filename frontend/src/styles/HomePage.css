@@ -400,6 +400,10 @@
 }
 
 /* Подборки */
+.home-thematic-shelves .thematic-shelves__head h2 {
+  font-size: clamp(1.2rem, 2vw, 1.5rem);
+}
+
 .home-collections__grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));

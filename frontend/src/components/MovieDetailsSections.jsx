@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { getMediaId, getMediaTitle } from "../utils/media";
-import { getFranchiseParts } from "../utils/movieCollection";
+import { getFranchiseParts, getCollectionPosition } from "../utils/movieCollection";
 import { getTmdbWatchLink } from "../utils/tmdbWatchLink";
 import { getTmdbImageUrl } from "../utils/tmdbImage";
 import { getLegalCatalogLinks } from "../utils/externalSearchLinks";
@@ -568,17 +568,23 @@ function WatchSection({ media, mediaType }) {
 }
 
 function FranchiseSection({ media, collection }) {
-  const parts = getFranchiseParts(collection, getMediaId(media));
+  const currentMovieId = getMediaId(media);
+  const parts = getFranchiseParts(collection, currentMovieId);
+  const position = getCollectionPosition(collection, currentMovieId);
   const partsRef = useRef(null);
   if (parts.length === 0) return null;
+  const collectionTitle = collection.name || "Части франшизы";
+  const hint = position
+    ? `Часть ${position.index} из ${position.total}`
+    : "Другие фильмы коллекции";
 
   return (
-    <Section title="Части франшизы" className="movie-details__section--franchise">
+    <Section title={collectionTitle} className="movie-details__section--franchise">
       <div className="movie-details__scroll-header">
-        <p className="movie-details__scroll-hint">{collection.name || "Другие фильмы коллекции"}</p>
-        <ScrollControls targetRef={partsRef} label="Части франшизы" />
+        <p className="movie-details__scroll-hint">{hint}</p>
+        <ScrollControls targetRef={partsRef} label={collectionTitle} />
       </div>
-      <div className="movie-details__recommendations-viewport" ref={partsRef} tabIndex="0" aria-label="Фильмы этой франшизы">
+      <div className="movie-details__recommendations-viewport" ref={partsRef} tabIndex="0" aria-label={`Фильмы коллекции «${collectionTitle}»`}>
         <div className="movie-details__recommendations">
           {parts.map((part) => (
             <MediaCard key={getMediaId(part)} item={part} mediaType="movie" compact />

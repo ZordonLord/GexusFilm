@@ -9,6 +9,7 @@ import { getTmdbWatchLink } from "../utils/tmdbWatchLink";
 import { getLegalCatalogLinks } from "../utils/externalSearchLinks";
 import { getWatchTabSequence } from "../utils/watchTabOrder";
 import { getCrewGroups } from "../utils/crew";
+import { getMediaCountries } from "../utils/countries";
 import MediaSearchLinks from "./MediaSearchLinks";
 import {
   formatRating,
@@ -269,9 +270,7 @@ export function MediaFactsCard({ media, mediaType = "movie" }) {
   const genres = getMediaGenres(media);
   const rating = formatRating(media.vote_average);
   const originalTitle = (media.original_title || media.original_name || "").trim();
-  const countries = Array.isArray(media.production_countries)
-    ? media.production_countries.map((country) => country.name).filter(Boolean)
-    : [];
+  const countries = getMediaCountries(media);
   const crewGroups = getCrewGroups(media.credits?.crew, 2);
   const crewByName = Object.fromEntries(crewGroups.map((group) => [group.label, group]));
   const crewValue = (label) => {

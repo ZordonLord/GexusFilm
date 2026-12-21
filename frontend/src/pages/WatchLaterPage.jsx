@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 
 import { getMediaByType } from "../services/api";
 import { useAuth } from "../contexts/useAuth";
@@ -9,6 +9,7 @@ import Header from "../components/Header";
 import Sidebar from "../components/Sidebar";
 import Footer from "../components/Footer";
 import MediaCard from "../components/MediaCard";
+import LibraryTabs from "../components/LibraryTabs";
 import BookmarkListFilter from "../components/BookmarkListFilter";
 import BookmarkStatusSelect from "../components/BookmarkStatusSelect";
 import { useSidebar } from "../components/SidebarContext";
@@ -33,7 +34,7 @@ export default function WatchLaterPage() {
   const [resolved, setResolved] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [listFilter, setListFilter] = useState("all");
+  const [searchParams, setSearchParams] = useSearchParams();
   const mediaCacheRef = useRef(new Map());
   const itemsRef = useRef(items);
 
@@ -56,7 +57,7 @@ export default function WatchLaterPage() {
       const records = await Promise.all(itemsRef.current.map(async (item) => {
         const key = getMediaIdentityKey(item.media_type, item.source_id);
         if (!key) return null;
-        let media = mediaCacheRef.current.get(key);
+        let media = item.media || mediaCacheRef.current.get(key);
         if (!media) {
           try {
             media = await getMediaByType(item.media_type, item.source_id);
@@ -116,7 +117,8 @@ export default function WatchLaterPage() {
     () => buildBookmarkListFilterOptions(buildBookmarkListCounts(entries)),
     [entries],
   );
-  const activeFilter = filterOptions.includes(listFilter) ? listFilter : "all";
+  const requestedFilter = searchParams.get("status") || "all";
+  const activeFilter = filterOptions.includes(requestedFilter) ? requestedFilter : "all";
   const filteredItems = useMemo(
     () => (activeFilter === "all"
       ? entries
@@ -124,12 +126,19 @@ export default function WatchLaterPage() {
     [entries, activeFilter],
   );
 
+  const handleFilterChange = (nextFilter) => {
+    const nextParams = new URLSearchParams(searchParams);
+    if (nextFilter === "all") nextParams.delete("status");
+    else nextParams.set("status", nextFilter);
+    setSearchParams(nextParams, { replace: true });
+  };
+
   async function changeStatus(item, nextStatus) {
     setError("");
     try {
       await setStatus(item.media_type, item.source_id, nextStatus);
     } catch {
-      setError("Не удалось изменить список закладки. Попробуйте ещё раз.");
+      setError("Не удалось изменить список. Попробуйте ещё раз.");
     }
   }
 
@@ -144,7 +153,7 @@ export default function WatchLaterPage() {
       await remove(item.media_type, item.source_id);
     } catch {
       setResolved(previous);
-      setError("Не удалось удалить фильм из закладок. Попробуйте ещё раз.");
+      setError("Не удалось удалить фильм из списков. Попробуйте ещё раз.");
     }
   }
 
@@ -154,21 +163,22 @@ export default function WatchLaterPage() {
       <div className="user-media-page__body">
         <Sidebar />
         <main className={`user-media-page__main${isMobile ? " user-media-page__main--mobile" : ""}`}>
+          <LibraryTabs />
           <header className="user-media-page__header">
             <div>
               <p className="user-media-page__eyebrow">Моя библиотека</p>
-              <h1>Посмотреть позже</h1>
+              <h1>Мои списки</h1>
               <p>
                 Закладки по спискам: В планах, Смотрю, Просмотрено, Брошено.
-                {user && ` В закладках: ${items.length}.`}
+                {user && ` В списках: ${items.length}.`}
               </p>
             </div>
           </header>
 
           {!user && !authLoading ? (
             <section className="user-media-page__empty">
-              <h2>Войдите, чтобы добавить фильм в закладки</h2>
-              <p>Списки-закладки «Посмотреть позже» хранятся в аккаунте и доступны только зарегистрированным пользователям.</p>
+              <h2>Войдите, чтобы добавить фильм в списки</h2>
+              <p>Личные списки фильмов и сериалов хранятся в аккаунте и доступны только зарегистрированным пользователям.</p>
               <button type="button" onClick={openAuthModal}>Войти в аккаунт</button>
             </section>
           ) : authLoading || loading || watchLaterLoading ? (
@@ -180,13 +190,13 @@ export default function WatchLaterPage() {
             </section>
           ) : entries.length === 0 ? (
             <section className="user-media-page__empty">
-              <h2>Пока нет закладок</h2>
-              <p>Выберите список закладки на странице фильма, сериала или в карточке каталога: В планах, Смотрю, Просмотрено или Брошено.</p>
+              <h2>Пока нет списков</h2>
+              <p>Выберите список на странице фильма, сериала или в карточке каталога: В планах, Смотрю, Просмотрено или Брошено.</p>
               <Link to="/discover">Перейти в каталог</Link>
             </section>
           ) : (
             <>
-              <BookmarkListFilter items={entries} value={activeFilter} onChange={setListFilter} />
+              <BookmarkListFilter items={entries} value={activeFilter} onChange={handleFilterChange} />
               {filteredItems.length === 0 ? (
                 <section className="user-media-page__empty">
                   <h2>В этом списке пока пусто</h2>
@@ -206,12 +216,12 @@ export default function WatchLaterPage() {
                           type="button"
                           className="user-media-page__item-remove"
                           onClick={() => removeItem(item)}
-                          aria-label={`Удалить «${getMediaTitle(item)}» из закладок`}
+                          aria-label={`Удалить «${getMediaTitle(item)}» из списков`}
                         >
                           Удалить
                         </button>
                       </div>
-                      <MediaCard item={item} mediaType={item.media_type} compact />
+                      <MediaCard item={item} mediaType={item.media_type} compact showActions={false} />
                     </article>
                   ))}
                 </div>

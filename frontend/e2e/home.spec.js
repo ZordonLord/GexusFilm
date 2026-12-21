@@ -21,6 +21,15 @@ test.describe("home", () => {
     await expect(page.locator("#home-hero-title")).toHaveText(trending.results[0].title);
     await expect(page.getByRole("heading", { name: "Популярные фильмы" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Популярные сериалы" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Тематические подборки" })).toBeVisible();
+    await expect(page.getByRole("link", { name: /Мультфильмы/ })).toHaveAttribute(
+      "href",
+      "/discover?type=movie&genre_ids=16&sort_by=popularity.desc",
+    );
+    await expect(page.getByRole("link", { name: /Аниме-сериалы/ })).toHaveAttribute(
+      "href",
+      "/discover?type=tv&genre_ids=16&country=JP&sort_by=popularity.desc",
+    );
     await expect(page.getByText("Комментарии появятся позже")).toBeVisible();
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
       "href",

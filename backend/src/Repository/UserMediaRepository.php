@@ -12,7 +12,7 @@ final class UserMediaRepository implements UserMediaRepositoryInterface
     {
     }
 
-    /** @return list<array{media_type: string, source_id: int, added_at: string, list_status: string|null}> */
+    /** @return list<array{media_type: string, source_id: int, added_at: string, list_status: string|null, media: array<string, mixed>|null}> */
     public function getList(int $userId, string $listType): array
     {
         $listId = $this->findListId($userId, $listType);
@@ -21,20 +21,24 @@ final class UserMediaRepository implements UserMediaRepositoryInterface
         }
 
         $statement = $this->pdo->prepare(
-            'SELECT media_type, source_id, list_status, added_at
-            FROM list_items
-            WHERE list_id = :list_id AND source = :source
-            ORDER BY added_at DESC, id DESC
+            'SELECT li.media_type, li.source_id, li.list_status, li.added_at,
+                m.tmdb_id AS media_id, m.title, m.original_title, m.overview, m.poster_path,
+                m.backdrop_path, m.release_date, m.vote_average, m.popularity, m.genre_ids, m.genres
+            FROM list_items li
+            LEFT JOIN movies m ON m.tmdb_id = li.source_id AND m.media_type = li.media_type
+            WHERE li.list_id = :list_id AND li.source = :source
+            ORDER BY li.added_at DESC, li.id DESC
             LIMIT 100'
         );
         $statement->execute(['list_id' => $listId, 'source' => 'tmdb']);
 
         return array_map(
-            static fn (array $item): array => [
+            fn (array $item): array => [
                 'media_type' => (string) $item['media_type'],
                 'source_id' => (int) $item['source_id'],
                 'list_status' => $item['list_status'] === null ? null : (string) $item['list_status'],
                 'added_at' => (string) $item['added_at'],
+                'media' => $this->buildMediaSnapshot($item),
             ],
             $statement->fetchAll(),
         );
@@ -283,23 +287,27 @@ final class UserMediaRepository implements UserMediaRepositoryInterface
         ]);
     }
 
-    /** @return list<array{media_type: string, source_id: int, last_viewed_at: string}> */
+    /** @return list<array{media_type: string, source_id: int, last_viewed_at: string, media: array<string, mixed>|null}> */
     public function getHistory(int $userId): array
     {
         $statement = $this->pdo->prepare(
-            'SELECT media_type, source_id, last_viewed_at
-            FROM user_media_history
-            WHERE user_id = :user_id AND source = :source
-            ORDER BY last_viewed_at DESC, id DESC
+            'SELECT h.media_type, h.source_id, h.last_viewed_at,
+                m.tmdb_id AS media_id, m.title, m.original_title, m.overview, m.poster_path,
+                m.backdrop_path, m.release_date, m.vote_average, m.popularity, m.genre_ids, m.genres
+            FROM user_media_history h
+            LEFT JOIN movies m ON m.tmdb_id = h.source_id AND m.media_type = h.media_type
+            WHERE h.user_id = :user_id AND h.source = :source
+            ORDER BY h.last_viewed_at DESC, h.id DESC
             LIMIT 100'
         );
         $statement->execute(['user_id' => $userId, 'source' => 'tmdb']);
 
         return array_map(
-            static fn (array $item): array => [
+            fn (array $item): array => [
                 'media_type' => (string) $item['media_type'],
                 'source_id' => (int) $item['source_id'],
                 'last_viewed_at' => (string) $item['last_viewed_at'],
+                'media' => $this->buildMediaSnapshot($item),
             ],
             $statement->fetchAll(),
         );
@@ -488,6 +496,49 @@ final class UserMediaRepository implements UserMediaRepositoryInterface
         ]);
 
         return $statement->rowCount();
+    }
+
+    /**
+     * Снапшот медиа из таблицы movies для карточек личной библиотеки.
+     *
+     * @param array<string, mixed> $row
+     * @return array<string, mixed>|null
+     */
+    private function buildMediaSnapshot(array $row): ?array
+    {
+        if (($row['media_id'] ?? null) === null) {
+            return null;
+        }
+
+        return [
+            'id' => (int) $row['media_id'],
+            'media_type' => (string) $row['media_type'],
+            'title' => $row['title'] === null ? null : (string) $row['title'],
+            'original_title' => $row['original_title'] === null ? null : (string) $row['original_title'],
+            'overview' => $row['overview'] === null ? null : (string) $row['overview'],
+            'poster_path' => $row['poster_path'] === null ? null : (string) $row['poster_path'],
+            'backdrop_path' => $row['backdrop_path'] === null ? null : (string) $row['backdrop_path'],
+            'release_date' => $row['release_date'] === null ? null : (string) $row['release_date'],
+            'vote_average' => $row['vote_average'] === null ? null : (float) $row['vote_average'],
+            'popularity' => $row['popularity'] === null ? null : (float) $row['popularity'],
+            'genre_ids' => $this->decodeJsonArray($row['genre_ids'] ?? null),
+            'genres' => $this->decodeJsonArray($row['genres'] ?? null),
+        ];
+    }
+
+    /** @return list<mixed> */
+    private function decodeJsonArray(mixed $value): array
+    {
+        if (is_array($value)) {
+            return $value;
+        }
+        if (!is_string($value) || $value === '') {
+            return [];
+        }
+
+        $decoded = json_decode($value, true);
+
+        return is_array($decoded) ? $decoded : [];
     }
 
     private function findListId(int $userId, string $listType): ?int

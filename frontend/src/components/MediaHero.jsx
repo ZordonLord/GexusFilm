@@ -13,6 +13,7 @@ import {
 import { getTmdbImageUrl } from "../utils/tmdbImage";
 import { getEnglishAlternativeTitle } from "../utils/englishTitle";
 import { getCrewGroups } from "../utils/crew";
+import { getMediaCountries } from "../utils/countries";
 import { getFavoriteStatus, setFavorite, getMediaListStats } from "../services/api";
 import {
   isGuestFavorite,
@@ -31,6 +32,7 @@ function Icon({ name }) {
   const paths = {
     star: <path d="m12 3 2.7 5.47 6.03.88-4.36 4.25 1.03 6.01L12 16.77l-5.4 2.84 1.03-6.01-4.36-4.25 6.03-.88L12 3Z" />,
     calendar: <><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M16 3v4M8 3v4M3 11h18" /></>,
+    globe: <><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9S14.5 18.3 12 21c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3Z" /></>,
     clock: <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>,
     play: <path d="m8 5 11 7-11 7V5Z" />,
     share: <><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7" /><path d="M12 16V3m0 0L7.5 7.5M12 3l4.5 4.5" /></>,
@@ -127,6 +129,7 @@ export default function MediaHero({ media, type = "movie" }) {
   const year = getMediaYear(media);
   const rating = formatRating(media.vote_average);
   const genres = getMediaGenres(media);
+  const countries = getMediaCountries(media);
   const crewGroups = getCrewGroups(media.credits?.crew, 3);
   const mediaTypeLabel = getMediaTypeLabel(type);
   const runtime = media.runtime || media.episode_run_time?.[0];
@@ -370,6 +373,16 @@ export default function MediaHero({ media, type = "movie" }) {
             <li className="media-badge">
               <Icon name="calendar" />
               <span>{year}</span>
+            </li>
+          )}
+          {countries.length > 0 && (
+            <li
+              className="media-badge"
+              title="Страна происхождения"
+              aria-label={`Страна происхождения: ${countries.join(", ")}`}
+            >
+              <Icon name="globe" />
+              <span>{countries.join(", ")}</span>
             </li>
           )}
           {runtimeLabel && (

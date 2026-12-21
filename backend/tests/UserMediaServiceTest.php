@@ -67,7 +67,7 @@ final class UserMediaServiceTest extends TestCase
             $service->getWatchLaterStatus(10, 'movie', 550),
         );
         self::assertSame(
-            ['media_type' => 'movie', 'source_id' => 550, 'added_at' => '2026-11-03T00:00:00+00:00'],
+            ['media_type' => 'movie', 'source_id' => 550, 'added_at' => '2026-11-03T00:00:00+00:00', 'media' => null],
             $service->getFavorites(10)[0],
         );
         self::assertSame('watching', $service->getWatchLater(10)[0]['list_status']);

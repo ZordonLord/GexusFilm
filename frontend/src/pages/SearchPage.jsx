@@ -145,6 +145,7 @@ export default function SearchPage() {
     () => urlState.type === "all" ? groupSearchResults(items) : undefined,
     [items, urlState.type],
   );
+  const isPersonSearch = urlState.type === "person";
 
   const activeFiltersCount = [
     urlState.genreIds.length > 0,
@@ -199,7 +200,9 @@ export default function SearchPage() {
               <p className="search-page__subtitle">
                 {urlState.query
                   ? <>По запросу <strong>«{urlState.query}»</strong>{totalResults > 0 ? ` найдено ${totalResults}` : ""}</>
-                  : "Ищите по названию или соберите подборку с помощью фильтров."}
+                  : isPersonSearch
+                    ? "Введите имя актёра или режиссёра, чтобы найти профиль."
+                    : "Ищите по названию или соберите подборку с помощью фильтров."}
               </p>
             </div>
 
@@ -223,6 +226,8 @@ export default function SearchPage() {
             query={urlState.query}
             searchParams={searchParams}
             setSearchParams={setSearchParams}
+            type={urlState.type}
+            autoFocus={isPersonSearch && !urlState.query}
           />
 
           <div className="search-page__controls">
@@ -298,8 +303,12 @@ export default function SearchPage() {
             page={urlState.page}
             totalPages={totalPages}
             onPageChange={handlePageChange}
-            emptyTitle={urlState.query ? "Ничего не нашли" : "Подборка пока пуста"}
-            emptyMessage={urlState.query ? "Проверьте написание или попробуйте более общий запрос." : "Введите запрос, чтобы увидеть подходящие результаты."}
+            emptyTitle={urlState.query ? "Ничего не нашли" : isPersonSearch ? "Поиск людей" : "Подборка пока пуста"}
+            emptyMessage={urlState.query
+              ? "Проверьте написание или попробуйте более общий запрос."
+              : isPersonSearch
+                ? "Введите имя актёра или режиссёра — результаты появятся после ввода."
+                : "Введите запрос, чтобы увидеть подходящие результаты."}
             errorTitle="Не получилось загрузить результаты"
             variant="search"
           />

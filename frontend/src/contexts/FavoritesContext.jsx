@@ -26,6 +26,7 @@ function normalizeRecord(record) {
     media_type: mediaType,
     source_id: sourceId,
     added_at: typeof record.added_at === "string" ? record.added_at : new Date().toISOString(),
+    media: record.media && typeof record.media === "object" ? record.media : null,
   };
 }
 

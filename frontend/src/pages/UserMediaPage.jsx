@@ -18,6 +18,7 @@ import Header from "../components/Header";
 import Sidebar from "../components/Sidebar";
 import Footer from "../components/Footer";
 import MediaCard from "../components/MediaCard";
+import LibraryTabs from "../components/LibraryTabs";
 import GuestFavoritesPanel from "../components/GuestFavoritesPanel";
 import GuestFavoritesModal from "../components/GuestFavoritesModal";
 import { useSidebar } from "../components/SidebarContext";
@@ -47,7 +48,9 @@ export default function UserMediaPage({ kind }) {
         : user ? await getFavorites() : readGuestFavorites();
       const resolved = await Promise.all(records.map(async (item) => {
         try {
-          const media = await getMediaByType(item.media_type, item.source_id);
+          const media = item.media && typeof item.media === "object"
+            ? item.media
+            : await getMediaByType(item.media_type, item.source_id);
           return {
             ...media,
             media_type: item.media_type,
@@ -169,9 +172,10 @@ export default function UserMediaPage({ kind }) {
       <div className="user-media-page__body">
         <Sidebar />
         <main className={`user-media-page__main${isMobile ? " user-media-page__main--mobile" : ""}`}>
+          <LibraryTabs />
           <header className="user-media-page__header">
             <div>
-              <p className="user-media-page__eyebrow">Моя коллекция</p>
+              <p className="user-media-page__eyebrow">Моя библиотека</p>
               <h1>{isFavorites ? "Избранное" : "История просмотров"}</h1>
               <p>{isFavorites ? "Любимые фильмы и сериалы в вашей коллекции." : "Недавно открытые страницы фильмов и сериалов."}</p>
             </div>
@@ -219,7 +223,7 @@ export default function UserMediaPage({ kind }) {
                       </button>
                     </div>
                   )}
-                  <MediaCard item={item} mediaType={item.media_type} compact />
+                  <MediaCard item={item} mediaType={item.media_type} compact showActions={false} />
                 </article>
               ))}
             </div>

@@ -126,7 +126,7 @@ function RouteMetadata() {
         ? "Настройки"
         : pathname === "/favorites"
           ? "Избранное"
-          : pathname === "/watch-later" ? "Посмотреть позже" : "История просмотров";
+          : pathname === "/watch-later" ? "Мои списки" : "История просмотров";
     return <PageMetadata title={`${title} — GexusFilm`} />;
   }
 

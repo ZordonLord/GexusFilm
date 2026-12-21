@@ -32,6 +32,7 @@ function normalizeRecord(record) {
     source_id: sourceId,
     list_status: normalizeStatus(record.list_status),
     added_at: typeof record.added_at === "string" ? record.added_at : new Date().toISOString(),
+    media: record.media && typeof record.media === "object" ? record.media : null,
   };
 }
 

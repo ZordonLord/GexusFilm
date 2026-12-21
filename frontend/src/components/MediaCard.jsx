@@ -33,6 +33,7 @@ export default function MediaCard({
   item,
   mediaType = "movie",
   compact = false,
+  showActions = true,
 }) {
   const [loaded, setLoaded] = useState(false);
   const [imageFailed, setImageFailed] = useState(false);
@@ -247,6 +248,7 @@ export default function MediaCard({
         </article>
       </Link>
 
+      {showActions && (
       <div className={`media-card__actions${favoriteActive || bookmarkActive ? " has-active" : ""}`}>
         {user ? (
           <label
@@ -303,6 +305,7 @@ export default function MediaCard({
           </svg>
         </button>
       </div>
+      )}
       {actionMessage && <span className="visually-hidden" role="status">{actionMessage}</span>}
       {authHint && typeof document !== "undefined" && createPortal(
         <div

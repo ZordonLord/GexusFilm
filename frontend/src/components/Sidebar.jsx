@@ -19,7 +19,7 @@ const navItems = [
   { label: "Подборки", path: "/discover", icon: "M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z" },
   { label: "Поиск", path: "/search", icon: "M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" },
   { label: "Избранное", path: "/favorites", icon: "M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" },
-  { label: "Посмотреть позже", path: "/watch-later", icon: "M6 4.75A1.75 1.75 0 0 1 7.75 3h8.5A1.75 1.75 0 0 1 18 4.75V21l-6-3.75L6 21V4.75z" },
+  { label: "Мои списки", path: "/watch-later", icon: "M6 4.75A1.75 1.75 0 0 1 7.75 3h8.5A1.75 1.75 0 0 1 18 4.75V21l-6-3.75L6 21V4.75z" },
   { label: "История", path: "/history", icon: "M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" },
 ];
 
@@ -147,7 +147,7 @@ export default function Sidebar() {
                       </span>
                     )}
                     {item.path === "/watch-later" && watchLaterCount > 0 && (
-                      <span className="app-sidebar__badge" title={`Посмотреть позже: ${watchLaterCount}`}>
+                      <span className="app-sidebar__badge" title={`Мои списки: ${watchLaterCount}`}>
                         {watchLaterCount > 99 ? "99+" : watchLaterCount}
                       </span>
                     )}

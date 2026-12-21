@@ -171,6 +171,61 @@ test.describe("media details", () => {
     await expect(page.getByRole("heading", { name: person.name, level: 1 })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Биография" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Фильмография" })).toBeVisible();
+    await expect(page.getByRole("tab", { name: `Актёр (${person.cast.length})` })).toBeVisible();
+    await expect(page.getByRole("tab", { name: /^Съёмочная группа \(\d+\)$/ })).toBeVisible();
+    await expect(page.getByRole("tab", { name: "Съёмки" })).toHaveCount(0);
+
+    expectNoPageErrors(errors);
+  });
+
+  test("shows the country of origin near the year", async ({ page }) => {
+    const errors = await preparePage(page);
+
+    await page.goto("/movie/550-fight_club_1999");
+
+    const meta = page.locator(".media-hero__meta");
+    await expect(meta.getByText("США", { exact: true })).toBeVisible();
+    await expect(meta.getByTitle("Страна происхождения")).toContainText("США");
+    const facts = page.locator(".media-facts-card");
+    await expect(facts.getByText("Страна", { exact: true })).toBeVisible();
+    await expect(facts.locator(".media-facts__row").filter({ hasText: "Страна" })).toContainText("США");
+
+    expectNoPageErrors(errors);
+  });
+
+  test("shows the collection name and current movie position", async ({ page }) => {
+    const errors = await preparePage(page);
+    const collection = {
+      id: 10,
+      name: "Бойцовский клуб: коллекция",
+      parts: [
+        { id: 552, title: "Продолжение", release_date: "2005-01-01" },
+        { id: 550, title: movie.title, release_date: movie.release_date },
+        { id: 551, title: "Начало", release_date: "1990-01-01" },
+      ],
+    };
+    await page.route("**/api/movies/550", (route) => route.fulfill({
+      status: 200,
+      contentType: "application/json; charset=utf-8",
+      body: JSON.stringify({ ...movie, belongs_to_collection: { id: 10, name: collection.name } }),
+    }));
+    await page.route("**/api/movie-collections/10", (route) => route.fulfill({
+      status: 200,
+      contentType: "application/json; charset=utf-8",
+      body: JSON.stringify(collection),
+    }));
+
+    await page.goto("/movie/550-fight_club_1999");
+    const deferredSections = page.locator(".deferred-section");
+    await deferredSections.first().scrollIntoViewIfNeeded();
+    await expect(page.locator(".movie-details")).toBeVisible();
+
+    await expect(page.getByRole("heading", { name: collection.name })).toBeVisible();
+    await expect(page.getByText("Часть 2 из 3")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Продолжение" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Начало" })).toBeVisible();
+    await expect(page.locator('a[href="/movie/552-prodolzhenie_2005"]')).toBeVisible();
+    await expect(page.locator('a[href="/movie/551-nachalo_1990"]')).toBeVisible();
 
     expectNoPageErrors(errors);
   });

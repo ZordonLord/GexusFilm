@@ -37,4 +37,49 @@ test.describe("search", () => {
 
     expectNoPageErrors(errors);
   });
+
+  test("shows a prompt for an empty people search", async ({ page }) => {
+    const errors = await preparePage(page);
+
+    await page.goto("/search?type=person");
+
+    await expect(page.getByRole("heading", { name: "Поиск людей" })).toBeVisible();
+    await expect(page.getByText("Введите имя актёра или режиссёра — результаты появятся после ввода.")).toBeVisible();
+    await expect(page.getByPlaceholder("Например, Кристофер Нолан…")).toBeVisible();
+
+    expectNoPageErrors(errors);
+  });
+
+  test("labels directors correctly in people search", async ({ page }) => {
+    const errors = await preparePage(page);
+    await page.route("**/api/search?**", (route) => {
+      const url = new URL(route.request().url());
+      if (url.searchParams.get("type") !== "person") return route.fallback();
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json; charset=utf-8",
+        body: JSON.stringify({
+          page: 1,
+          results: [
+            {
+              id: 525,
+              media_type: "person",
+              name: "Кристофер Нолан",
+              known_for_department: "Directing",
+              profile_path: null,
+            },
+          ],
+          total_pages: 1,
+          total_results: 1,
+        }),
+      });
+    });
+
+    await page.goto("/search?q=нолан&type=person");
+
+    await expect(page.getByRole("heading", { name: "Кристофер Нолан" })).toBeVisible();
+    await expect(page.locator(".media-card--person .media-card__meta")).toHaveText("Режиссёр");
+
+    expectNoPageErrors(errors);
+  });
 });

@@ -30,7 +30,7 @@ export default function WatchLaterButton({ mediaType, mediaId }) {
     ? "Сохраняем…"
     : active
       ? bookmarkStatusLabel(activeStatus)
-      : "Посмотреть позже";
+      : "В мои списки";
   const statusClass = activeStatus ?? "inactive";
 
   if (!user) {
@@ -43,7 +43,7 @@ export default function WatchLaterButton({ mediaType, mediaId }) {
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
           <path strokeLinecap="round" strokeLinejoin="round" d="M6 4.75A1.75 1.75 0 0 1 7.75 3h8.5A1.75 1.75 0 0 1 18 4.75V21l-6-3.75L6 21V4.75Z" />
         </svg>
-        <span>Посмотреть позже</span>
+        <span>В мои списки</span>
       </button>
     );
   }
@@ -84,7 +84,7 @@ export default function WatchLaterButton({ mediaType, mediaId }) {
           disabled={pending}
           aria-label={`Закладка: ${label}`}
         >
-          <option value="" disabled>Посмотреть позже</option>
+          <option value="" disabled>Выберите список</option>
           {BOOKMARK_STATUSES.map((status) => (
             <option key={status} value={status}>{bookmarkStatusLabel(status)}</option>
           ))}

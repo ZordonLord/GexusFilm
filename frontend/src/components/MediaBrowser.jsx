@@ -6,6 +6,7 @@ import SkeletonCard from "./SkeletonCard";
 import { getMediaId, getMediaKey, getMediaTitle } from "../utils/media";
 import { getTmdbImageUrl } from "../utils/tmdbImage";
 import { getPaginationItems } from "../utils/pagination";
+import { getDepartmentLabel } from "../utils/person";
 
 import "../styles/MediaBrowser.css";
 
@@ -102,7 +103,7 @@ function PersonCard({ person }) {
         <div className="media-card__content">
           <div className="media-card__heading">
             <h3 className="media-card__title">{name}</h3>
-            <div className="media-card__meta"><span>Актёр</span></div>
+            <div className="media-card__meta"><span>{getDepartmentLabel(person.known_for_department) || "Персона"}</span></div>
           </div>
           {knownFor.length > 0 && <p className="media-card__overview">Известен по: {knownFor.join(", ")}</p>}
           <span className="media-card__action">Открыть профиль</span>

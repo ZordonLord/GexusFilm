@@ -1,10 +1,25 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { DEFAULT_SORT, updateCatalogParams } from "../utils/catalogFilters";
 import { normalizeSearchQuery } from "../utils/search";
 
-export default function SearchQueryForm({ query, searchParams, setSearchParams }) {
+export default function SearchQueryForm({
+  query,
+  searchParams,
+  setSearchParams,
+  type = "all",
+  autoFocus = false,
+}) {
   const [queryInput, setQueryInput] = useState(query);
+  const inputRef = useRef(null);
+  const isPerson = type === "person";
+
+  useEffect(() => {
+    if (!autoFocus || typeof window === "undefined") return;
+    if (window.matchMedia?.("(min-width: 768px)").matches) {
+      inputRef.current?.focus();
+    }
+  }, [autoFocus]);
 
   useEffect(() => {
     if (queryInput.trim() === query) return undefined;
@@ -34,18 +49,21 @@ export default function SearchQueryForm({ query, searchParams, setSearchParams }
 
   return (
     <form className="search-page__search-form" onSubmit={handleSubmit} role="search">
-      <label className="search-page__search-label" htmlFor="catalog-search">Поиск по названию</label>
+      <label className="search-page__search-label" htmlFor="catalog-search">
+        {isPerson ? "Поиск людей" : "Поиск по названию"}
+      </label>
       <div className="search-page__search-row">
         <div className="search-page__input-wrap">
           <svg aria-hidden="true" className="search-page__search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
             <path strokeLinecap="round" strokeLinejoin="round" d="m21 21-4.35-4.35m2.1-5.15a7.25 7.25 0 1 1-14.5 0 7.25 7.25 0 0 1 14.5 0Z" />
           </svg>
           <input
+            ref={inputRef}
             id="catalog-search"
             type="search"
             value={queryInput}
             onChange={(event) => setQueryInput(event.target.value)}
-            placeholder="Например, Интерстеллар или Dark..."
+            placeholder={isPerson ? "Например, Кристофер Нолан…" : "Например, Интерстеллар или Dark..."}
             maxLength={200}
             autoComplete="off"
             aria-describedby="search-help"
@@ -60,7 +78,11 @@ export default function SearchQueryForm({ query, searchParams, setSearchParams }
         </div>
         <button type="submit" className="search-page__submit">Найти</button>
       </div>
-      <p className="search-page__help" id="search-help">Результаты обновляются автоматически после короткой паузы.</p>
+      <p className="search-page__help" id="search-help">
+        {isPerson
+          ? "Введите имя актёра или режиссёра — результаты обновятся автоматически."
+          : "Результаты обновляются автоматически после короткой паузы."}
+      </p>
     </form>
   );
 }

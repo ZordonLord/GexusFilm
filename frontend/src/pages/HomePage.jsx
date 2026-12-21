@@ -9,6 +9,7 @@ import Footer from "../components/Footer";
 import Hero from "../components/Hero";
 import HomeAside from "../components/HomeAside";
 import MediaRow from "../components/MediaRow";
+import ThematicShelves from "../components/ThematicShelves";
 import PosterPlaceholder from "../components/PosterPlaceholder";
 import { buildSearchPath } from "../utils/search";
 import {
@@ -271,6 +272,8 @@ export default function HomePage() {
                 </section>
               )}
 
+              <ThematicShelves className="home-thematic-shelves" />
+
               {collectionGenres.length > 0 && (
                 <section className="home-collections" aria-labelledby="home-collections-title">
                   <div className="home-section-head">
@@ -312,7 +315,7 @@ export default function HomePage() {
                   </details>
                   <details>
                     <summary>Зачем создавать аккаунт?</summary>
-                    <p>Аккаунт нужен, чтобы сохранять фильмы в избранное и «Посмотреть позже», ставить оценки, отмечать эпизоды и оставлять комментарии.</p>
+                    <p>Аккаунт нужен, чтобы сохранять фильмы в избранное и списки, ставить оценки, отмечать эпизоды и оставлять комментарии.</p>
                   </details>
                 </div>
               </section>

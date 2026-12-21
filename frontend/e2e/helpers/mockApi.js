@@ -37,6 +37,46 @@ function mediaKey(type, id) {
   return `${type}:${Number(id)}`;
 }
 
+function mediaSnapshot(type, id) {
+  if (type === "movie" && Number(id) === 550) {
+    const movie = fixture("movie-550.json");
+    return {
+      id: movie.id,
+      media_type: "movie",
+      title: movie.title,
+      original_title: movie.original_title,
+      overview: movie.overview,
+      poster_path: movie.poster_path,
+      backdrop_path: movie.backdrop_path,
+      release_date: movie.release_date,
+      vote_average: movie.vote_average,
+      popularity: movie.popularity,
+      genre_ids: (movie.genres || []).map((genre) => genre.id),
+      genres: movie.genres || [],
+    };
+  }
+
+  if (type === "tv" && Number(id) === 1396) {
+    const tv = fixture("tv-1396.json");
+    return {
+      id: tv.id,
+      media_type: "tv",
+      title: tv.name,
+      original_title: tv.original_name,
+      overview: tv.overview,
+      poster_path: tv.poster_path,
+      backdrop_path: tv.backdrop_path,
+      release_date: tv.first_air_date,
+      vote_average: tv.vote_average,
+      popularity: tv.popularity,
+      genre_ids: (tv.genres || []).map((genre) => genre.id),
+      genres: tv.genres || [],
+    };
+  }
+
+  return null;
+}
+
 function json(route, body, status = 200) {
   return route.fulfill({
     status,
@@ -121,6 +161,7 @@ export async function installApiMocks(page, options = {}) {
               media_type,
               source_id: Number(source_id),
               added_at: state.favoriteAddedAt.get(key) ?? "2026-01-01T00:00:00+00:00",
+              media: mediaSnapshot(media_type, source_id),
             };
           })
           .sort((left, right) => right.added_at.localeCompare(left.added_at)),
@@ -136,6 +177,7 @@ export async function installApiMocks(page, options = {}) {
             source_id: Number(source_id),
             list_status: state.watchLaterListStatuses.get(key) ?? "planned",
             added_at: "2026-01-01T00:00:00+00:00",
+            media: mediaSnapshot(media_type, source_id),
           };
         }),
       });

@@ -18,7 +18,7 @@ final class UserMediaService
     {
     }
 
-    /** @return list<array{media_type: string, source_id: int, added_at: string}> */
+    /** @return list<array{media_type: string, source_id: int, added_at: string, media: array<string, mixed>|null}> */
     public function getFavorites(int $userId): array
     {
         return array_map(
@@ -26,6 +26,7 @@ final class UserMediaService
                 'media_type' => $item['media_type'],
                 'source_id' => $item['source_id'],
                 'added_at' => $item['added_at'],
+                'media' => $item['media'] ?? null,
             ],
             $this->media->getList($userId, 'favorites'),
         );
@@ -37,7 +38,7 @@ final class UserMediaService
         return $this->media->countList($userId, 'favorites');
     }
 
-    /** @return list<array{media_type: string, source_id: int, last_viewed_at: string}> */
+    /** @return list<array{media_type: string, source_id: int, last_viewed_at: string, media: array<string, mixed>|null}> */
     public function getHistory(int $userId): array
     {
         return $this->media->getHistory($userId);
@@ -108,7 +109,7 @@ final class UserMediaService
         $this->media->clearHistory($userId);
     }
 
-    /** @return list<array{media_type: string, source_id: int, list_status: string, added_at: string}> */
+    /** @return list<array{media_type: string, source_id: int, list_status: string, added_at: string, media: array<string, mixed>|null}> */
     public function getWatchLater(int $userId): array
     {
         return array_map(
@@ -117,6 +118,7 @@ final class UserMediaService
                 'source_id' => $item['source_id'],
                 'list_status' => $this->normalizeBookmarkStatus($item['list_status']),
                 'added_at' => $item['added_at'],
+                'media' => $item['media'] ?? null,
             ],
             $this->media->getList($userId, 'watch_later'),
         );

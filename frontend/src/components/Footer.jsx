@@ -37,7 +37,7 @@ export default function Footer() {
           <Link to="/auth" className="site-footer__link">Войти</Link>
           <Link to="/profile" className="site-footer__link">Профиль</Link>
           <Link to="/favorites" className="site-footer__link">Избранное</Link>
-          <Link to="/watch-later" className="site-footer__link">Посмотреть позже</Link>
+          <Link to="/watch-later" className="site-footer__link">Мои списки</Link>
           <Link to="/history" className="site-footer__link">История</Link>
         </nav>
 

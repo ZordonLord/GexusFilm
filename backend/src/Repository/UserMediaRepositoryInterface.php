@@ -6,7 +6,7 @@ namespace App\Repository;
 
 interface UserMediaRepositoryInterface
 {
-    /** @return list<array{media_type: string, source_id: int, added_at: string, list_status: string|null}> */
+    /** @return list<array{media_type: string, source_id: int, added_at: string, list_status: string|null, media: array<string, mixed>|null}> */
     public function getList(int $userId, string $listType): array;
 
     public function contains(int $userId, string $listType, string $mediaType, int $sourceId): bool;
@@ -42,7 +42,7 @@ interface UserMediaRepositoryInterface
      */
     public function getMediaListStats(string $mediaType, int $sourceId): array;
 
-    /** @return list<array{media_type: string, source_id: int, last_viewed_at: string}> */
+    /** @return list<array{media_type: string, source_id: int, last_viewed_at: string, media: array<string, mixed>|null}> */
     public function getHistory(int $userId): array;
 
     public function recordVisit(int $userId, string $mediaType, int $sourceId): void;

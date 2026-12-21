@@ -231,7 +231,7 @@ export default function Header() {
                       Избранное
                     </Link>
                     <Link role="menuitem" to="/watch-later" className="site-header__menu-item" onClick={closeMenu}>
-                      Посмотреть позже
+                      Мои списки
                     </Link>
                     <Link role="menuitem" to="/settings" className="site-header__menu-item" onClick={closeMenu}>
                       Настройки

@@ -7,29 +7,10 @@ import Footer from "../components/Footer";
 import MediaCard from "../components/MediaCard";
 import PageMetadata from "../components/PageMetadata";
 import { getPerson } from "../services/api";
+import { getDepartmentLabel } from "../utils/person";
 import { getTmdbImageUrl } from "../utils/tmdbImage";
 
 import "../styles/PersonPage.css";
-
-const DEPARTMENT_LABELS = {
-  Acting: "Актёр",
-  Directing: "Режиссёр",
-  Writing: "Сценарист",
-  Production: "Продюсер",
-  Sound: "Звук",
-  Camera: "Оператор",
-  Art: "Художник",
-  Editing: "Монтаж",
-  "Costume & Make-Up": "Костюмы и грим",
-  "Visual Effects": "Визуальные эффекты",
-  Crew: "Съёмочная группа",
-};
-
-const TABS = [
-  { key: "all", label: "Все" },
-  { key: "cast", label: "Актёр" },
-  { key: "crew", label: "Съёмки" },
-];
 
 function formatDate(value) {
   if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return "";
@@ -139,26 +120,35 @@ export default function PersonPage() {
   const credits = useMemo(() => buildCredits(person), [person]);
   const castCount = person?.cast?.length || 0;
   const crewCount = person?.crew?.length || 0;
+  const tabs = useMemo(
+    () => [
+      { key: "all", label: "Все", count: credits.length },
+      ...(castCount > 0 ? [{ key: "cast", label: "Актёр", count: castCount }] : []),
+      ...(crewCount > 0 ? [{ key: "crew", label: "Съёмочная группа", count: crewCount }] : []),
+    ],
+    [castCount, crewCount, credits.length],
+  );
+  const activeTab = tabs.some((item) => item.key === tab) ? tab : "all";
   const visibleCredits = useMemo(() => {
-    if (tab === "cast") {
+    if (activeTab === "cast") {
       return (person?.cast || []).map((credit) => ({
         ...credit,
         roles: credit.character ? [credit.character] : [],
       }));
     }
-    if (tab === "crew") {
+    if (activeTab === "crew") {
       return (person?.crew || []).map((credit) => ({
         ...credit,
         roles: Array.isArray(credit.jobs) ? credit.jobs : [credit.job].filter(Boolean),
       }));
     }
     return credits;
-  }, [credits, person, tab]);
+  }, [activeTab, credits, person]);
   const shownCredits = visibleCredits.slice(0, creditsLimit);
   const biography = useMemo(() => cleanBiography(person?.biography), [person]);
   const longBiography = biography.length > 1100;
   const profile = person ? getTmdbImageUrl(person.profile_path, "w500") : null;
-  const department = person ? DEPARTMENT_LABELS[person.known_for_department] || person.known_for_department || "" : "";
+  const department = person ? getDepartmentLabel(person.known_for_department) : "";
   const birthday = person ? formatDate(person.birthday) : "";
   const deathday = person ? formatDate(person.deathday) : "";
 
@@ -274,19 +264,19 @@ export default function PersonPage() {
                   <p>{credits.length} работ · {castCount} актёрских · {crewCount} в съёмочной группе</p>
                 </div>
                 <div className="person-filmography__tabs" role="tablist" aria-label="Разделы фильмографии">
-                  {TABS.map((item) => (
+                  {tabs.map((item) => (
                     <button
                       type="button"
                       key={item.key}
                       role="tab"
-                      aria-selected={tab === item.key}
-                      className={tab === item.key ? "is-active" : ""}
+                      aria-selected={activeTab === item.key}
+                      className={activeTab === item.key ? "is-active" : ""}
                       onClick={() => {
                         setTab(item.key);
                         setCreditsLimit(30);
                       }}
                     >
-                      {item.label}
+                      {item.label} ({item.count})
                     </button>
                   ))}
                 </div>
