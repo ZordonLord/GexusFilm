@@ -264,6 +264,15 @@ final class SearchService implements SearchServiceInterface
         if (isset($criteria['date_to'])) {
             $params[$criteria['type'] === 'tv' ? 'first_air_date.lte' : 'primary_release_date.lte'] = $criteria['date_to'];
         }
+        if (isset($criteria['release_date_from'])) {
+            $params['release_date.gte'] = $criteria['release_date_from'];
+        }
+        if (isset($criteria['release_date_to'])) {
+            $params['release_date.lte'] = $criteria['release_date_to'];
+        }
+        if (isset($criteria['with_release_type'])) {
+            $params['with_release_type'] = implode('|', $criteria['with_release_type']);
+        }
         if (isset($criteria['vote_count.gte'])) {
             $params['vote_count.gte'] = $criteria['vote_count.gte'];
         }

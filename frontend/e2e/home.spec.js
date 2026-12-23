@@ -4,7 +4,6 @@ import { loadFixture, mockUser } from "./helpers/mockApi";
 import { expectNoHorizontalOverflow, expectNoPageErrors, preparePage } from "./helpers/setup";
 
 const trending = loadFixture("trending.json");
-const topRated = loadFixture("topRated.json");
 const movie = loadFixture("movie-550.json");
 
 test.describe("home", () => {
@@ -19,14 +18,20 @@ test.describe("home", () => {
       }),
     ).toBeVisible();
     await expect(page.locator("#home-hero-title")).toHaveText(trending.results[0].title);
-    await expect(page.getByRole("heading", { name: "Популярные фильмы" })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Популярные сериалы" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Фильмы в тренде за неделю", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Сериалы в тренде за неделю", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Мультфильмы в тренде за неделю", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Аниме в тренде за неделю", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Последние вышедшие фильмы в России", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Популярные фильмы", exact: true })).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: "Популярные сериалы", exact: true })).toHaveCount(0);
     await expect(page.getByRole("heading", { name: "Тематические подборки" })).toBeVisible();
-    await expect(page.getByRole("link", { name: /Мультфильмы/ })).toHaveAttribute(
+    const thematicShelves = page.locator(".thematic-shelves");
+    await expect(thematicShelves.getByRole("link", { name: /Мультфильмы/ })).toHaveAttribute(
       "href",
       "/discover?type=movie&genre_ids=16&sort_by=popularity.desc",
     );
-    await expect(page.getByRole("link", { name: /Аниме-сериалы/ })).toHaveAttribute(
+    await expect(thematicShelves.getByRole("link", { name: /Аниме-сериалы/ })).toHaveAttribute(
       "href",
       "/discover?type=tv&genre_ids=16&country=JP&sort_by=popularity.desc",
     );
@@ -48,7 +53,7 @@ test.describe("home", () => {
 
     await page.goto("/");
 
-    await expect(page.getByRole("heading", { name: "Популярные фильмы" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Фильмы в тренде за неделю", exact: true })).toBeVisible();
     await expect(page.locator("#home-hero-title")).toHaveText(trending.results[0].title);
 
     expect(errors.filter((message) => !message.includes("503"))).toEqual([]);
@@ -138,12 +143,12 @@ test.describe("home", () => {
   test("uses the cat logo when a poster is missing", async ({ page }) => {
     const errors = await preparePage(page);
     const responseWithoutPoster = {
-      ...topRated,
-      results: topRated.results.map((item, index) => (
+      ...trending,
+      results: trending.results.map((item, index) => (
         index === 0 ? { ...item, poster_path: null } : item
       )),
     };
-    await page.route("**/api/movies/top-rated", (route) => route.fulfill({
+    await page.route("**/api/movies/trending-week", (route) => route.fulfill({
       status: 200,
       contentType: "application/json; charset=utf-8",
       body: JSON.stringify(responseWithoutPoster),

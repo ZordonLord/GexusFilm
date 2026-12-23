@@ -22,17 +22,26 @@ import {
 import { getTmdbImageUrl } from "../utils/tmdbImage";
 
 import {
+  getDiscoverMovies,
+  getDiscoverTv,
   getMovieGenres,
   getNewMovies,
   getNewTv,
-  getTopRatedMovies,
-  getTopRatedTv,
   getTrendingMoviesWeek,
   getTrendingTvWeek,
   getUpcomingMovies,
 } from "../services/api";
+import { ANIMATION_GENRE_ID, ANIME_COUNTRY } from "../utils/thematicShelves";
 
 import "../styles/HomePage.css";
+
+const LATEST_RUSSIAN_RELEASE_DAYS = 30;
+
+function getIsoDateDaysAgo(days) {
+  const date = new Date();
+  date.setUTCDate(date.getUTCDate() - days);
+  return date.toISOString().slice(0, 10);
+}
 
 function formatUpcomingDate(value) {
   if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return "";
@@ -43,11 +52,12 @@ function formatUpcomingDate(value) {
 
 export default function HomePage() {
   const navigate = useNavigate();
-  const [topRatedMovies, setTopRatedMovies] = useState([]);
   const [trendingMoviesWeek, setTrendingMoviesWeek] = useState([]);
-  const [newMovies, setNewMovies] = useState([]);
-  const [topRatedTv, setTopRatedTv] = useState([]);
   const [trendingTvWeek, setTrendingTvWeek] = useState([]);
+  const [trendingCartoonsWeek, setTrendingCartoonsWeek] = useState([]);
+  const [trendingAnimeWeek, setTrendingAnimeWeek] = useState([]);
+  const [latestRussianMovies, setLatestRussianMovies] = useState([]);
+  const [newMovies, setNewMovies] = useState([]);
   const [newTv, setNewTv] = useState([]);
   const [upcomingMovies, setUpcomingMovies] = useState([]);
   const [genres, setGenres] = useState([]);
@@ -64,11 +74,28 @@ export default function HomePage() {
       setError(false);
 
       const results = await Promise.allSettled([
-        getTopRatedMovies(),
         getTrendingMoviesWeek(),
-        getNewMovies(),
-        getTopRatedTv(),
         getTrendingTvWeek(),
+        getDiscoverMovies({
+          genre_ids: String(ANIMATION_GENRE_ID),
+          sort_by: "popularity.desc",
+          vote_count_gte: "50",
+        }),
+        getDiscoverTv({
+          genre_ids: String(ANIMATION_GENRE_ID),
+          country: ANIME_COUNTRY,
+          sort_by: "popularity.desc",
+          vote_count_gte: "50",
+        }),
+        getDiscoverMovies({
+          region: "RU",
+          with_release_type: "2,3",
+          release_date_from: getIsoDateDaysAgo(LATEST_RUSSIAN_RELEASE_DAYS),
+          release_date_to: getIsoDateDaysAgo(0),
+          sort_by: "release_date.desc",
+          vote_count_gte: "5",
+        }),
+        getNewMovies(),
         getNewTv(),
         getUpcomingMovies(),
         getMovieGenres(),
@@ -82,16 +109,17 @@ export default function HomePage() {
           : []
       );
 
-      setTopRatedMovies(getResults(0));
-      setTrendingMoviesWeek(getResults(1));
-      setNewMovies(getResults(2));
-      setTopRatedTv(getResults(3));
-      setTrendingTvWeek(getResults(4));
-      setNewTv(getResults(5));
-      setUpcomingMovies(getResults(6));
-      setGenres(results[7].status === "fulfilled" ? results[7].value?.genres || [] : []);
+      setTrendingMoviesWeek(getResults(0));
+      setTrendingTvWeek(getResults(1));
+      setTrendingCartoonsWeek(getResults(2));
+      setTrendingAnimeWeek(getResults(3));
+      setLatestRussianMovies(getResults(4));
+      setNewMovies(getResults(5));
+      setNewTv(getResults(6));
+      setUpcomingMovies(getResults(7));
+      setGenres(results[8].status === "fulfilled" ? results[8].value?.genres || [] : []);
 
-      if (results.slice(0, 6).every((result) => result.status === "rejected")) {
+      if (results.slice(0, 8).every((result) => result.status === "rejected")) {
         setError(true);
       }
       setLoading(false);
@@ -110,11 +138,12 @@ export default function HomePage() {
   ], [trendingMoviesWeek, trendingTvWeek]);
 
   const hasContent = [
-    topRatedMovies,
     trendingMoviesWeek,
-    newMovies,
-    topRatedTv,
     trendingTvWeek,
+    trendingCartoonsWeek,
+    trendingAnimeWeek,
+    latestRussianMovies,
+    newMovies,
     newTv,
     upcomingMovies,
   ].some((items) => items.length > 0);
@@ -189,24 +218,6 @@ export default function HomePage() {
                   )}
 
                   <MediaRow
-                    title="Популярные фильмы"
-                    items={topRatedMovies}
-                    mediaType="movie"
-                    loading={loading}
-                    compact
-                    titleHref="/movies?sort_by=popularity.desc"
-                  />
-
-                  <MediaRow
-                    title="Популярные сериалы"
-                    items={topRatedTv}
-                    mediaType="tv"
-                    loading={loading}
-                    compact
-                    titleHref="/tv?sort_by=popularity.desc"
-                  />
-
-                  <MediaRow
                     title="Фильмы в тренде за неделю"
                     items={trendingMoviesWeek}
                     mediaType="movie"
@@ -222,6 +233,33 @@ export default function HomePage() {
                     loading={loading}
                     compact
                     titleHref="/discover?type=tv"
+                  />
+
+                  <MediaRow
+                    title="Мультфильмы в тренде за неделю"
+                    items={trendingCartoonsWeek}
+                    mediaType="movie"
+                    loading={loading}
+                    compact
+                    titleHref={`/discover?type=movie&genre_ids=${ANIMATION_GENRE_ID}&sort_by=popularity.desc`}
+                  />
+
+                  <MediaRow
+                    title="Аниме в тренде за неделю"
+                    items={trendingAnimeWeek}
+                    mediaType="tv"
+                    loading={loading}
+                    compact
+                    titleHref={`/discover?type=tv&genre_ids=${ANIMATION_GENRE_ID}&country=${ANIME_COUNTRY}&sort_by=popularity.desc`}
+                  />
+
+                  <MediaRow
+                    title="Последние вышедшие фильмы в России"
+                    items={latestRussianMovies}
+                    mediaType="movie"
+                    loading={loading}
+                    compact
+                    titleHref="/movies?sort_by=year.desc"
                   />
 
                   {!loading && !hasContent && (
@@ -322,7 +360,6 @@ export default function HomePage() {
             </div>
 
             <HomeAside
-              movies={topRatedMovies}
               trendingMovies={trendingMoviesWeek}
               newMovies={newMovies}
               newTv={newTv}

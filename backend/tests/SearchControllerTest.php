@@ -138,6 +138,33 @@ final class SearchControllerTest extends TestCase
         ]);
     }
 
+    public function testDiscoverAcceptsRussianReleaseFilters(): void
+    {
+        $service = $this->createMock(SearchServiceInterface::class);
+        $service->expects(self::once())
+            ->method('discover')
+            ->with([
+                'type' => 'movie',
+                'page' => 1,
+                'per_page' => 20,
+                'sort_by' => 'release_date.desc',
+                'region' => 'RU',
+                'release_date_from' => '2026-11-23',
+                'release_date_to' => '2026-12-23',
+                'with_release_type' => ['2', '3'],
+            ])
+            ->willReturn(['page' => 1, 'results' => [], 'total_pages' => 0, 'total_results' => 0]);
+
+        (new SearchController($service))->discover([
+            'type' => 'movie',
+            'sort_by' => 'release_date.desc',
+            'region' => 'ru',
+            'release_date_from' => '2026-11-23',
+            'release_date_to' => '2026-12-23',
+            'with_release_type' => '2,3',
+        ]);
+    }
+
     public function testDiscoverAcceptsYearRangeAndNormalizesIt(): void
     {
         $service = $this->createMock(SearchServiceInterface::class);
@@ -212,6 +239,10 @@ final class SearchControllerTest extends TestCase
             ['country' => 'RUS'],
             ['watch_region' => 'RUS'],
             ['watch_region' => 'RU', 'with_watch_monetization_types' => 'unknown'],
+            ['release_date_from' => '2026-02-30'],
+            ['release_date_from' => '2026-08-24', 'release_date_to' => '2026-08-23'],
+            ['with_release_type' => '7'],
+            ['type' => 'tv', 'release_date_from' => '2026-01-01'],
         ];
 
         foreach ($invalidFilters as $params) {

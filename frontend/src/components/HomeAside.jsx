@@ -24,6 +24,8 @@ import { getMediaByType, getVisitHistory } from "../services/api";
 
 import "../styles/HomeAside.css";
 
+const EMPTY_MEDIA = [];
+
 function uniqueMedia(items, fallbackType = "movie") {
   const seen = new Set();
   return items.filter((item) => {
@@ -37,7 +39,7 @@ function uniqueMedia(items, fallbackType = "movie") {
 }
 
 export default function HomeAside({
-  movies = [],
+  movies = EMPTY_MEDIA,
   trendingMovies = [],
   newMovies = [],
   newTv = [],

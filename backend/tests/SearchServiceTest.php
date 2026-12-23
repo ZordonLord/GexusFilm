@@ -644,6 +644,29 @@ final class SearchServiceTest extends TestCase
         self::assertSame('flatrate|free', $source->lastDiscoverMovieParams['with_watch_monetization_types']);
     }
 
+    public function testRussianReleaseFiltersUseReleaseDateAndTypes(): void
+    {
+        $source = new StubContentSource();
+        $service = new SearchService($source, new SearchRepository(null));
+
+        $service->discover([
+            'type' => 'movie',
+            'page' => 1,
+            'per_page' => 20,
+            'sort_by' => 'release_date.desc',
+            'region' => 'RU',
+            'release_date_from' => '2026-11-23',
+            'release_date_to' => '2026-12-23',
+            'with_release_type' => ['2', '3'],
+        ]);
+
+        self::assertSame('release_date.desc', $source->lastDiscoverMovieParams['sort_by']);
+        self::assertSame('RU', $source->lastDiscoverMovieParams['region']);
+        self::assertSame('2026-11-23', $source->lastDiscoverMovieParams['release_date.gte']);
+        self::assertSame('2026-12-23', $source->lastDiscoverMovieParams['release_date.lte']);
+        self::assertSame('2|3', $source->lastDiscoverMovieParams['with_release_type']);
+    }
+
     public function testTvExtendedFiltersUseFirstAirDate(): void
     {
         $source = new StubContentSource();

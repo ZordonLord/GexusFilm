@@ -13,6 +13,7 @@ final class SearchController
         'popularity.desc', 'popularity.asc',
         'vote_average.desc', 'vote_average.asc',
         'year.desc', 'year.asc',
+        'release_date.desc', 'release_date.asc',
     ];
 
     public function __construct(private SearchServiceInterface $searchService)
@@ -33,7 +34,7 @@ final class SearchController
     {
         $this->assertKnownParameters($params, [
             'type', 'genre_id', 'genre_ids', 'exclude_genre_ids', 'genre', 'year', 'year_from', 'year_to', 'min_rating', 'region',
-            'date_from', 'date_to', 'vote_count.gte', 'vote_count_gte', 'language', 'country', 'watch_region',
+            'date_from', 'date_to', 'release_date_from', 'release_date_to', 'with_release_type', 'vote_count.gte', 'vote_count_gte', 'language', 'country', 'watch_region',
             'with_watch_providers', 'with_watch_monetization_types', 'released_only', 'sort_by', 'page', 'per_page',
         ]);
 
@@ -199,6 +200,67 @@ final class SearchController
         }
         if ($dateTo !== null) {
             $criteria['date_to'] = $dateTo;
+        }
+
+        $releaseDateFrom = null;
+        $releaseDateTo = null;
+        foreach (['release_date_from', 'release_date_to'] as $field) {
+            if (!array_key_exists($field, $params)) {
+                continue;
+            }
+
+            $date = $this->stringParameter($params, $field, false, 10);
+            if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) !== 1) {
+                throw new ValidationException('Параметры запроса некорректны', [[
+                    'field' => $field, 'issue' => 'must be an ISO 8601 date (YYYY-MM-DD)',
+                ]]);
+            }
+
+            $dateObject = \DateTimeImmutable::createFromFormat('!Y-m-d', $date);
+            if ($dateObject === false || $dateObject->format('Y-m-d') !== $date) {
+                throw new ValidationException('Параметры запроса некорректны', [[
+                    'field' => $field, 'issue' => 'must be a valid calendar date',
+                ]]);
+            }
+
+            if ($field === 'release_date_from') {
+                $releaseDateFrom = $date;
+            } else {
+                $releaseDateTo = $date;
+            }
+        }
+        if ($releaseDateFrom !== null && $releaseDateTo !== null && $releaseDateFrom > $releaseDateTo) {
+            throw new ValidationException('Параметры запроса некорректны', [[
+                'field' => 'release_date_from', 'issue' => 'must not be later than release_date_to',
+            ]]);
+        }
+        if ($releaseDateFrom !== null) {
+            $criteria['release_date_from'] = $releaseDateFrom;
+        }
+        if ($releaseDateTo !== null) {
+            $criteria['release_date_to'] = $releaseDateTo;
+        }
+
+        if (array_key_exists('with_release_type', $params)) {
+            $criteria['with_release_type'] = $this->stringListParameter(
+                $params,
+                'with_release_type',
+                ['1', '2', '3', '4', '5', '6'],
+                6,
+            );
+        }
+
+        if (
+            $type !== 'movie'
+            && (
+                isset($criteria['release_date_from'])
+                || isset($criteria['release_date_to'])
+                || isset($criteria['with_release_type'])
+            )
+        ) {
+            throw new ValidationException('Параметры запроса некорректны', [[
+                'field' => 'release_date_from', 'issue' => 'release date filters are supported for movies only',
+            ]]);
         }
 
         if (array_key_exists('released_only', $params)) {
