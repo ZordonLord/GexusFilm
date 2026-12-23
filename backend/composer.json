@@ -30,7 +30,8 @@
         "migrate": "php bin/migrate.php",
         "admin:grant": "php bin/admin.php grant",
         "admin:revoke": "php bin/admin.php revoke",
-        "admin:list": "php bin/admin.php list"
+        "admin:list": "php bin/admin.php list",
+        "cache:prune": "php bin/cache-prune.php"
     },
     "config": {
         "sort-packages": true,

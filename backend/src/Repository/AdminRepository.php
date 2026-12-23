@@ -250,6 +250,33 @@ final class AdminRepository implements AdminRepositoryInterface
         return $statement->execute() ? $statement->rowCount() : 0;
     }
 
+    public function purgeExpiredCacheBatches(int $batchSize = 10000): int
+    {
+        $limit = max(1, min($batchSize, 100000));
+        // Пакетная очистка не держит долгую блокировку на api_cache при большом объёме.
+        $statement = $this->pdo->prepare(
+            'DELETE FROM api_cache
+             WHERE cache_key IN (
+                 SELECT cache_key
+                 FROM api_cache
+                 WHERE expires_at <= NOW()
+                 ORDER BY expires_at
+                 LIMIT :limit
+                 FOR UPDATE SKIP LOCKED
+             )'
+        );
+        $deleted = 0;
+
+        do {
+            $statement->bindValue(':limit', $limit, PDO::PARAM_INT);
+            $statement->execute();
+            $affected = $statement->rowCount();
+            $deleted += $affected;
+        } while ($affected === $limit);
+
+        return $deleted;
+    }
+
     public function recordAudit(array $entry): void
     {
         $metadata = json_encode(

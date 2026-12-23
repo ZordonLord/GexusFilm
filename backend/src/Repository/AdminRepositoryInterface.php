@@ -51,6 +51,8 @@ interface AdminRepositoryInterface extends UserRoleReaderInterface
 
     public function purgeCache(string $scope): int;
 
+    public function purgeExpiredCacheBatches(int $batchSize = 10000): int;
+
     /** @param array<string, mixed> $entry */
     public function recordAudit(array $entry): void;
 

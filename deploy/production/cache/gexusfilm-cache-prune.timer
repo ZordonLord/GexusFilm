@@ -1,0 +1,11 @@
+[Unit]
+Description=Prune expired GexusFilm api_cache rows hourly
+
+[Timer]
+OnCalendar=hourly
+RandomizedDelaySec=5min
+Persistent=true
+Unit=gexusfilm-cache-prune.service
+
+[Install]
+WantedBy=timers.target

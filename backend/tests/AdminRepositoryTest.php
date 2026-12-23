@@ -148,6 +148,55 @@ final class AdminRepositoryTest extends TestCase
         self::assertArrayHasKey('comments_total', $overview);
     }
 
+    public function testPurgeExpiredCacheBatchesDeletesOnlyExpiredRows(): void
+    {
+        assert($this->pdo !== null);
+        $repository = new AdminRepository($this->pdo);
+        $suffix = bin2hex(random_bytes(8));
+        $expiredKeys = ['cache:test:expired-a:' . $suffix, 'cache:test:expired-b:' . $suffix];
+        $activeKey = 'cache:test:active:' . $suffix;
+
+        $this->pdo->beginTransaction();
+        try {
+            $insertExpired = $this->pdo->prepare(
+                "INSERT INTO api_cache (cache_key, response, expires_at)
+                 VALUES (:key, '{\"ok\":true}'::jsonb, NOW() - INTERVAL '1 hour')"
+            );
+            foreach ($expiredKeys as $key) {
+                $insertExpired->execute(['key' => $key]);
+            }
+            $this->pdo->prepare(
+                "INSERT INTO api_cache (cache_key, response, expires_at)
+                 VALUES (:key, '{\"ok\":true}'::jsonb, NOW() + INTERVAL '1 hour')"
+            )->execute(['key' => $activeKey]);
+
+            $deleted = $repository->purgeExpiredCacheBatches(1);
+            self::assertGreaterThanOrEqual(2, $deleted);
+
+            $exists = $this->pdo->prepare('SELECT 1 FROM api_cache WHERE cache_key = :key');
+            foreach ([...$expiredKeys, $activeKey] as $index => $key) {
+                $exists->execute(['key' => $key]);
+                $found = $exists->fetchColumn() !== false;
+                if ($index < count($expiredKeys)) {
+                    self::assertFalse($found, 'Истёкшая запись должна быть удалена');
+                } else {
+                    self::assertTrue($found, 'Активная запись должна сохраниться');
+                }
+            }
+        } finally {
+            if ($this->pdo->inTransaction()) {
+                $this->pdo->rollBack();
+            }
+            $this->pdo->prepare(
+                'DELETE FROM api_cache WHERE cache_key IN (:expired_a, :expired_b, :active)'
+            )->execute([
+                'expired_a' => $expiredKeys[0],
+                'expired_b' => $expiredKeys[1],
+                'active' => $activeKey,
+            ]);
+        }
+    }
+
     public function testAdminListRejectsInvalidScopeAndEscapesSearchWildcards(): void
     {
         assert($this->pdo !== null);

@@ -137,6 +137,11 @@ final class AdminRepositoryStub implements AdminRepositoryInterface
         return $this->purgeCount;
     }
 
+    public function purgeExpiredCacheBatches(int $batchSize = 10000): int
+    {
+        return 0;
+    }
+
     public function recordAudit(array $entry): void
     {
         $this->auditEntries[] = $entry;

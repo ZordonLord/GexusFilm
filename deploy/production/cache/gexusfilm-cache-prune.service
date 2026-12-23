@@ -1,0 +1,14 @@
+[Unit]
+Description=GexusFilm expired api_cache prune
+After=postgresql.service
+Requires=postgresql.service
+
+[Service]
+Type=oneshot
+User=www-data
+Group=www-data
+Nice=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7
+ExecStart=/usr/bin/php /var/www/gexusfilm/current/backend/bin/cache-prune.php
+TimeoutStartSec=300

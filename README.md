@@ -190,6 +190,8 @@ Browser E2E использует Playwright Test с mock API: критическ
 `/api/ready` и главную страницу на production. На сервере
 `gexusfilm-healthcheck.timer` каждые 5 минут проверяет сервисы, диск, RAM,
 PHP-FPM, 5xx, upstream/TMDB и `api_cache`; алерты уходят на `OPS_ALERT_EMAIL`.
+Истёкшие записи `api_cache` удаляются пакетно командой
+`php backend/bin/cache-prune.php` по `gexusfilm-cache-prune.timer` каждый час.
 
 ## Структура
 
