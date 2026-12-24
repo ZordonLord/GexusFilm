@@ -84,6 +84,43 @@ final class ResilienceTest extends TestCase
         $this->removeDirectory($directory);
     }
 
+    public function testSingleflightPrunesOnlyStaleCoordinationFiles(): void
+    {
+        $directory = $this->temporaryDirectory();
+        $oldHash = str_repeat('a', 64);
+        $freshHash = str_repeat('b', 64);
+        $oldFiles = [
+            $directory . '/singleflight-' . $oldHash . '.json',
+            $directory . '/singleflight-' . $oldHash . '.lock',
+            $directory . '/singleflight-' . $oldHash . '.json.' . getmypid() . '.tmp',
+        ];
+        $freshFile = $directory . '/singleflight-' . $freshHash . '.json';
+        $stateFile = $directory . '/circuit.json';
+
+        foreach ($oldFiles as $path) {
+            file_put_contents($path, '{}');
+            touch($path, time() - 7200);
+        }
+        file_put_contents($freshFile, '{}');
+        file_put_contents($stateFile, '{}');
+
+        $singleflight = new FileSingleflight($directory, 100, 10);
+
+        self::assertSame(3, $singleflight->pruneStaleFiles(60, true));
+        foreach ($oldFiles as $path) {
+            self::assertFileExists($path);
+        }
+
+        self::assertSame(3, $singleflight->pruneStaleFiles(60));
+        foreach ($oldFiles as $path) {
+            self::assertFileDoesNotExist($path);
+        }
+        self::assertFileExists($freshFile);
+        self::assertFileExists($stateFile);
+
+        $this->removeDirectory($directory);
+    }
+
     public function testProtectedSourceAppliesSingleflightToSourceCalls(): void
     {
         $directory = $this->temporaryDirectory();

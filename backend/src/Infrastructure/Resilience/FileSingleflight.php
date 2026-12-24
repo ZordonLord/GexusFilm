@@ -80,6 +80,34 @@ final class FileSingleflight
         return is_array($result) ? $result : null;
     }
 
+    public function pruneStaleFiles(int $maxAgeSeconds = 3600, bool $dryRun = false): int
+    {
+        $cutoff = time() - max(1, $maxAgeSeconds);
+        $removed = 0;
+        $iterator = new \FilesystemIterator($this->directory, \FilesystemIterator::SKIP_DOTS);
+
+        foreach ($iterator as $file) {
+            if (!$file->isFile() || $file->isLink()) {
+                continue;
+            }
+
+            if (preg_match('/^singleflight-[a-f0-9]{64}(?:\.json|\.lock|\.json\.\d+\.tmp)$/', $file->getFilename()) !== 1) {
+                continue;
+            }
+
+            if ($file->getMTime() >= $cutoff) {
+                continue;
+            }
+
+            $removed++;
+            if (!$dryRun && !@unlink($file->getPathname())) {
+                $removed--;
+            }
+        }
+
+        return $removed;
+    }
+
     /** @param array<string, mixed> $data */
     private function writeResult(string $path, array $data): void
     {
