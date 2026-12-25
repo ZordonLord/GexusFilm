@@ -121,6 +121,33 @@ final class ResilienceTest extends TestCase
         $this->removeDirectory($directory);
     }
 
+    public function testSingleflightStatsCountsFilesAndBytes(): void
+    {
+        $directory = $this->temporaryDirectory();
+        file_put_contents($directory . '/singleflight-' . str_repeat('a', 64) . '.json', '{"value":1}');
+        file_put_contents($directory . '/circuit.json', '{}');
+
+        $singleflight = new FileSingleflight($directory, 100, 10);
+        $stats = $singleflight->stats();
+
+        self::assertTrue($stats['available']);
+        self::assertSame(2, $stats['files']);
+        self::assertSame(strlen('{"value":1}') + strlen('{}'), $stats['bytes']);
+        $this->removeDirectory($directory);
+    }
+
+    public function testSingleflightStatsReportsUnavailableDirectory(): void
+    {
+        $directory = $this->temporaryDirectory();
+        $singleflight = new FileSingleflight($directory, 100, 10);
+        $this->removeDirectory($directory);
+
+        self::assertSame(
+            ['available' => false, 'bytes' => 0, 'files' => 0],
+            $singleflight->stats(),
+        );
+    }
+
     public function testProtectedSourceAppliesSingleflightToSourceCalls(): void
     {
         $directory = $this->temporaryDirectory();

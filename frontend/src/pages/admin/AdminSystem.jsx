@@ -11,6 +11,7 @@ import {
 
 export default function AdminSystem({ runSecure }) {
   const [cache, setCache] = useState(null);
+  const [singleflight, setSingleflight] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [scope, setScope] = useState("expired");
@@ -22,7 +23,8 @@ export default function AdminSystem({ runSecure }) {
   const load = useCallback(async () => {
     try {
       const result = await getAdminCacheStats();
-      setCache(result);
+      setCache(result.cache);
+      setSingleflight(result.singleflight || null);
       setError("");
     } catch (loadError) {
       setError(getErrorMessage(loadError, "Не удалось загрузить статистику кэша"));
@@ -74,6 +76,41 @@ export default function AdminSystem({ runSecure }) {
       {error && <div className="admin-alert admin-alert--error" role="alert">{error}</div>}
       {actionError && <div className="admin-alert admin-alert--error" role="alert">{actionError}</div>}
       {message && <div className="admin-alert admin-alert--ok" role="status">{message}</div>}
+
+      {singleflight && (
+        <section className="admin-card" aria-labelledby="admin-singleflight-title">
+          <div className="admin-page-head">
+            <div>
+              <h2 id="admin-singleflight-title">Singleflight TMDB</h2>
+              <p className="admin-muted">
+                Каталог координации запросов: файлы текущих блокировок и результатов singleflight.
+              </p>
+            </div>
+            <span className={`admin-badge admin-badge--${singleflight.state === "alert" ? "danger" : "ok"}`}>
+              {singleflight.state === "alert" ? "Превышен лимит" : "В норме"}
+            </span>
+          </div>
+          {singleflight.state === "alert" && (
+            <div className="admin-alert admin-alert--warning" role="alert">
+              {singleflight.available === false
+                ? "Каталог singleflight недоступен для чтения. Проверьте права и наличие /var/lib/gexusfilm/tmdb."
+                : "Размер или количество файлов достигли лимита healthcheck. Проверьте очистку cache-prune."}
+            </div>
+          )}
+          <div className="admin-stats-grid">
+            <div className="admin-stat">
+              <span className="admin-stat__label">Файлов</span>
+              <strong className="admin-stat__value">{formatNumber(singleflight.files)}</strong>
+              <span className="admin-muted admin-small">лимит {formatNumber(singleflight.limit_files)}</span>
+            </div>
+            <div className="admin-stat">
+              <span className="admin-stat__label">Размер</span>
+              <strong className="admin-stat__value">{formatBytes(singleflight.bytes)}</strong>
+              <span className="admin-muted admin-small">лимит {formatBytes(singleflight.limit_bytes)}</span>
+            </div>
+          </div>
+        </section>
+      )}
 
       {cache && (
         <>

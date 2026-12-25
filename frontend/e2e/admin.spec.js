@@ -197,6 +197,14 @@ async function installAdminMocks(page, options = {}) {
           last_updated: "2026-12-19T12:00:00+00:00",
           namespaces: [{ namespace: "cache:details", rows: 80, payload_bytes: 150000 }],
         },
+        singleflight: {
+          available: true,
+          bytes: 126877696,
+          files: 1024,
+          limit_bytes: 1073741824,
+          limit_files: 50000,
+          state: "ok",
+        },
       });
     }
 
@@ -260,6 +268,20 @@ test.describe("admin panel", () => {
     expect(state.reauthenticated).toBe(true);
     expect(state.backupStarted).toBe(true);
     expectNoPageErrors(errors.filter((entry) => !entry.includes("403 (Forbidden)")));
+  });
+
+  test("shows singleflight coordination stats in admin system", async ({ page }) => {
+    const errors = await preparePage(page, { user: { ...mockUser, role: "admin" } });
+    await installAdminMocks(page);
+
+    await page.goto("/admin/system");
+
+    await expect(page.getByRole("heading", { name: "Кэш и система" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Singleflight TMDB" })).toBeVisible();
+    await expect(page.getByText("В норме", { exact: true })).toBeVisible();
+    await expect(page.getByText(/1\s*024/).first()).toBeVisible();
+    await expectNoHorizontalOverflow(page);
+    expectNoPageErrors(errors);
   });
 
   test("shows comments moderation for a moderator and hides admin-only sections", async ({ page }) => {

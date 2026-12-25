@@ -318,7 +318,19 @@ function admin_comment_controller(): AdminCommentController
 
 function admin_system_controller(): AdminSystemController
 {
-    return new AdminSystemController(admin_guard(), admin_service());
+    $config = tmdb_protection_config();
+
+    return new AdminSystemController(
+        admin_guard(),
+        admin_service(),
+        new FileSingleflight(
+            $config['coordination_directory'],
+            $config['singleflight_timeout_ms'],
+            $config['singleflight_result_ttl'],
+        ),
+        $config['coordination_max_bytes'],
+        $config['coordination_max_files'],
+    );
 }
 
 function admin_backup_controller(): AdminBackupController

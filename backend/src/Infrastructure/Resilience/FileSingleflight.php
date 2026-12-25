@@ -108,6 +108,36 @@ final class FileSingleflight
         return $removed;
     }
 
+    /** @return array{available: bool, bytes: int, files: int} */
+    public function stats(): array
+    {
+        if (!is_dir($this->directory) || !is_readable($this->directory)) {
+            return ['available' => false, 'bytes' => 0, 'files' => 0];
+        }
+
+        $bytes = 0;
+        $files = 0;
+
+        try {
+            $iterator = new \FilesystemIterator($this->directory, \FilesystemIterator::SKIP_DOTS);
+
+            foreach ($iterator as $file) {
+                if (!$file->isFile() || $file->isLink()) {
+                    continue;
+                }
+
+                $files++;
+                $bytes += max(0, (int) $file->getSize());
+            }
+        } catch (\Throwable $exception) {
+            error_log('TMDB coordination directory stats failed: ' . $exception::class);
+
+            return ['available' => false, 'bytes' => 0, 'files' => 0];
+        }
+
+        return ['available' => true, 'bytes' => $bytes, 'files' => $files];
+    }
+
     /** @param array<string, mixed> $data */
     private function writeResult(string $path, array $data): void
     {

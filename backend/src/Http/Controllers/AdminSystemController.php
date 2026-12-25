@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Infrastructure\Resilience\FileSingleflight;
 use App\Service\AdminGuard;
 use App\Service\AdminService;
 
@@ -12,6 +13,9 @@ final class AdminSystemController
     public function __construct(
         private AdminGuard $guard,
         private AdminService $admin,
+        private ?FileSingleflight $singleflight = null,
+        private int $coordinationMaxBytes = 1073741824,
+        private int $coordinationMaxFiles = 50000,
     ) {
     }
 
@@ -20,7 +24,24 @@ final class AdminSystemController
     {
         $this->guard->requireAdmin();
 
-        return ['cache' => $this->admin->cacheStats()];
+        $result = ['cache' => $this->admin->cacheStats()];
+
+        if ($this->singleflight !== null) {
+            $stats = $this->singleflight->stats();
+            $overLimit = !$stats['available']
+                || $stats['bytes'] >= $this->coordinationMaxBytes
+                || $stats['files'] >= $this->coordinationMaxFiles;
+            $result['singleflight'] = [
+                'available' => $stats['available'],
+                'bytes' => $stats['bytes'],
+                'files' => $stats['files'],
+                'limit_bytes' => $this->coordinationMaxBytes,
+                'limit_files' => $this->coordinationMaxFiles,
+                'state' => $overLimit ? 'alert' : 'ok',
+            ];
+        }
+
+        return $result;
     }
 
     /** @param array<string, mixed> $input

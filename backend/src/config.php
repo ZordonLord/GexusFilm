@@ -237,5 +237,7 @@ function tmdb_protection_config(): array
             'TMDB_COORDINATION_DIR',
             sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'gexusfilm-tmdb',
         ),
+        'coordination_max_bytes' => max(1, (int) env_value('TMDB_COORDINATION_MAX_BYTES', (string) (1024 * 1024 * 1024))),
+        'coordination_max_files' => max(1, (int) env_value('TMDB_COORDINATION_MAX_FILES', '50000')),
     ];
 }

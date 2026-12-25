@@ -284,7 +284,7 @@ export const getAdminComments = (params = {}) => adminRequest("/comments", param
 export const updateAdminCommentStatus = async (id, { status, reason }) =>
   (await adminWrite("patch", `/comments/${id}/status`, { status, reason })).comment;
 
-export const getAdminCacheStats = async () => (await adminRequest("/cache/stats")).cache;
+export const getAdminCacheStats = () => adminRequest("/cache/stats");
 
 export const purgeAdminCache = (scope, reason) =>
   adminWrite("post", "/cache/purge", { scope, reason });
