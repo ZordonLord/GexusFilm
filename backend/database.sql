@@ -13,7 +13,7 @@ CREATE TABLE IF NOT EXISTS movies (
     popularity NUMERIC(10, 3),
     genre_ids JSONB NOT NULL DEFAULT '[]'::jsonb,
     genres JSONB NOT NULL DEFAULT '[]'::jsonb,
-    tmdb_payload JSONB NOT NULL,
+    tmdb_payload JSONB NOT NULL DEFAULT '{}'::jsonb,
     has_details BOOLEAN NOT NULL DEFAULT FALSE,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -32,6 +32,19 @@ CREATE TABLE IF NOT EXISTS api_cache (
 );
 
 CREATE INDEX IF NOT EXISTS api_cache_expires_at_idx ON api_cache (expires_at);
+
+CREATE TABLE IF NOT EXISTS media_details (
+    tmdb_id INTEGER NOT NULL,
+    media_type VARCHAR(10) NOT NULL
+        CHECK (media_type IN ('movie', 'tv')),
+    tmdb_payload JSONB NOT NULL,
+    cached_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    PRIMARY KEY (tmdb_id, media_type)
+);
+
+CREATE INDEX IF NOT EXISTS media_details_cached_at_idx
+    ON media_details (cached_at);
 
 CREATE TABLE IF NOT EXISTS users (
     id BIGSERIAL PRIMARY KEY,

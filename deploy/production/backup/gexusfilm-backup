@@ -2,7 +2,7 @@
 set -euo pipefail
 
 # Ручной и плановый backup PostgreSQL для GexusFilm.
-# Хранение: 10 дней; API-кэш в дамп не включается.
+# Хранение: 10 дней; API-кэш и TMDB detail-кэш в дамп не включаются.
 
 umask 077
 
@@ -22,6 +22,7 @@ runuser -u postgres -- pg_dump \
   --format=custom \
   --compress=zstd:9 \
   --exclude-table-data=public.api_cache \
+  --exclude-table-data=public.media_details \
   > "$DUMP_FILE"
 
 chmod 640 "$DUMP_FILE"

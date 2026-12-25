@@ -47,15 +47,7 @@ class MovieRepository
 
     public function getMovieDetails(int $tmdbId): ?array
     {
-        $statement = $this->pdo->prepare(
-            'SELECT tmdb_payload FROM movies
-             WHERE tmdb_id = :tmdb_id AND media_type = \'movie\' AND has_details = TRUE'
-        );
-        $statement->execute(['tmdb_id' => $tmdbId]);
-
-        $movie = $statement->fetchColumn();
-
-        return $movie ? json_decode($movie, true) : null;
+        return $this->getMediaDetailsPayload($tmdbId, 'movie');
     }
 
     /** @return array<string, mixed>|null */
@@ -68,11 +60,11 @@ class MovieRepository
         $statement = $this->pdo->prepare(
             'INSERT INTO movies (
                 tmdb_id, media_type, title, original_title, overview, poster_path, backdrop_path,
-                release_date, vote_average, popularity, genre_ids, tmdb_payload
+                release_date, vote_average, popularity, genre_ids
              )
              VALUES (
                 :tmdb_id, :media_type, :title, :original_title, :overview, :poster_path, :backdrop_path,
-                :release_date, :vote_average, :popularity, CAST(:genre_ids AS jsonb), CAST(:tmdb_payload AS jsonb)
+                :release_date, :vote_average, :popularity, CAST(:genre_ids AS jsonb)
              )
              ON CONFLICT (tmdb_id, media_type)
              DO UPDATE SET
@@ -85,11 +77,7 @@ class MovieRepository
                 vote_average = EXCLUDED.vote_average,
                 popularity = EXCLUDED.popularity,
                 genre_ids = EXCLUDED.genre_ids,
-                tmdb_payload = CASE
-                    WHEN movies.has_details THEN movies.tmdb_payload
-                    ELSE EXCLUDED.tmdb_payload
-                END,
-                 updated_at = NOW()
+                updated_at = NOW()
              RETURNING id'
         );
 
@@ -108,11 +96,11 @@ class MovieRepository
         $statement = $this->pdo->prepare(
             'INSERT INTO movies (
                 tmdb_id, media_type, title, original_title, overview, poster_path, backdrop_path,
-                release_date, runtime, vote_average, popularity, genres, tmdb_payload, has_details
+                release_date, runtime, vote_average, popularity, genres, tmdb_payload
              )
              VALUES (
                 :tmdb_id, :media_type, :title, :original_title, :overview, :poster_path, :backdrop_path,
-                :release_date, :runtime, :vote_average, :popularity, CAST(:genres AS jsonb), CAST(:tmdb_payload AS jsonb), TRUE
+                :release_date, :runtime, :vote_average, :popularity, CAST(:genres AS jsonb), \'{}\'::jsonb
              )
              ON CONFLICT (tmdb_id, media_type)
              DO UPDATE SET
@@ -126,15 +114,26 @@ class MovieRepository
                 vote_average = EXCLUDED.vote_average,
                 popularity = EXCLUDED.popularity,
                 genres = EXCLUDED.genres,
-                tmdb_payload = EXCLUDED.tmdb_payload,
-                has_details = TRUE,
-                 updated_at = NOW()
+                updated_at = NOW()
              RETURNING id'
         );
 
-        $statement->execute($this->movieDetailsParams($movie));
+        $this->pdo->beginTransaction();
 
-        return $this->getMediaRecordById((int) $statement->fetchColumn());
+        try {
+            $statement->execute($this->movieDetailsParams($movie));
+            $id = (int) $statement->fetchColumn();
+            $this->saveMediaDetailsPayload((int) $movie['id'], 'movie', $movie);
+            $this->pdo->commit();
+        } catch (\Throwable $exception) {
+            if ($this->pdo->inTransaction()) {
+                $this->pdo->rollBack();
+            }
+
+            throw $exception;
+        }
+
+        return $this->getMediaRecordById($id);
     }
 
     /** @return list<array<string, mixed>> */
@@ -157,15 +156,7 @@ class MovieRepository
 
     public function getTvDetails(int $tmdbId): ?array
     {
-        $statement = $this->pdo->prepare(
-            'SELECT tmdb_payload FROM movies
-             WHERE tmdb_id = :tmdb_id AND media_type = \'tv\' AND has_details = TRUE'
-        );
-        $statement->execute(['tmdb_id' => $tmdbId]);
-
-        $tv = $statement->fetchColumn();
-
-        return $tv ? json_decode($tv, true) : null;
+        return $this->getMediaDetailsPayload($tmdbId, 'tv');
     }
 
     /** @return array<string, mixed>|null */
@@ -178,11 +169,11 @@ class MovieRepository
         $statement = $this->pdo->prepare(
             'INSERT INTO movies (
                 tmdb_id, media_type, title, original_title, overview, poster_path, backdrop_path,
-                release_date, vote_average, popularity, genre_ids, tmdb_payload
+                release_date, vote_average, popularity, genre_ids
              )
              VALUES (
                 :tmdb_id, :media_type, :title, :original_title, :overview, :poster_path, :backdrop_path,
-                :release_date, :vote_average, :popularity, CAST(:genre_ids AS jsonb), CAST(:tmdb_payload AS jsonb)
+                :release_date, :vote_average, :popularity, CAST(:genre_ids AS jsonb)
              )
              ON CONFLICT (tmdb_id, media_type)
              DO UPDATE SET
@@ -195,11 +186,7 @@ class MovieRepository
                 vote_average = EXCLUDED.vote_average,
                 popularity = EXCLUDED.popularity,
                 genre_ids = EXCLUDED.genre_ids,
-                tmdb_payload = CASE
-                    WHEN movies.has_details THEN movies.tmdb_payload
-                    ELSE EXCLUDED.tmdb_payload
-                END,
-                 updated_at = NOW()
+                updated_at = NOW()
              RETURNING id'
         );
 
@@ -218,11 +205,11 @@ class MovieRepository
         $statement = $this->pdo->prepare(
             'INSERT INTO movies (
                 tmdb_id, media_type, title, original_title, overview, poster_path, backdrop_path,
-                release_date, runtime, vote_average, popularity, genres, tmdb_payload, has_details
+                release_date, runtime, vote_average, popularity, genres, tmdb_payload
              )
              VALUES (
                 :tmdb_id, :media_type, :title, :original_title, :overview, :poster_path, :backdrop_path,
-                :release_date, :runtime, :vote_average, :popularity, CAST(:genres AS jsonb), CAST(:tmdb_payload AS jsonb), TRUE
+                :release_date, :runtime, :vote_average, :popularity, CAST(:genres AS jsonb), \'{}\'::jsonb
              )
              ON CONFLICT (tmdb_id, media_type)
              DO UPDATE SET
@@ -236,15 +223,26 @@ class MovieRepository
                 vote_average = EXCLUDED.vote_average,
                 popularity = EXCLUDED.popularity,
                 genres = EXCLUDED.genres,
-                tmdb_payload = EXCLUDED.tmdb_payload,
-                has_details = TRUE,
-                 updated_at = NOW()
+                updated_at = NOW()
              RETURNING id'
         );
 
-        $statement->execute($this->tvDetailsParams($tv));
+        $this->pdo->beginTransaction();
 
-        return $this->getMediaRecordById((int) $statement->fetchColumn());
+        try {
+            $statement->execute($this->tvDetailsParams($tv));
+            $id = (int) $statement->fetchColumn();
+            $this->saveMediaDetailsPayload((int) $tv['id'], 'tv', $tv);
+            $this->pdo->commit();
+        } catch (\Throwable $exception) {
+            if ($this->pdo->inTransaction()) {
+                $this->pdo->rollBack();
+            }
+
+            throw $exception;
+        }
+
+        return $this->getMediaRecordById($id);
     }
 
     /** @return list<array<string, mixed>> */
@@ -362,7 +360,6 @@ class MovieRepository
             'release_date' => $releaseDate,
             'vote_average' => $movie['vote_average'] ?? null,
             'popularity' => $movie['popularity'] ?? null,
-            'tmdb_payload' => json_encode($movie, JSON_UNESCAPED_UNICODE),
         ];
     }
 
@@ -402,8 +399,41 @@ class MovieRepository
             'release_date' => $firstAirDate,
             'vote_average' => $tv['vote_average'] ?? null,
             'popularity' => $tv['popularity'] ?? null,
-            'tmdb_payload' => json_encode($tv, JSON_UNESCAPED_UNICODE),
         ];
+    }
+
+    /** @return array<string, mixed>|null */
+    private function getMediaDetailsPayload(int $tmdbId, string $mediaType): ?array
+    {
+        $statement = $this->pdo->prepare(
+            'SELECT tmdb_payload FROM media_details
+             WHERE tmdb_id = :tmdb_id AND media_type = :media_type'
+        );
+        $statement->execute(['tmdb_id' => $tmdbId, 'media_type' => $mediaType]);
+
+        $payload = $statement->fetchColumn();
+
+        return $payload ? json_decode($payload, true) : null;
+    }
+
+    /** @param array<string, mixed> $payload */
+    private function saveMediaDetailsPayload(int $tmdbId, string $mediaType, array $payload): void
+    {
+        $statement = $this->pdo->prepare(
+            'INSERT INTO media_details (tmdb_id, media_type, tmdb_payload, cached_at, updated_at)
+             VALUES (:tmdb_id, :media_type, CAST(:tmdb_payload AS jsonb), NOW(), NOW())
+             ON CONFLICT (tmdb_id, media_type)
+             DO UPDATE SET
+                tmdb_payload = EXCLUDED.tmdb_payload,
+                cached_at = NOW(),
+                updated_at = NOW()'
+        );
+
+        $statement->execute([
+            'tmdb_id' => $tmdbId,
+            'media_type' => $mediaType,
+            'tmdb_payload' => json_encode($payload, JSON_UNESCAPED_UNICODE),
+        ]);
     }
 
     /** @return array<string, mixed>|null */
