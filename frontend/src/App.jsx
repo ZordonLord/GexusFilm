@@ -77,13 +77,14 @@ function RouteMetadata() {
     const isMovie = pathname === "/movies";
     const label = isMovie ? "Фильмы" : "Сериалы";
     const params = new URLSearchParams(search);
+    const isNovinki = isMovie && params.get("preset") === "novinki";
     const allowedDefaultType = params.size === 0 || (
       params.size === 1 && params.get("type") === (isMovie ? "movie" : "tv")
     );
 
     return (
       <PageMetadata
-        title={`${label} по жанрам и подборкам — GexusFilm`}
+        title={`${isNovinki ? "Новинки" : label} по жанрам и подборкам — GexusFilm`}
         description={`Каталог ${isMovie ? "фильмов" : "сериалов"} GexusFilm: подборки, описания и даты выхода.`}
         indexable={allowedDefaultType}
         canonicalPath={pathname}

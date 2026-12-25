@@ -351,6 +351,27 @@
   border-top: 1px solid var(--c-border);
 }
 
+.media-filter-toolbar__field--release-types,
+.media-filter-toolbar__field--release-dates {
+  grid-column: 1 / -1;
+}
+
+.media-filter-toolbar__date-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.media-filter-toolbar__date-fields label {
+  display: grid;
+  gap: 4px;
+}
+
+.media-filter-toolbar__date-fields span {
+  color: var(--c-text-muted);
+  font-size: 11px;
+}
+
 .media-filter-toolbar__mobile-actions {
   display: grid;
   grid-template-columns: 1fr 1.5fr;

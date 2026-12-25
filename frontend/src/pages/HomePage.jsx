@@ -43,6 +43,20 @@ function getIsoDateDaysAgo(days) {
   return date.toISOString().slice(0, 10);
 }
 
+function buildLatestReleasesHref() {
+  const params = new URLSearchParams({
+    preset: "novinki",
+    region: "RU",
+    with_release_type: "2,3",
+    release_date_from: getIsoDateDaysAgo(LATEST_RUSSIAN_RELEASE_DAYS),
+    release_date_to: getIsoDateDaysAgo(0),
+    sort_by: "release_date.desc",
+    vote_count_gte: "5",
+  });
+
+  return `/movies?${params.toString()}`;
+}
+
 function formatUpcomingDate(value) {
   if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return "";
   const date = new Date(`${value}T00:00:00Z`);
@@ -254,12 +268,12 @@ export default function HomePage() {
                   />
 
                   <MediaRow
-                    title="Последние вышедшие фильмы в России"
+                    title="Последние вышедшие фильмы"
                     items={latestRussianMovies}
                     mediaType="movie"
                     loading={loading}
                     compact
-                    titleHref="/movies?sort_by=year.desc"
+                    titleHref={buildLatestReleasesHref()}
                   />
 
                   {!loading && !hasContent && (

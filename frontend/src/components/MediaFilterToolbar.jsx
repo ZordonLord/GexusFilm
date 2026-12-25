@@ -2,7 +2,7 @@ import { useState } from "react";
 
 import { MediaToolbar } from "./MediaBrowser";
 import GenreFilter from "./GenreFilter";
-import { SORT_OPTIONS, TYPE_OPTIONS, YEAR_MAX, YEAR_MIN } from "../utils/catalogFilters";
+import { SORT_OPTIONS, TYPE_OPTIONS, YEAR_MAX, YEAR_MIN, RELEASE_TYPE_OPTIONS } from "../utils/catalogFilters";
 
 import "../styles/MediaFilterToolbar.css";
 
@@ -36,6 +36,15 @@ export default function MediaFilterToolbar({
   onVoteCountGteChange,
   country = "",
   onCountryChange,
+  allowReleaseFilters = false,
+  region = "",
+  onRegionChange,
+  releaseTypes = [],
+  onReleaseTypesChange,
+  releaseDateFrom = "",
+  releaseDateTo = "",
+  onReleaseDateFromChange,
+  onReleaseDateToChange,
   id,
   idPrefix = "media-filter",
   className = "",
@@ -59,6 +68,13 @@ export default function MediaFilterToolbar({
     { label: "1990-е", from: 1990, to: Math.min(1999, YEAR_MAX) },
   ];
   const ratingPresets = [6, 7, 8, 9];
+  const toggleReleaseType = (value) => {
+    const next = releaseTypes.includes(value)
+      ? releaseTypes.filter((item) => item !== value)
+      : [...releaseTypes, value];
+
+    onReleaseTypesChange?.(next);
+  };
   return (
     <MediaToolbar
       id={id}
@@ -287,6 +303,70 @@ export default function MediaFilterToolbar({
               onChange={(event) => onCountryChange?.(event.target.value.toUpperCase())}
             />
           </label>
+
+          {allowReleaseFilters && (
+            <>
+              <label className="media-filter-toolbar__field">
+                <span>Регион релиза</span>
+                <input
+                  type="text"
+                  disabled={discoverOnlyDisabled}
+                  maxLength="2"
+                  inputMode="text"
+                  placeholder="RU"
+                  value={region}
+                  onChange={(event) => onRegionChange?.(event.target.value.toUpperCase())}
+                />
+              </label>
+
+              <fieldset className="media-filter-toolbar__field media-filter-toolbar__field--release-types">
+                <legend>Тип релиза</legend>
+                <div className="media-filter-toolbar__presets" aria-label="Тип релиза">
+                  {RELEASE_TYPE_OPTIONS.map((option) => {
+                    const isActive = releaseTypes.includes(option.value);
+                    return (
+                      <button
+                        type="button"
+                        key={option.value}
+                        className={isActive ? "is-active" : ""}
+                        aria-pressed={isActive}
+                        disabled={discoverOnlyDisabled}
+                        onClick={() => toggleReleaseType(option.value)}
+                      >
+                        {option.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </fieldset>
+
+              <fieldset className="media-filter-toolbar__field media-filter-toolbar__field--release-dates">
+                <legend>Дата релиза</legend>
+                <div className="media-filter-toolbar__date-fields">
+                  <label>
+                    <span>От</span>
+                    <input
+                      type="date"
+                      disabled={discoverOnlyDisabled}
+                      max={releaseDateTo || undefined}
+                      value={releaseDateFrom}
+                      onChange={(event) => onReleaseDateFromChange?.(event.target.value)}
+                    />
+                  </label>
+                  <label>
+                    <span>До</span>
+                    <input
+                      type="date"
+                      disabled={discoverOnlyDisabled}
+                      min={releaseDateFrom || undefined}
+                      value={releaseDateTo}
+                      onChange={(event) => onReleaseDateToChange?.(event.target.value)}
+                    />
+                  </label>
+                </div>
+              </fieldset>
+            </>
+          )}
         </div>
       )}
 

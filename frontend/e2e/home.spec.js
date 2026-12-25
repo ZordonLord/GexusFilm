@@ -22,7 +22,20 @@ test.describe("home", () => {
     await expect(page.getByRole("heading", { name: "Сериалы в тренде за неделю", exact: true })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Мультфильмы в тренде за неделю", exact: true })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Аниме в тренде за неделю", exact: true })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Последние вышедшие фильмы в России", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Последние вышедшие фильмы", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Последние вышедшие фильмы в России", exact: true })).toHaveCount(0);
+    await expect(
+      page.getByRole("link", { name: "Последние вышедшие фильмы" }),
+    ).toHaveAttribute("href", /preset=novinki/);
+    await expect(
+      page.getByRole("link", { name: "Последние вышедшие фильмы" }),
+    ).toHaveAttribute("href", /region=RU/);
+    await expect(
+      page.getByRole("link", { name: "Последние вышедшие фильмы" }),
+    ).toHaveAttribute("href", /with_release_type=2%2C3/);
+    await expect(
+      page.getByRole("link", { name: "Последние вышедшие фильмы" }),
+    ).toHaveAttribute("href", /sort_by=release_date.desc/);
     await expect(page.getByRole("heading", { name: "Популярные фильмы", exact: true })).toHaveCount(0);
     await expect(page.getByRole("heading", { name: "Популярные сериалы", exact: true })).toHaveCount(0);
     await expect(page.getByRole("heading", { name: "Тематические подборки" })).toBeVisible();

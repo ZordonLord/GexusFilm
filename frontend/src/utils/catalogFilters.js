@@ -18,6 +18,8 @@ export const ALLOWED_SORTS = new Set([
   "vote_average.asc",
   "year.desc",
   "year.asc",
+  "release_date.desc",
+  "release_date.asc",
 ]);
 
 export const SORT_OPTIONS = [
@@ -27,7 +29,22 @@ export const SORT_OPTIONS = [
   { value: "vote_average.asc", label: "По рейтингу: сначала ниже" },
   { value: "year.desc", label: "Сначала новые" },
   { value: "year.asc", label: "Сначала старые" },
+  { value: "release_date.desc", label: "По дате релиза: сначала свежие" },
+  { value: "release_date.asc", label: "По дате релиза: сначала старые" },
 ];
+
+export const RELEASE_TYPE_OPTIONS = [
+  { value: "1", label: "Премьера" },
+  { value: "2", label: "Кинотеатр (ограниченный)" },
+  { value: "3", label: "Кинотеатр" },
+  { value: "4", label: "Цифровой релиз" },
+  { value: "5", label: "Физический носитель" },
+  { value: "6", label: "Показ по ТВ" },
+];
+
+export function getReleaseTypeLabel(value) {
+  return RELEASE_TYPE_OPTIONS.find((option) => option.value === String(value))?.label || value;
+}
 
 export const CATALOG_TYPE_OPTIONS = [
   { value: "movie", label: "Фильмы" },
@@ -49,6 +66,28 @@ function parsePositiveIds(value) {
     .slice(0, 5);
 }
 
+function parseReleaseTypes(value) {
+  if (!value) return [];
+
+  const allowed = new Set(RELEASE_TYPE_OPTIONS.map((option) => option.value));
+
+  return value
+    .split(/[,|]/)
+    .map((releaseType) => releaseType.trim())
+    .filter((releaseType, index, releaseTypes) => (
+      allowed.has(releaseType) && releaseTypes.indexOf(releaseType) === index
+    ))
+    .slice(0, 6);
+}
+
+function parseIsoDate(value) {
+  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return "";
+
+  const date = new Date(`${value}T00:00:00Z`);
+
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value ? value : "";
+}
+
 export function parseCatalogParams(searchParams, {
   fallbackType = "all",
   defaultSort = DEFAULT_SORT,
@@ -64,6 +103,9 @@ export function parseCatalogParams(searchParams, {
   const genreIds = parsePositiveIds(searchParams.get("genre_ids"));
   const excludedGenreIds = parsePositiveIds(searchParams.get("exclude_genre_ids"));
   const legacyYear = searchParams.get("year") || "";
+  const explicitRegion = searchParams.get("region")?.toUpperCase() || "";
+  const releaseDateFrom = parseIsoDate(searchParams.get("release_date_from"));
+  const releaseDateTo = parseIsoDate(searchParams.get("release_date_to"));
 
   if (genreIds.length === 0 && /^\d+$/.test(explicitGenreId) && explicitGenreId !== "0") {
     genreIds.push(explicitGenreId);
@@ -79,7 +121,11 @@ export function parseCatalogParams(searchParams, {
     excludedGenreIds,
     year: legacyYear,
     minRating: searchParams.get("min_rating") || "",
-    region: searchParams.get("region")?.toUpperCase() || "",
+    region: /^[A-Z]{2}$/.test(explicitRegion) ? explicitRegion : "",
+    releaseTypes: parseReleaseTypes(searchParams.get("with_release_type")),
+    releaseDateFrom: releaseDateFrom && releaseDateTo && releaseDateFrom > releaseDateTo ? "" : releaseDateFrom,
+    releaseDateTo: releaseDateFrom && releaseDateTo && releaseDateFrom > releaseDateTo ? "" : releaseDateTo,
+    preset: searchParams.get("preset") || "",
     voteCountGte: searchParams.get("vote_count_gte") || searchParams.get("vote_count.gte") || "",
     country: searchParams.get("country")?.toUpperCase() || "",
     releasedOnly: !["0", "false"].includes(searchParams.get("released_only")),

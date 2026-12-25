@@ -26,6 +26,7 @@ import {
   CATALOG_TYPE_OPTIONS,
   YEAR_MAX,
   YEAR_MIN,
+  getReleaseTypeLabel,
   parseCatalogParams,
   updateCatalogParams,
 } from "../utils/catalogFilters";
@@ -33,7 +34,23 @@ import { getCountryName } from "../utils/countries";
 
 import "../styles/CatalogPage.css";
 
-function getFilterDraft({ type, sortBy, genreIds, excludedGenreIds, year, yearFrom, yearTo, minRating, voteCountGte, country, releasedOnly = true }) {
+function getFilterDraft({
+  type,
+  sortBy,
+  genreIds,
+  excludedGenreIds,
+  year,
+  yearFrom,
+  yearTo,
+  minRating,
+  voteCountGte,
+  country,
+  region = "",
+  releaseTypes = [],
+  releaseDateFrom = "",
+  releaseDateTo = "",
+  releasedOnly = true,
+}) {
   return {
     type,
     sortBy,
@@ -44,6 +61,10 @@ function getFilterDraft({ type, sortBy, genreIds, excludedGenreIds, year, yearFr
     minRating,
     voteCountGte,
     country,
+    region,
+    releaseTypes: [...releaseTypes],
+    releaseDateFrom,
+    releaseDateTo,
     releasedOnly,
   };
 }
@@ -72,12 +93,18 @@ export default function CatalogPage({ movieOnly = false, tvOnly = false }) {
     minRating,
     voteCountGte,
     country,
+    region,
+    releaseTypes,
+    releaseDateFrom,
+    releaseDateTo,
+    preset,
     releasedOnly,
     page,
     sortBy,
     perPage,
   } = urlState;
   const mediaType = urlState.type;
+  const isNovinki = preset === "novinki" && mediaType === "movie";
   const viewMode = searchParams.get("view") === "list" ? "list" : "grid";
   const [items, setItems] = useState([]);
   const [genres, setGenres] = useState([]);
@@ -111,6 +138,10 @@ export default function CatalogPage({ movieOnly = false, tvOnly = false }) {
     minRating,
     voteCountGte,
     country,
+    region,
+    releaseTypes,
+    releaseDateFrom,
+    releaseDateTo,
     releasedOnly,
   });
   const visibleFilters = isMobile ? draftFilters : committedFilters;
@@ -173,6 +204,12 @@ export default function CatalogPage({ movieOnly = false, tvOnly = false }) {
         if (yearTo) params.year_to = yearTo;
         if (voteCountGte) params.vote_count_gte = voteCountGte;
         if (country) params.country = country;
+        if (mediaType === "movie") {
+          if (region) params.region = region;
+          if (releaseTypes.length > 0) params.with_release_type = releaseTypes.join(",");
+          if (releaseDateFrom) params.release_date_from = releaseDateFrom;
+          if (releaseDateTo) params.release_date_to = releaseDateTo;
+        }
         params.released_only = urlState.releasedOnly ? 1 : 0;
 
         const data = mediaType === "tv"
@@ -200,11 +237,21 @@ export default function CatalogPage({ movieOnly = false, tvOnly = false }) {
       cancelled = true;
       controller.abort();
     };
-  }, [mediaType, page, perPage, selectedGenres, excludedGenreIds, year, yearFrom, yearTo, minRating, voteCountGte, country, sortBy, urlState.releasedOnly, reloadKey]);
+  }, [mediaType, page, perPage, selectedGenres, excludedGenreIds, year, yearFrom, yearTo, minRating, voteCountGte, country, region, releaseTypes, releaseDateFrom, releaseDateTo, sortBy, urlState.releasedOnly, reloadKey]);
 
   // Сброс страницы при смене фильтров
   const handleMediaTypeChange = (type) => {
-    updateUrl({ type, page: "" });
+    const changes = { type, page: "" };
+    if (type !== "movie") {
+      Object.assign(changes, {
+        region: "",
+        with_release_type: "",
+        release_date_from: "",
+        release_date_to: "",
+        preset: "",
+      });
+    }
+    updateUrl(changes);
   };
 
   const handleGenresChange = ({ includedIds, excludedIds }) => {
@@ -226,6 +273,9 @@ export default function CatalogPage({ movieOnly = false, tvOnly = false }) {
     minRating,
     voteCountGte,
     country,
+    region,
+    releaseTypes.length > 0,
+    releaseDateFrom || releaseDateTo,
     yearFrom || yearTo || year,
     !releasedOnly,
   ].filter(Boolean).length;
@@ -240,6 +290,19 @@ export default function CatalogPage({ movieOnly = false, tvOnly = false }) {
     committedFilters.minRating ? { key: "rating", label: `Рейтинг от ${committedFilters.minRating}` } : null,
     committedFilters.voteCountGte ? { key: "votes", label: `Голосов от ${committedFilters.voteCountGte}` } : null,
     committedFilters.country ? { key: "country", label: getCountryName(committedFilters.country) } : null,
+    committedFilters.region ? { key: "region", label: `Регион релиза: ${committedFilters.region}` } : null,
+    committedFilters.releaseTypes.length > 0
+      ? {
+        key: "releaseTypes",
+        label: `Тип релиза: ${committedFilters.releaseTypes.map(getReleaseTypeLabel).join(", ")}`,
+      }
+      : null,
+    committedFilters.releaseDateFrom || committedFilters.releaseDateTo
+      ? {
+        key: "releaseDates",
+        label: `Дата релиза: ${committedFilters.releaseDateFrom || "…"} — ${committedFilters.releaseDateTo || "…"}`,
+      }
+      : null,
     !committedFilters.releasedOnly ? { key: "released", label: "Включая будущие" } : null,
   ].filter(Boolean);
 
@@ -255,6 +318,11 @@ export default function CatalogPage({ movieOnly = false, tvOnly = false }) {
       vote_count_gte: "",
       "vote_count.gte": "",
       country: "",
+      region: "",
+      with_release_type: "",
+      release_date_from: "",
+      release_date_to: "",
+      preset: "",
       released_only: "",
       page: "",
     });
@@ -339,6 +407,39 @@ export default function CatalogPage({ movieOnly = false, tvOnly = false }) {
     updateUrl({ country: value, page: "" });
   };
 
+  const handleRegionChange = (value) => {
+    const normalized = value.toUpperCase().replace(/[^A-Z]/g, "").slice(0, 2);
+    if (isMobile) {
+      setDraftFilters((draft) => ({ ...draft, region: normalized }));
+      return;
+    }
+    updateUrl({ region: normalized, page: "" });
+  };
+
+  const handleReleaseTypesChange = (value) => {
+    if (isMobile) {
+      setDraftFilters((draft) => ({ ...draft, releaseTypes: value }));
+      return;
+    }
+    updateUrl({ with_release_type: value.join(","), page: "" });
+  };
+
+  const handleReleaseDateFromChange = (value) => {
+    if (isMobile) {
+      setDraftFilters((draft) => ({ ...draft, releaseDateFrom: value }));
+      return;
+    }
+    updateUrl({ release_date_from: value, page: "" });
+  };
+
+  const handleReleaseDateToChange = (value) => {
+    if (isMobile) {
+      setDraftFilters((draft) => ({ ...draft, releaseDateTo: value }));
+      return;
+    }
+    updateUrl({ release_date_to: value, page: "" });
+  };
+
   const handleReleasedOnlyChange = (value) => {
     if (isMobile) {
       setDraftFilters((draft) => ({ ...draft, releasedOnly: value }));
@@ -361,6 +462,10 @@ export default function CatalogPage({ movieOnly = false, tvOnly = false }) {
       vote_count_gte: draftFilters.voteCountGte,
       "vote_count.gte": "",
       country: draftFilters.country,
+      region: draftFilters.region,
+      with_release_type: draftFilters.releaseTypes.join(","),
+      release_date_from: draftFilters.releaseDateFrom,
+      release_date_to: draftFilters.releaseDateTo,
       released_only: draftFilters.releasedOnly ? "" : "0",
       page: "",
     });
@@ -376,6 +481,9 @@ export default function CatalogPage({ movieOnly = false, tvOnly = false }) {
       rating: { min_rating: "" },
       votes: { vote_count_gte: "", "vote_count.gte": "" },
       country: { country: "" },
+      region: { region: "" },
+      releaseTypes: { with_release_type: "" },
+      releaseDates: { release_date_from: "", release_date_to: "" },
       released: { released_only: "" },
     };
     if (isMobile) {
@@ -387,6 +495,9 @@ export default function CatalogPage({ movieOnly = false, tvOnly = false }) {
       if (key === "rating") next.minRating = "";
       if (key === "votes") next.voteCountGte = "";
       if (key === "country") next.country = "";
+      if (key === "region") next.region = "";
+      if (key === "releaseTypes") next.releaseTypes = [];
+      if (key === "releaseDates") { next.releaseDateFrom = ""; next.releaseDateTo = ""; }
       if (key === "released") next.releasedOnly = true;
       setDraftFilters(next);
       return;
@@ -414,11 +525,13 @@ export default function CatalogPage({ movieOnly = false, tvOnly = false }) {
           <div className="catalog-page">
             {/* Заголовок */}
             <div className="catalog-page__header">
-              <h1 className="catalog-page__title">{mediaType === "tv" ? "Сериалы" : "Фильмы"}</h1>
+              <h1 className="catalog-page__title">{isNovinki ? "Новинки" : mediaType === "tv" ? "Сериалы" : "Фильмы"}</h1>
               <p className="catalog-page__subtitle">
-                {mediaType === "tv"
-                  ? "Подберите сериал по жанрам и сортировке"
-                  : "Подберите фильм по жанрам и сортировке"}
+                {isNovinki
+                  ? "Свежие фильмы: сортировка по дате релиза и типу проката"
+                  : mediaType === "tv"
+                    ? "Подберите сериал по жанрам и сортировке"
+                    : "Подберите фильм по жанрам и сортировке"}
               </p>
             </div>
 
@@ -524,6 +637,15 @@ export default function CatalogPage({ movieOnly = false, tvOnly = false }) {
                   onVoteCountGteChange={handleVoteCountChange}
                   country={visibleFilters.country}
                   onCountryChange={handleCountryChange}
+                  allowReleaseFilters={mediaType === "movie"}
+                  region={visibleFilters.region}
+                  onRegionChange={handleRegionChange}
+                  releaseTypes={visibleFilters.releaseTypes}
+                  onReleaseTypesChange={handleReleaseTypesChange}
+                  releaseDateFrom={visibleFilters.releaseDateFrom}
+                  releaseDateTo={visibleFilters.releaseDateTo}
+                  onReleaseDateFromChange={handleReleaseDateFromChange}
+                  onReleaseDateToChange={handleReleaseDateToChange}
                   activeFilterChips={activeFilterChips}
                   onRemoveFilter={removeFilter}
                   idPrefix="catalog-filter"
