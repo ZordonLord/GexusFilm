@@ -20,7 +20,7 @@ chmod 750 "$BACKUP_DIR"
 runuser -u postgres -- pg_dump \
   --dbname="$DB_NAME" \
   --format=custom \
-  --compress=6 \
+  --compress=zstd:9 \
   --exclude-table-data=public.api_cache \
   > "$DUMP_FILE"
 
