@@ -10,6 +10,7 @@ use App\Exception\UpstreamException;
 final class SiteRenderer
 {
     private const SITE_URL = 'https://gexusfilm.net';
+    private const DEFAULT_IMAGE_PATH = '/gexusfilm-logo-assets/gexusfilm-original-bg-1200.png';
     private const SITE_DESCRIPTION = 'Ищите фильмы и сериалы по жанрам и подборкам. Изучайте описания, рейтинги и даты выхода на GexusFilm.';
     private const STATIC_SITEMAP_PATHS = ['/movies', '/tv'];
     private const NOINDEX_PATHS = ['/discover', '/search', '/auth', '/profile', '/settings', '/favorites', '/history', '/watch-later'];
@@ -197,7 +198,7 @@ final class SiteRenderer
                 'description' => self::SITE_DESCRIPTION,
                 'robots' => 'index,follow',
                 'type' => 'website',
-                'image' => self::SITE_URL . '/logo.png',
+                'image' => self::SITE_URL . self::DEFAULT_IMAGE_PATH,
                 'canonical' => self::SITE_URL . '/',
             ], $this->renderHomeContent($feeds), 200];
         }
@@ -216,7 +217,7 @@ final class SiteRenderer
                 'description' => 'Выбирайте ' . $label . ' из каталога GexusFilm. Ищите по жанрам и знакомьтесь с описаниями, рейтингами и датами выхода.',
                 'robots' => $noindex ? 'noindex,follow' : 'index,follow',
                 'type' => 'website',
-                'image' => self::SITE_URL . '/logo.png',
+                'image' => self::SITE_URL . self::DEFAULT_IMAGE_PATH,
             ];
 
             $pageData = $noindex ? [] : $loadPageData($path);
@@ -238,7 +239,7 @@ final class SiteRenderer
                 'robots' => 'index,follow',
                 'canonical' => self::SITE_URL . $path,
                 'type' => 'website',
-                'image' => self::SITE_URL . '/logo.png',
+                'image' => self::SITE_URL . self::DEFAULT_IMAGE_PATH,
             ], '<main><section><h1>' . $this->escape($page['heading']) . '</h1><p>'
                 . $this->escape($page['description']) . '</p></section></main>', 200];
         }
@@ -253,7 +254,7 @@ final class SiteRenderer
                 'description' => self::SITE_DESCRIPTION,
                 'robots' => 'noindex,follow',
                 'type' => 'website',
-                'image' => self::SITE_URL . '/logo.png',
+                'image' => self::SITE_URL . self::DEFAULT_IMAGE_PATH,
             ], '', 200];
         }
 
@@ -296,7 +297,7 @@ final class SiteRenderer
             $imagePath = (string) ($person['profile_path'] ?? '');
             $image = preg_match('#^/[A-Za-z0-9_-]+\.(?:jpe?g|png|webp)$#i', $imagePath) === 1
                 ? self::SITE_URL . '/tmdb-image/w500/' . substr($imagePath, 1)
-                : self::SITE_URL . '/logo.png';
+                : self::SITE_URL . self::DEFAULT_IMAGE_PATH;
             $canonical = self::SITE_URL . '/person/' . $id;
             $content = $this->renderNavigation()
                 . '<main id="seo-content"><article><h1>' . $this->escape($name) . '</h1>';
@@ -366,7 +367,7 @@ final class SiteRenderer
                 ? self::SITE_URL . '/tmdb-image/w1280/' . substr($backdropPath, 1)
                 : (preg_match('#^/[A-Za-z0-9_-]+\.(?:jpe?g|png|webp)$#i', $imagePath) === 1
                     ? self::SITE_URL . '/tmdb-image/w500/' . substr($imagePath, 1)
-                    : self::SITE_URL . '/logo.png');
+                    : self::SITE_URL . self::DEFAULT_IMAGE_PATH);
             $canonical = self::SITE_URL . $this->mediaUrl($type, $id, $media);
             $mediaType = $type === 'movie' ? 'Фильм' : 'Сериал';
             $rating = (float) ($media['vote_average'] ?? 0);
@@ -714,7 +715,7 @@ final class SiteRenderer
             'description' => $description,
             'robots' => 'noindex,nofollow',
             'type' => 'website',
-            'image' => self::SITE_URL . '/logo.png',
+            'image' => self::SITE_URL . self::DEFAULT_IMAGE_PATH,
         ], '<main id="seo-content"><h1>' . $this->escape($heading) . '</h1></main>', $status];
     }
 

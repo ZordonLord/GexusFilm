@@ -4,6 +4,12 @@ import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../../contexts/useAuth";
 import { adminReauth, logout } from "../../services/api";
 import {
+  BRAND_ICON_SMALL_HEIGHT,
+  BRAND_ICON_SMALL_SRC,
+  BRAND_ICON_SMALL_SRC_SET,
+  BRAND_ICON_SMALL_WIDTH,
+} from "../../utils/brandAssets";
+import {
   ROLE_LABELS,
   getErrorCode,
   getErrorMessage,
@@ -40,7 +46,16 @@ function AdminGate({ title, children }) {
     <main className="admin-gate" id="main-content">
       <div className="admin-gate__panel">
         <Link to="/" className="admin-brand admin-brand--gate">
-          <span className="admin-brand__mark" aria-hidden="true">GF</span>
+          <img
+            className="admin-brand__mark"
+            src={BRAND_ICON_SMALL_SRC}
+            srcSet={BRAND_ICON_SMALL_SRC_SET}
+            sizes="34px"
+            alt=""
+            width={BRAND_ICON_SMALL_WIDTH}
+            height={BRAND_ICON_SMALL_HEIGHT}
+            aria-hidden="true"
+          />
           <span className="admin-brand__text">GexusFilm · Админка</span>
         </Link>
         <h1>{title}</h1>
@@ -197,7 +212,16 @@ export default function AdminPage() {
     <div className="admin-shell">
       <header className="admin-shell__top">
         <Link to="/admin" className="admin-brand">
-          <span className="admin-brand__mark" aria-hidden="true">GF</span>
+          <img
+            className="admin-brand__mark"
+            src={BRAND_ICON_SMALL_SRC}
+            srcSet={BRAND_ICON_SMALL_SRC_SET}
+            sizes="34px"
+            alt=""
+            width={BRAND_ICON_SMALL_WIDTH}
+            height={BRAND_ICON_SMALL_HEIGHT}
+            aria-hidden="true"
+          />
           <span className="admin-brand__text">GexusFilm · Админка</span>
         </Link>
         <div className="admin-topbar__meta">

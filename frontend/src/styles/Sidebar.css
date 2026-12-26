@@ -54,7 +54,6 @@
 .app-sidebar__brand img {
   width: auto;
   height: 48px;
-  mix-blend-mode: lighten;
 }
 
 .app-sidebar__close {

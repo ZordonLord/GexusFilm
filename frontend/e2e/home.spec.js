@@ -153,6 +153,31 @@ test.describe("home", () => {
     expectNoPageErrors(errors);
   });
 
+  test("uses the new brand logo and favicon assets", async ({ page }) => {
+    const errors = await preparePage(page);
+
+    await page.goto("/");
+
+    const headerLogo = page.locator(".site-header__logo-image");
+    const footerLogo = page.locator(".site-footer__logo");
+
+    await expect(headerLogo).toHaveAttribute("src", "/gexusfilm-logo-assets/gexusfilm-horizontal-400.png");
+    await expect(headerLogo).toHaveAttribute("srcset", /gexusfilm-horizontal-800\.png 800w/);
+    await expect.poll(() => headerLogo.evaluate((image) => image.complete && image.naturalWidth > 0)).toBe(true);
+    await expect.poll(() => footerLogo.evaluate((image) => image.complete && image.naturalWidth > 0)).toBe(true);
+    await expect(page.locator('link[rel="icon"][sizes="32x32"]')).toHaveAttribute(
+      "href",
+      "/gexusfilm-logo-assets/gexusfilm-icon-32.png",
+    );
+    await expect(page.locator('link[rel="apple-touch-icon"]')).toHaveAttribute(
+      "href",
+      "/gexusfilm-logo-assets/apple-touch-icon.png",
+    );
+    await expect(page.locator('link[rel="manifest"]')).toHaveAttribute("href", "/site.webmanifest");
+
+    expectNoPageErrors(errors);
+  });
+
   test("uses the cat logo when a poster is missing", async ({ page }) => {
     const errors = await preparePage(page);
     const responseWithoutPoster = {
@@ -170,9 +195,9 @@ test.describe("home", () => {
     await page.goto("/");
 
     const firstCard = page.locator(".home-main .media-card-shell--compact").first();
-    const logo = firstCard.locator('.poster-placeholder img[src="/logo-mark.png"]');
+    const logo = firstCard.locator('.poster-placeholder img[src="/gexusfilm-logo-assets/gexusfilm-icon-256.png"]');
     await expect(logo).toBeVisible();
-    await expect(logo).toHaveAttribute("src", "/logo-mark.png");
+    await expect(logo).toHaveAttribute("src", "/gexusfilm-logo-assets/gexusfilm-icon-256.png");
 
     expectNoPageErrors(errors);
   });

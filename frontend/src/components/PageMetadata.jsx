@@ -1,5 +1,7 @@
 import { useEffect } from "react";
 
+import { DEFAULT_SOCIAL_IMAGE } from "../utils/brandAssets";
+
 const SITE_NAME = "GexusFilm";
 const SITE_URL = "https://gexusfilm.net";
 
@@ -26,7 +28,7 @@ export default function PageMetadata({
   description,
   indexable = false,
   canonicalPath,
-  imagePath = "/logo.png",
+  imagePath = DEFAULT_SOCIAL_IMAGE,
   type = "website",
   socialDescription,
 }) {

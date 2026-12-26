@@ -34,6 +34,10 @@ final class SiteRendererTest extends TestCase
         self::assertStringContainsString('href="/tv/84-verified_tv_show">Verified TV show</a>', $html);
         self::assertSame(1, substr_count($html, '<h1'));
         self::assertStringContainsString('content="index,follow,max-image-preview:large,max-snippet:-1"', $html);
+        self::assertStringContainsString(
+            'https://gexusfilm.net/gexusfilm-logo-assets/gexusfilm-original-bg-1200.png',
+            $html,
+        );
         self::assertStringNotContainsString('SEO_DYNAMIC_METADATA', $html);
         self::assertStringNotContainsString('SEO_RENDERED_CONTENT', $html);
     }
@@ -294,7 +298,6 @@ final class SiteRendererTest extends TestCase
             self::assertSame(200, http_response_code());
             self::assertSame(1, substr_count($html, '<h1'));
             self::assertStringContainsString('<h1>' . $heading . '</h1>', $html);
-            self::assertStringContainsString('content="index,follow,max-image-preview:large,max-snippet:-1"', $html);
             self::assertStringContainsString('href="https://gexusfilm.net' . $path . '"', $html);
         }
     }

@@ -9,6 +9,12 @@ import { useWatchLater } from "../contexts/useWatchLater";
 import { getFavoritesCount } from "../services/api";
 import { countGuestFavorites } from "../utils/guestFavorites";
 import { buildSearchPath } from "../utils/search";
+import {
+  BRAND_LOGO_HEIGHT,
+  BRAND_LOGO_SRC,
+  BRAND_LOGO_SRC_SET,
+  BRAND_LOGO_WIDTH,
+} from "../utils/brandAssets";
 
 import "../styles/Sidebar.css";
 
@@ -100,7 +106,14 @@ export default function Sidebar() {
       >
         <div className="app-sidebar__head">
           <Link to="/" className="app-sidebar__brand" onClick={closeSidebar}>
-            <img src="/logo-full.png" alt="GexusFilm" width="144" height="48" />
+            <img
+              src={BRAND_LOGO_SRC}
+              srcSet={BRAND_LOGO_SRC_SET}
+              sizes="150px"
+              alt="GexusFilm"
+              width={BRAND_LOGO_WIDTH}
+              height={BRAND_LOGO_HEIGHT}
+            />
           </Link>
           <button type="button" className="app-sidebar__close" onClick={closeSidebar} aria-label="Закрыть боковую панель">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true">

@@ -6,6 +6,7 @@ import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { getMovie, getMovieCollection, getTvShow, recordMediaVisit } from "../services/api";
 import { getMediaRoute, parseMediaId } from "../utils/media";
 import { getTmdbImageUrl } from "../utils/tmdbImage";
+import { DEFAULT_SOCIAL_IMAGE } from "../utils/brandAssets";
 import { useAuth } from "../contexts/useAuth";
 import PageMetadata from "../components/PageMetadata";
 import Header from "../components/Header";
@@ -57,7 +58,7 @@ export default function MediaPage() {
     ? `/tmdb-image/w1280/${media.backdrop_path.slice(1)}`
     : media?.poster_path && /^\/[A-Za-z0-9_-]+\.(?:jpe?g|png|webp)$/i.test(media.poster_path)
       ? `/tmdb-image/w500/${media.poster_path.slice(1)}`
-      : "/logo.png";
+      : DEFAULT_SOCIAL_IMAGE;
   const canonicalPath = media && mediaId ? getMediaRoute(type, mediaId, media) : undefined;
 
   const metadata = (

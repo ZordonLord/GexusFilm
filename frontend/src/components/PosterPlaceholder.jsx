@@ -1,3 +1,9 @@
+import {
+  BRAND_ICON_HEIGHT,
+  BRAND_ICON_SRC,
+  BRAND_ICON_SRC_SET,
+  BRAND_ICON_WIDTH,
+} from "../utils/brandAssets";
 import "./PosterPlaceholder.css";
 
 export default function PosterPlaceholder({ className = "", label = "Постер недоступен", ariaHidden = false }) {
@@ -10,10 +16,12 @@ export default function PosterPlaceholder({ className = "", label = "Посте�
     >
       <img
         className="poster-placeholder__logo"
-        src="/logo-mark.png"
+        src={BRAND_ICON_SRC}
+        srcSet={BRAND_ICON_SRC_SET}
+        sizes="(max-width: 767px) 120px, 190px"
         alt=""
-        width="320"
-        height="320"
+        width={BRAND_ICON_WIDTH}
+        height={BRAND_ICON_HEIGHT}
         loading="lazy"
         decoding="async"
       />

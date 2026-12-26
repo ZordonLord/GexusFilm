@@ -38,7 +38,6 @@
   width: auto;
   height: 56px;
   object-fit: contain;
-  mix-blend-mode: lighten;
 }
 
 .site-header__nav {

@@ -4,6 +4,12 @@ import { Link } from "react-router-dom";
 
 import FooterStats from "./FooterStats";
 import { resetCookieConsent } from "../utils/cookieConsent";
+import {
+  BRAND_LOGO_HEIGHT,
+  BRAND_LOGO_SRC,
+  BRAND_LOGO_SRC_SET,
+  BRAND_LOGO_WIDTH,
+} from "../utils/brandAssets";
 
 import "../styles/Footer.css";
 
@@ -19,7 +25,15 @@ export default function Footer() {
       <div className="site-footer__inner page-container">
         <div className="site-footer__brand-column">
           <Link to="/" className="site-footer__brand" aria-label="GexusFilm — на главную">
-            <img className="site-footer__logo" src="/logo-full.png" alt="GexusFilm" width="168" height="56" />
+            <img
+              className="site-footer__logo"
+              src={BRAND_LOGO_SRC}
+              srcSet={BRAND_LOGO_SRC_SET}
+              sizes="175px"
+              alt="GexusFilm"
+              width={BRAND_LOGO_WIDTH}
+              height={BRAND_LOGO_HEIGHT}
+            />
           </Link>
           <p className="site-footer__tagline">Каталог фильмов и сериалов с описаниями, рейтингами и ссылками на легальные источники.</p>
         </div>

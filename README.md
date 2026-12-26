@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="frontend/public/logo.png" alt="GexusFilm" width="88">
+  <img src="frontend/public/gexusfilm-logo-assets/gexusfilm-original-bg-800.png" alt="GexusFilm" width="160">
 </p>
 
 <h1 align="center">GexusFilm</h1>

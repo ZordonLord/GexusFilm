@@ -9,6 +9,7 @@ import PageMetadata from "../components/PageMetadata";
 import { getPerson } from "../services/api";
 import { getDepartmentLabel } from "../utils/person";
 import { getTmdbImageSrcSet, getTmdbImageUrl } from "../utils/tmdbImage";
+import { DEFAULT_SOCIAL_IMAGE } from "../utils/brandAssets";
 
 import "../styles/PersonPage.css";
 
@@ -198,7 +199,7 @@ export default function PersonPage() {
         description={biography || `Фильмография и биография персоны «${person.name}» на GexusFilm.`}
         indexable={Boolean(biography)}
         canonicalPath={`/person/${person.id}`}
-        imagePath={profile || "/logo.png"}
+        imagePath={profile || DEFAULT_SOCIAL_IMAGE}
         type="profile"
       />
       <Header />

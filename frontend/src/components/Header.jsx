@@ -5,6 +5,12 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 
 import { buildSearchPath } from "../utils/search";
 import { onOpenAuthModal } from "../utils/authModal";
+import {
+  BRAND_LOGO_HEIGHT,
+  BRAND_LOGO_SRC,
+  BRAND_LOGO_SRC_SET,
+  BRAND_LOGO_WIDTH,
+} from "../utils/brandAssets";
 import { useSidebar } from "./SidebarContext";
 import { useAuth } from "../contexts/useAuth";
 import { logout } from "../services/api";
@@ -142,7 +148,15 @@ export default function Header() {
           </button>
 
           <Link to="/" className="site-header__logo" aria-label="GexusFilm — на главную">
-            <img className="site-header__logo-image" src="/logo-full.png" alt="GexusFilm" width="168" height="56" />
+            <img
+              className="site-header__logo-image"
+              src={BRAND_LOGO_SRC}
+              srcSet={BRAND_LOGO_SRC_SET}
+              sizes="(max-width: 767px) 126px, 175px"
+              alt="GexusFilm"
+              width={BRAND_LOGO_WIDTH}
+              height={BRAND_LOGO_HEIGHT}
+            />
           </Link>
 
           <nav className="site-header__nav" aria-label="Основная навигация">
