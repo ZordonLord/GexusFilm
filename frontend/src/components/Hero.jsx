@@ -9,7 +9,7 @@ import {
   getMediaTitle,
   getMediaYear,
 } from "../utils/media";
-import { getTmdbImageUrl } from "../utils/tmdbImage";
+import { getTmdbImageSrcSet, getTmdbImageUrl } from "../utils/tmdbImage";
 
 import "../styles/Hero.css";
 
@@ -106,6 +106,7 @@ export default function Hero({
   const rating = formatRating(item.vote_average);
   const overview = item.overview?.trim() || "";
   const backdrop = getTmdbImageUrl(item.backdrop_path, "w1280");
+  const backdropSrcSet = getTmdbImageSrcSet(item.backdrop_path, [["w780", 780], ["w1280", 1280]]);
   const nextItems = visibleItems
     .map((entry, index) => ({ entry, index }))
     .filter(({ entry, index }) => index !== activeIndex && getMediaId(entry))
@@ -125,8 +126,11 @@ export default function Hero({
           <img
             key={backdrop}
             src={backdrop}
+            srcSet={backdropSrcSet}
+            sizes="100vw"
             alt=""
             className="home-hero__backdrop"
+            loading="eager"
             decoding="async"
             fetchPriority="high"
           />
@@ -177,7 +181,7 @@ export default function Hero({
           <div className="home-hero__pager">
             <div className="home-hero__thumbs" aria-label="Следующие подборки">
               {nextItems.map(({ entry, index }) => {
-                const poster = getTmdbImageUrl(entry.poster_path, "w342");
+                const poster = getTmdbImageUrl(entry.poster_path, "w185");
                 return (
                   <button
                     key={getMediaId(entry) || index}

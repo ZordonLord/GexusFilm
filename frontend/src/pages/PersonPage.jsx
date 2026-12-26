@@ -8,7 +8,7 @@ import MediaCard from "../components/MediaCard";
 import PageMetadata from "../components/PageMetadata";
 import { getPerson } from "../services/api";
 import { getDepartmentLabel } from "../utils/person";
-import { getTmdbImageUrl } from "../utils/tmdbImage";
+import { getTmdbImageSrcSet, getTmdbImageUrl } from "../utils/tmdbImage";
 
 import "../styles/PersonPage.css";
 
@@ -148,6 +148,9 @@ export default function PersonPage() {
   const biography = useMemo(() => cleanBiography(person?.biography), [person]);
   const longBiography = biography.length > 1100;
   const profile = person ? getTmdbImageUrl(person.profile_path, "w500") : null;
+  const profileSrcSet = person
+    ? getTmdbImageSrcSet(person.profile_path, [["w342", 342], ["w500", 500]])
+    : undefined;
   const department = person ? getDepartmentLabel(person.known_for_department) : "";
   const birthday = person ? formatDate(person.birthday) : "";
   const deathday = person ? formatDate(person.deathday) : "";
@@ -206,7 +209,14 @@ export default function PersonPage() {
             <section className="person-hero" aria-labelledby="person-name">
               <div className="person-hero__photo">
                 {profile ? (
-                  <img src={profile} alt={person.name} width="300" height="450" />
+                  <img
+                    src={profile}
+                    srcSet={profileSrcSet}
+                    sizes="(max-width: 767px) 160px, 260px"
+                    alt={person.name}
+                    width="300"
+                    height="450"
+                  />
                 ) : (
                   <div className="person-hero__placeholder" aria-hidden="true">
                     {person.name.slice(0, 1)}

@@ -10,7 +10,7 @@ import {
   getMediaTypeLabel,
   formatRating,
 } from "../utils/media";
-import { getTmdbImageUrl } from "../utils/tmdbImage";
+import { getTmdbImageSrcSet, getTmdbImageUrl } from "../utils/tmdbImage";
 import { getEnglishAlternativeTitle } from "../utils/englishTitle";
 import { getCrewGroups } from "../utils/crew";
 import { getMediaCountries } from "../utils/countries";
@@ -125,6 +125,9 @@ export default function MediaHero({ media, type = "movie" }) {
   const poster = posterFailed
     ? null
     : getTmdbImageUrl(media.poster_path, "w500");
+  const posterSrcSet = posterFailed
+    ? undefined
+    : getTmdbImageSrcSet(media.poster_path, [["w342", 342], ["w500", 500]]);
   const title = getMediaTitle(media);
   const year = getMediaYear(media);
   const rating = formatRating(media.vote_average);
@@ -337,9 +340,12 @@ export default function MediaHero({ media, type = "movie" }) {
           {poster ? (
             <img
               src={poster}
+              srcSet={posterSrcSet}
+              sizes="(max-width: 767px) 280px, (max-width: 1023px) 220px, 250px"
               alt={`Постер: ${title}`}
               width="500"
               height="750"
+              loading="eager"
               fetchPriority="high"
               decoding="async"
               onError={() => setPosterFailed(true)}

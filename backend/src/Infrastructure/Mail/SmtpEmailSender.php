@@ -19,11 +19,17 @@ final class SmtpEmailSender implements EmailSenderInterface
 
     public function isAvailable(): bool
     {
-        return trim((string) ($this->config['host'] ?? '')) !== ''
-            && trim((string) ($this->config['username'] ?? '')) !== ''
-            && (string) ($this->config['password'] ?? '') !== ''
-            && filter_var($this->config['from_address'] ?? '', FILTER_VALIDATE_EMAIL) !== false
-            && in_array($this->config['encryption'] ?? '', ['tls', 'ssl'], true);
+        return self::isConfigured($this->config);
+    }
+
+    /** @param array<string, mixed> $config */
+    public static function isConfigured(array $config): bool
+    {
+        return trim((string) ($config['host'] ?? '')) !== ''
+            && trim((string) ($config['username'] ?? '')) !== ''
+            && (string) ($config['password'] ?? '') !== ''
+            && filter_var($config['from_address'] ?? '', FILTER_VALIDATE_EMAIL) !== false
+            && in_array($config['encryption'] ?? '', ['tls', 'ssl'], true);
     }
 
     public function sendVerificationCode(string $email, string $code): void

@@ -23,6 +23,7 @@ use App\Http\AuthSession;
 use App\Repository\UserRepository;
 use App\Repository\EmailVerificationRepository;
 use App\Repository\PasswordResetRepository;
+use App\Repository\EmailOutboxRepository;
 use App\Repository\UserMediaRepository;
 use App\Repository\CommentRepository;
 use App\Service\CommentSanitizer;
@@ -53,7 +54,7 @@ use App\Infrastructure\Resilience\ProtectedContentSource;
 use App\Infrastructure\Resilience\CircuitBreaker;
 use App\Infrastructure\Resilience\FileRequestLimiter;
 use App\Infrastructure\Resilience\FileSingleflight;
-use App\Infrastructure\Mail\SmtpEmailSender;
+use App\Infrastructure\Mail\OutboxEmailSender;
 use App\Infrastructure\Security\CloudflareTurnstileVerifier;
 use GuzzleHttp\Client;
 
@@ -169,7 +170,10 @@ function auth_controller(): AuthController
         )
         : null;
 
-    $emailSender = new SmtpEmailSender(email_delivery_config());
+    $emailSender = new OutboxEmailSender(
+        new EmailOutboxRepository($pdo),
+        email_delivery_config(),
+    );
 
     $controller = new AuthController(
         new AuthService($users, $roles),

@@ -173,7 +173,7 @@ export default function HomeAside({
   const pick = activePick && activePick.item ? activePick.item : activePick;
   const pickType = activePick && activePick.type ? activePick.type : "movie";
   const pickId = pick ? getMediaId(pick) : null;
-  const pickPoster = pick ? getTmdbImageUrl(pick.poster_path || pick.backdrop_path, "w500") : null;
+  const pickPoster = pick ? getTmdbImageUrl(pick.poster_path || pick.backdrop_path, "w185") : null;
   const pickGenres = pick && Array.isArray(pick.genre_ids)
     ? pick.genre_ids.map((id) => genreById.get(id)).filter(Boolean).slice(0, 2)
     : [];

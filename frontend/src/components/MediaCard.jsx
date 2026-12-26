@@ -14,7 +14,7 @@ import {
   getMediaGenres,
   formatRating,
 } from "../utils/media";
-import { getTmdbImageUrl } from "../utils/tmdbImage";
+import { getTmdbImageSrcSet, getTmdbImageUrl } from "../utils/tmdbImage";
 import {
   BOOKMARK_STATUSES,
   DEFAULT_BOOKMARK_STATUS,
@@ -94,7 +94,7 @@ export default function MediaCard({
   const genres = getMediaGenres(item).slice(0, 3);
   const overview = item.overview?.trim();
   const poster = getTmdbImageUrl(item.poster_path, "w500");
-  const posterSmall = getTmdbImageUrl(item.poster_path, "w342");
+  const posterSrcSet = getTmdbImageSrcSet(item.poster_path, [["w342", 342], ["w500", 500]]);
   const posterAlt = `Постер: ${title}${year !== "—" ? `, ${year}` : ""}`;
   const typeLabel = getMediaTypeLabel(type);
   const favoriteActive = isFavorite(type, mediaId);
@@ -166,7 +166,7 @@ export default function MediaCard({
             {poster && !imageFailed ? (
               <img
                 src={poster}
-                srcSet={posterSmall && posterSmall !== poster ? `${posterSmall} 342w, ${poster} 500w` : undefined}
+                srcSet={posterSrcSet}
                 sizes={compact ? "(max-width: 480px) 45vw, (max-width: 1023px) 22vw, 190px" : "(max-width: 767px) 120px, 180px"}
                 alt={posterAlt}
                 loading="lazy"

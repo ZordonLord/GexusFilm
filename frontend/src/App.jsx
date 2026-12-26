@@ -5,12 +5,6 @@ import HomePage from "./pages/HomePage";
 import MediaPage from "./pages/MediaPage";
 import PersonPage from "./pages/PersonPage";
 import CatalogPage from "./pages/CatalogPage";
-import SearchPage from "./pages/SearchPage";
-import AuthPage from "./pages/AuthPage";
-import ProfilePage from "./pages/ProfilePage";
-import SettingsPage from "./pages/SettingsPage";
-import UserMediaPage from "./pages/UserMediaPage";
-import WatchLaterPage from "./pages/WatchLaterPage";
 import LegalPage from "./pages/LegalPage";
 import NotFoundPage from "./pages/NotFoundPage";
 import { AuthProvider } from "./contexts/AuthContext";
@@ -21,6 +15,12 @@ import PageMetadata from "./components/PageMetadata";
 import CookieConsent from "./components/CookieConsent";
 
 const AdminPage = lazy(() => import("./pages/admin/AdminPage"));
+const SearchPage = lazy(() => import("./pages/SearchPage"));
+const AuthPage = lazy(() => import("./pages/AuthPage"));
+const ProfilePage = lazy(() => import("./pages/ProfilePage"));
+const SettingsPage = lazy(() => import("./pages/SettingsPage"));
+const UserMediaPage = lazy(() => import("./pages/UserMediaPage"));
+const WatchLaterPage = lazy(() => import("./pages/WatchLaterPage"));
 
 const LEGAL_METADATA = {
   "/privacy": {
@@ -165,34 +165,36 @@ export default function App() {
             <a className="seo-content-skip-link" href="#main-content">
               Перейти к основной части страницы
             </a>
-            <Routes>
-              <Route path="/" element={<HomePage />} />
-              <Route path="/movies" element={<CatalogPage key="movies-catalog" movieOnly />} />
-              <Route path="/tv" element={<CatalogPage key="tv-catalog" tvOnly />} />
-              <Route path="/discover" element={<CatalogPage key="all-catalog" />} />
-              <Route path="/search" element={<SearchPage />} />
-              <Route path="/auth" element={<AuthPage />} />
-              <Route path="/profile" element={<ProfilePage />} />
-              <Route path="/settings" element={<SettingsPage />} />
-              <Route path="/favorites" element={<UserMediaPage kind="favorites" />} />
-              <Route path="/history" element={<UserMediaPage kind="history" />} />
-              <Route path="/watch-later" element={<WatchLaterPage />} />
-              <Route path="/person/:id" element={<PersonPage />} />
-              <Route path="/privacy" element={<LegalPage kind="privacy" />} />
-              <Route path="/terms" element={<LegalPage kind="terms" />} />
-              <Route path="/copyright" element={<LegalPage kind="copyright" />} />
-              <Route path="/contacts" element={<LegalPage kind="contacts" />} />
-              <Route
-                path="/admin/*"
-                element={(
-                  <Suspense fallback={<main className="admin-page__loading" id="main-content"><p role="status">Загружаем админку…</p></main>}>
-                    <AdminPage />
-                  </Suspense>
-                )}
-              />
-              <Route path="/:type/:id" element={<MediaPage />} />
-              <Route path="*" element={<NotFoundPage />} />
-            </Routes>
+            <Suspense fallback={<main className="loading-state" id="main-content" tabIndex="-1"><p role="status">Загрузка страницы…</p></main>}>
+              <Routes>
+                <Route path="/" element={<HomePage />} />
+                <Route path="/movies" element={<CatalogPage key="movies-catalog" movieOnly />} />
+                <Route path="/tv" element={<CatalogPage key="tv-catalog" tvOnly />} />
+                <Route path="/discover" element={<CatalogPage key="all-catalog" />} />
+                <Route path="/search" element={<SearchPage />} />
+                <Route path="/auth" element={<AuthPage />} />
+                <Route path="/profile" element={<ProfilePage />} />
+                <Route path="/settings" element={<SettingsPage />} />
+                <Route path="/favorites" element={<UserMediaPage kind="favorites" />} />
+                <Route path="/history" element={<UserMediaPage kind="history" />} />
+                <Route path="/watch-later" element={<WatchLaterPage />} />
+                <Route path="/person/:id" element={<PersonPage />} />
+                <Route path="/privacy" element={<LegalPage kind="privacy" />} />
+                <Route path="/terms" element={<LegalPage kind="terms" />} />
+                <Route path="/copyright" element={<LegalPage kind="copyright" />} />
+                <Route path="/contacts" element={<LegalPage kind="contacts" />} />
+                <Route
+                  path="/admin/*"
+                  element={(
+                    <Suspense fallback={<main className="admin-page__loading" id="main-content"><p role="status">Загружаем админку…</p></main>}>
+                      <AdminPage />
+                    </Suspense>
+                  )}
+                />
+                <Route path="/:type/:id" element={<MediaPage />} />
+                <Route path="*" element={<NotFoundPage />} />
+              </Routes>
+            </Suspense>
           </SidebarProvider>
           </WatchLaterProvider>
         </FavoritesProvider>

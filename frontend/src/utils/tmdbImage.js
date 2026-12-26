@@ -26,3 +26,14 @@ export function getTmdbImageUrl(imagePath, size = "w500") {
 
   return `/tmdb-image/${size}/${filename}`;
 }
+
+export function getTmdbImageSrcSet(imagePath, sizes = []) {
+  const candidates = sizes
+    .map(([size, width]) => {
+      const url = getTmdbImageUrl(imagePath, size);
+      return url && Number.isFinite(width) ? `${url} ${width}w` : null;
+    })
+    .filter(Boolean);
+
+  return candidates.length > 0 ? candidates.join(", ") : undefined;
+}

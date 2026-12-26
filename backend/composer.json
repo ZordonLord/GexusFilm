@@ -31,7 +31,8 @@
         "admin:grant": "php bin/admin.php grant",
         "admin:revoke": "php bin/admin.php revoke",
         "admin:list": "php bin/admin.php list",
-        "cache:prune": "php bin/cache-prune.php"
+        "cache:prune": "php bin/cache-prune.php",
+        "mail:work": "php bin/mail-worker.php --once"
     },
     "config": {
         "sort-packages": true,

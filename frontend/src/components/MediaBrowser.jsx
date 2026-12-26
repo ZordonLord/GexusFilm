@@ -4,7 +4,7 @@ import MediaCard from "./MediaCard";
 import PosterPlaceholder from "./PosterPlaceholder";
 import SkeletonCard from "./SkeletonCard";
 import { getMediaId, getMediaKey, getMediaTitle } from "../utils/media";
-import { getTmdbImageUrl } from "../utils/tmdbImage";
+import { getTmdbImageSrcSet, getTmdbImageUrl } from "../utils/tmdbImage";
 import { getPaginationItems } from "../utils/pagination";
 import { getDepartmentLabel } from "../utils/person";
 
@@ -83,7 +83,8 @@ function PersonCard({ person }) {
   if (!id) return null;
 
   const name = getMediaTitle(person);
-  const profile = getTmdbImageUrl(person.profile_path, "w500");
+  const profile = getTmdbImageUrl(person.profile_path, "w185");
+  const profileSrcSet = getTmdbImageSrcSet(person.profile_path, [["w185", 185], ["w342", 342]]);
   const knownFor = Array.isArray(person.known_for)
     ? person.known_for.map((item) => item.title || item.name).filter(Boolean).slice(0, 3)
     : [];
@@ -96,7 +97,7 @@ function PersonCard({ person }) {
     >
       <article className="media-card media-card--person">
         <div className="media-card__poster-wrapper media-card__poster-wrapper--person">
-          {profile ? <img className="media-card__poster is-loaded" src={profile} alt="" loading="lazy" /> : (
+          {profile ? <img className="media-card__poster is-loaded" src={profile} srcSet={profileSrcSet} sizes="(max-width: 767px) 84px, 104px" alt="" loading="lazy" width="185" height="185" /> : (
             <PosterPlaceholder className="media-card__poster-placeholder" ariaHidden />
           )}
         </div>

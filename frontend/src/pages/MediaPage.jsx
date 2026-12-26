@@ -1,6 +1,6 @@
 // Универсальная страница медиа (фильм / сериал)
 
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 
 import { getMovie, getMovieCollection, getTvShow, recordMediaVisit } from "../services/api";
@@ -15,10 +15,24 @@ import MediaHero from "../components/MediaHero";
 import { MediaFactsCard, MediaTagsCard, MediaWatchCard } from "../components/MediaSidebar";
 import DeferredSection from "../components/DeferredSection";
 import EpisodeProgress from "../components/EpisodeProgress";
-import MovieDetailsSections, { MediaDetailsSections } from "../components/MovieDetailsSections";
-import CommentsSection from "../components/CommentsSection";
 
 import "../styles/MediaPage.css";
+
+const MovieDetailsSections = lazy(() => import("../components/MovieDetailsSections"));
+const MediaDetailsSections = lazy(() => (
+  import("../components/MovieDetailsSections").then((module) => ({ default: module.MediaDetailsSections }))
+));
+const CommentsSection = lazy(() => import("../components/CommentsSection"));
+
+function DeferredComments({ mediaType, mediaId }) {
+  return (
+    <DeferredSection minHeight={200} rootMargin="200px 0px">
+      <Suspense fallback={<div className="deferred-section__placeholder" style={{ minHeight: 200 }} aria-hidden="true" />}>
+        <CommentsSection mediaType={mediaType} mediaId={mediaId} />
+      </Suspense>
+    </DeferredSection>
+  );
+}
 
 const API_BY_TYPE = {
   movie: getMovie,
@@ -190,21 +204,21 @@ export default function MediaPage() {
               <div className="media-main-column">
                 {type === "movie" && (
                   <DeferredSection minHeight={360}>
-                    <MovieDetailsSections media={media} collection={collection}>
-                      <DeferredSection minHeight={200} rootMargin="200px 0px">
-                        <CommentsSection mediaType={type} mediaId={Number(mediaId)} />
-                      </DeferredSection>
-                    </MovieDetailsSections>
+                    <Suspense fallback={<div className="deferred-section__placeholder" style={{ minHeight: 360 }} aria-hidden="true" />}>
+                      <MovieDetailsSections media={media} collection={collection}>
+                        <DeferredComments mediaType={type} mediaId={Number(mediaId)} />
+                      </MovieDetailsSections>
+                    </Suspense>
                   </DeferredSection>
                 )}
 
                 {type === "tv" && (
                   <DeferredSection minHeight={360}>
-                    <MediaDetailsSections media={media} mediaType="tv">
-                      <DeferredSection minHeight={200} rootMargin="200px 0px">
-                        <CommentsSection mediaType={type} mediaId={Number(mediaId)} />
-                      </DeferredSection>
-                    </MediaDetailsSections>
+                    <Suspense fallback={<div className="deferred-section__placeholder" style={{ minHeight: 360 }} aria-hidden="true" />}>
+                      <MediaDetailsSections media={media} mediaType="tv">
+                        <DeferredComments mediaType={type} mediaId={Number(mediaId)} />
+                      </MediaDetailsSections>
+                    </Suspense>
                   </DeferredSection>
                 )}
               </div>

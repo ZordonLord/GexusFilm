@@ -1,6 +1,6 @@
 // Верхняя панель: логотип, разделы, поиск, вход и меню аккаунта.
 
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 
 import { buildSearchPath } from "../utils/search";
@@ -8,9 +8,10 @@ import { onOpenAuthModal } from "../utils/authModal";
 import { useSidebar } from "./SidebarContext";
 import { useAuth } from "../contexts/useAuth";
 import { logout } from "../services/api";
-import AuthModal from "./AuthModal";
 
 import "../styles/Header.css";
+
+const AuthModal = lazy(() => import("./AuthModal"));
 
 const PROTECTED_PATHS = new Set(["/profile", "/settings", "/favorites", "/history", "/watch-later"]);
 
@@ -279,10 +280,12 @@ export default function Header() {
         </div>
       </header>
       {authOpen && (
-        <AuthModal
-          initialMode="login"
-          onClose={() => setAuthOpen(false)}
-        />
+        <Suspense fallback={null}>
+          <AuthModal
+            initialMode="login"
+            onClose={() => setAuthOpen(false)}
+          />
+        </Suspense>
       )}
     </>
   );

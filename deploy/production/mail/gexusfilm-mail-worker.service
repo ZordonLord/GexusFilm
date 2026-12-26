@@ -1,0 +1,12 @@
+[Unit]
+Description=GexusFilm email outbox worker
+After=postgresql.service
+Requires=postgresql.service
+
+[Service]
+Type=oneshot
+User=www-data
+Group=www-data
+Nice=10
+ExecStart=/usr/bin/php /var/www/gexusfilm/current/backend/bin/mail-worker.php --once --limit=20
+TimeoutStartSec=300
