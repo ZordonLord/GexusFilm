@@ -12,6 +12,54 @@ use PHPUnit\Framework\TestCase;
 
 final class SearchServiceTest extends TestCase
 {
+    /**
+     * @param array<string, array<string, mixed>> $cache
+     */
+    private function cachingRepository(array &$cache): MovieRepository
+    {
+        $repository = $this->createMock(MovieRepository::class);
+        $repository->method('getCachedResponse')->willReturnCallback(
+            static function (string $key) use (&$cache): ?array {
+                return $cache[$key] ?? null;
+            },
+        );
+        $repository->method('saveCachedResponse')->willReturnCallback(
+            static function (string $key, array $response, int $ttlMinutes) use (&$cache): void {
+                $cache[$key] = $response;
+            },
+        );
+        $repository->method('saveMovieSummaries')->willReturn([]);
+        $repository->method('saveTvSummaries')->willReturn([]);
+
+        return $repository;
+    }
+
+    /**
+     * @param list<array<string, mixed>> $results
+     * @return array<string, mixed>
+     */
+    private function discoverPage(int $page, array $results, int $totalPages, int $totalResults): array
+    {
+        return [
+            'page' => $page,
+            'results' => $results,
+            'total_pages' => $totalPages,
+            'total_results' => $totalResults,
+        ];
+    }
+
+    /** @return list<array<string, mixed>> */
+    private function russianMovies(int $upstreamPage, int $count = 20): array
+    {
+        return array_map(
+            static fn (int $item): array => [
+                'id' => (($upstreamPage - 1) * 20) + $item,
+                'title' => 'Фильм ' . (($upstreamPage - 1) * 20 + $item),
+            ],
+            range(1, $count),
+        );
+    }
+
     public function testDiscoverUsesTmdbEvenWhenPostgresHasLocalResults(): void
     {
         $source = new StubContentSource();
@@ -60,49 +108,58 @@ final class SearchServiceTest extends TestCase
         self::assertSame('primary_release_date.desc', $source->lastDiscoverMovieParams['sort_by']);
         self::assertSame('28', $source->lastDiscoverMovieParams['with_genres']);
         self::assertSame(7.5, $source->lastDiscoverMovieParams['vote_average.gte']);
+        self::assertSame(10, $source->lastDiscoverMovieParams['vote_count.gte']);
     }
 
-    public function testDiscoverReturnsRequestedTmdbPageInsteadOfFirstPage(): void
+    public function testDiscoverReturnsRequestedPageFromCumulativeFilteredFeed(): void
     {
         $source = new StubContentSource();
-        $source->discoverMovieResponses = [
-            2 => [
-                'page' => 2,
-                'results' => [['id' => 42, 'title' => 'Фильм со второй страницы']],
-                'total_pages' => 5,
-                'total_results' => 100,
-            ],
-        ];
-        $mediaRepository = $this->createMock(MovieRepository::class);
-        $mediaRepository->expects(self::never())->method('discoverMedia');
-        $mediaRepository->method('getCachedResponse')->willReturn(null);
-        $mediaRepository->method('saveCachedResponse');
+        foreach ([1, 2] as $upstreamPage) {
+            $source->discoverMovieResponses[$upstreamPage] = $this->discoverPage(
+                $upstreamPage,
+                $this->russianMovies($upstreamPage),
+                2,
+                40,
+            );
+        }
+        $cache = [];
+        $mediaRepository = $this->cachingRepository($cache);
         $service = new SearchService($source, new SearchRepository($mediaRepository), $mediaRepository);
 
-        $result = $service->discover([
+        $first = $service->discover([
+            'type' => 'movie',
+            'page' => 1,
+            'per_page' => 20,
+            'sort_by' => 'popularity.desc',
+        ]);
+        $second = $service->discover([
             'type' => 'movie',
             'page' => 2,
             'per_page' => 20,
             'sort_by' => 'popularity.desc',
         ]);
 
-        self::assertSame(2, $result['page']);
-        self::assertSame('Фильм со второй страницы', $result['results'][0]['title']);
-        self::assertSame(2, $source->lastDiscoverMovieParams['page']);
+        self::assertSame(1, $first['results'][0]['id']);
+        self::assertSame(2, $second['page']);
+        self::assertSame(21, $second['results'][0]['id']);
+        self::assertSame([1, 2], array_column($source->discoverMovieRequests, 'page'));
     }
 
     public function testDiscoverUsesTmdbTotalPagesToLimitCatalogPagination(): void
     {
         $source = new StubContentSource();
-        $source->discoverMovieResponses[2] = [
-            'page' => 2,
-            'results' => [['id' => 21, 'title' => 'Последний фильм']],
-            'total_pages' => 2,
-            'total_results' => 1000,
-        ];
+        foreach ([1, 2] as $upstreamPage) {
+            $source->discoverMovieResponses[$upstreamPage] = $this->discoverPage(
+                $upstreamPage,
+                $this->russianMovies($upstreamPage),
+                2,
+                40,
+            );
+        }
         $mediaRepository = $this->createMock(MovieRepository::class);
         $mediaRepository->method('getCachedResponse')->willReturn(null);
         $mediaRepository->method('saveCachedResponse');
+        $mediaRepository->method('saveMovieSummaries')->willReturn([]);
         $service = new SearchService($source, new SearchRepository($mediaRepository), $mediaRepository);
 
         $result = $service->discover([
@@ -113,7 +170,8 @@ final class SearchServiceTest extends TestCase
         ]);
 
         self::assertSame(2, $result['total_pages']);
-        self::assertSame('Последний фильм', $result['results'][0]['title']);
+        self::assertSame(21, $result['results'][0]['id']);
+        self::assertSame([1, 2], array_column($source->discoverMovieRequests, 'page'));
     }
 
     public function testDiscoverMapsTmdbTotalPagesToRequestedPageSize(): void
@@ -145,57 +203,54 @@ final class SearchServiceTest extends TestCase
         self::assertSame(4, $result['total_pages']);
     }
 
-    public function testDiscoverCapsTmdbPaginationAtFiveHundredPages(): void
+    public function testDiscoverStopsScanningAfterPerRequestPageLimitAndContinuesFromCache(): void
     {
-        foreach (
-            [
-                20 => ['page' => 500, 'upstream_pages' => [500]],
-                40 => ['page' => 250, 'upstream_pages' => [499, 500]],
-                80 => ['page' => 125, 'upstream_pages' => [497, 498, 499, 500]],
-            ] as $perPage => $expected
-        ) {
-            $source = new StubContentSource();
-            foreach ($expected['upstream_pages'] as $upstreamPage) {
-                $source->discoverMovieResponses[$upstreamPage] = [
-                    'page' => $upstreamPage,
-                    'results' => array_map(
-                        static fn (int $item): array => ['id' => (($upstreamPage - 1) * 20) + $item, 'title' => 'Фильм ' . $item],
-                        range(1, 20),
-                    ),
-                    'total_pages' => 1001,
-                    'total_results' => 20001,
-                ];
-            }
-            $mediaRepository = $this->createMock(MovieRepository::class);
-            $mediaRepository->method('getCachedResponse')->willReturn(null);
-            $mediaRepository->method('saveCachedResponse');
-            $service = new SearchService($source, new SearchRepository($mediaRepository), $mediaRepository);
-
-            $result = $service->discover([
-                'type' => 'movie',
-                'page' => $expected['page'],
-                'per_page' => $perPage,
-                'sort_by' => 'popularity.desc',
-            ]);
-
-            self::assertSame((int) ceil(10000 / $perPage), $result['total_pages']);
-            self::assertSame($expected['upstream_pages'], array_column($source->discoverMovieRequests, 'page'));
-            self::assertCount($perPage, $result['results']);
+        $source = new StubContentSource();
+        foreach (range(1, 50) as $upstreamPage) {
+            $results = $upstreamPage >= 31 ? $this->russianMovies($upstreamPage) : [
+                ['id' => $upstreamPage * 100, 'title' => 'Foreign ' . $upstreamPage],
+            ];
+            $source->discoverMovieResponses[$upstreamPage] = $this->discoverPage(
+                $upstreamPage,
+                $results,
+                50,
+                1000,
+            );
         }
+        $cache = [];
+        $mediaRepository = $this->cachingRepository($cache);
+        $service = new SearchService($source, new SearchRepository($mediaRepository), $mediaRepository);
+
+        $first = $service->discover([
+            'type' => 'movie',
+            'page' => 1,
+            'per_page' => 20,
+            'sort_by' => 'year.desc',
+        ]);
+
+        self::assertCount(30, $source->discoverMovieRequests);
+        self::assertSame([], $first['results']);
+
+        $second = $service->discover([
+            'type' => 'movie',
+            'page' => 1,
+            'per_page' => 20,
+            'sort_by' => 'year.desc',
+        ]);
+
+        self::assertCount(31, $source->discoverMovieRequests);
+        self::assertCount(20, $second['results']);
+        self::assertSame(601, $second['results'][0]['id']);
     }
 
     public function testDiscoverClampsRequestedPageBeyondTmdbLimit(): void
     {
         $source = new StubContentSource();
-        $source->discoverMovieResponses[500] = [
-            'page' => 500,
-            'results' => [['id' => 10000, 'title' => 'Последняя страница']],
-            'total_pages' => 1001,
-            'total_results' => 20001,
-        ];
+        $source->discoverMovieResponses[1] = $this->discoverPage(1, [], 500, 10000);
         $mediaRepository = $this->createMock(MovieRepository::class);
         $mediaRepository->method('getCachedResponse')->willReturn(null);
         $mediaRepository->method('saveCachedResponse');
+        $mediaRepository->method('saveMovieSummaries')->willReturn([]);
         $service = new SearchService($source, new SearchRepository($mediaRepository), $mediaRepository);
 
         $result = $service->discover([
@@ -206,41 +261,36 @@ final class SearchServiceTest extends TestCase
         ]);
 
         self::assertSame(500, $result['page']);
-        self::assertSame(500, $source->lastDiscoverMovieParams['page']);
-        self::assertSame('Последняя страница', $result['results'][0]['title']);
     }
 
-    public function testDiscoverFetchesWholeTmdbPagesForMultiplesOfTwenty(): void
+    public function testDiscoverFillsLargePerPageFromUpstreamPages(): void
     {
-        foreach ([40 => [5, 6], 80 => [9, 10, 11, 12]] as $perPage => $expectedPages) {
+        foreach ([40 => [1, 2], 80 => [1, 2, 3, 4]] as $perPage => $expectedPages) {
             $source = new StubContentSource();
             foreach (range(1, 20) as $upstreamPage) {
-                $source->discoverMovieResponses[$upstreamPage] = [
-                    'page' => $upstreamPage,
-                    'results' => array_map(
-                        static fn (int $item): array => ['id' => (($upstreamPage - 1) * 20) + $item, 'title' => 'Фильм ' . $item],
-                        range(1, 20),
-                    ),
-                    'total_pages' => 20,
-                    'total_results' => 400,
-                ];
+                $source->discoverMovieResponses[$upstreamPage] = $this->discoverPage(
+                    $upstreamPage,
+                    $this->russianMovies($upstreamPage),
+                    20,
+                    400,
+                );
             }
             $mediaRepository = $this->createMock(MovieRepository::class);
             $mediaRepository->method('getCachedResponse')->willReturn(null);
             $mediaRepository->method('saveCachedResponse');
+            $mediaRepository->method('saveMovieSummaries')->willReturn([]);
             $service = new SearchService($source, new SearchRepository($mediaRepository), $mediaRepository);
 
             $result = $service->discover([
                 'type' => 'movie',
-                'page' => 3,
+                'page' => 1,
                 'per_page' => $perPage,
                 'sort_by' => 'popularity.desc',
             ]);
 
             self::assertSame($expectedPages, array_column($source->discoverMovieRequests, 'page'));
             self::assertCount($perPage, $result['results']);
-            self::assertSame((3 - 1) * $perPage + 1, $result['results'][0]['id']);
-            self::assertSame(3, $result['page']);
+            self::assertSame(1, $result['results'][0]['id']);
         }
     }
 
@@ -249,24 +299,22 @@ final class SearchServiceTest extends TestCase
         foreach (
             [
                 ['page' => 1, 'first_id' => 1, 'upstream_pages' => [1, 2, 3]],
-                ['page' => 2, 'first_id' => 51, 'upstream_pages' => [3, 4, 5]],
+                ['page' => 2, 'first_id' => 51, 'upstream_pages' => [1, 2, 3, 4, 5]],
             ] as $case
         ) {
             $source = new StubContentSource();
             foreach (range(1, 10) as $upstreamPage) {
-                $source->discoverMovieResponses[$upstreamPage] = [
-                    'page' => $upstreamPage,
-                    'results' => array_map(
-                        static fn (int $item): array => ['id' => (($upstreamPage - 1) * 20) + $item, 'title' => 'Фильм ' . $item],
-                        range(1, 20),
-                    ),
-                    'total_pages' => 10,
-                    'total_results' => 200,
-                ];
+                $source->discoverMovieResponses[$upstreamPage] = $this->discoverPage(
+                    $upstreamPage,
+                    $this->russianMovies($upstreamPage),
+                    10,
+                    200,
+                );
             }
             $mediaRepository = $this->createMock(MovieRepository::class);
             $mediaRepository->method('getCachedResponse')->willReturn(null);
             $mediaRepository->method('saveCachedResponse');
+            $mediaRepository->method('saveMovieSummaries')->willReturn([]);
             $service = new SearchService($source, new SearchRepository($mediaRepository), $mediaRepository);
 
             $result = $service->discover([
@@ -305,20 +353,26 @@ final class SearchServiceTest extends TestCase
         self::assertCount(1, $source->discoverMovieRequests);
     }
 
-    public function testDiscoverCacheKeysDoNotMixFiltersOrPages(): void
+    public function testDiscoverCacheKeysSeparateFiltersPagesAndState(): void
     {
         $source = new StubContentSource();
+        $source->discoverMovieResponses[1] = $this->discoverPage(
+            1,
+            [['id' => 1, 'title' => 'Русский фильм']],
+            1,
+            1,
+        );
         $mediaRepository = $this->createMock(MovieRepository::class);
         $mediaRepository->expects(self::never())->method('discoverMedia');
         $cacheKeys = [];
-        $mediaRepository->expects(self::exactly(3))
-            ->method('getCachedResponse')
+        $mediaRepository->method('getCachedResponse')
             ->willReturnCallback(static function (string $key) use (&$cacheKeys): ?array {
                 $cacheKeys[] = $key;
 
                 return null;
             });
-        $mediaRepository->expects(self::exactly(3))->method('saveCachedResponse');
+        $mediaRepository->method('saveCachedResponse');
+        $mediaRepository->method('saveMovieSummaries')->willReturn([]);
         $service = new SearchService($source, new SearchRepository($mediaRepository), $mediaRepository);
 
         foreach (
@@ -335,11 +389,111 @@ final class SearchServiceTest extends TestCase
             ]);
         }
 
-        self::assertCount(3, array_unique($cacheKeys));
-        foreach ($cacheKeys as $cacheKey) {
-            self::assertStringStartsWith('cache:discover-tmdb-ru-title-v1:', $cacheKey);
-        }
+        $pageKeys = array_values(array_filter(
+            $cacheKeys,
+            static fn (string $key): bool => str_starts_with($key, 'cache:discover-tmdb-ru-title-v3:'),
+        ));
+        $stateKeys = array_values(array_filter(
+            $cacheKeys,
+            static fn (string $key): bool => str_starts_with($key, 'cache:discover-ru-title-state-v2:'),
+        ));
+        self::assertCount(3, array_unique($pageKeys));
+        self::assertCount(2, array_unique($stateKeys));
         self::assertCount(3, $source->discoverMovieRequests);
+    }
+
+    public function testDiscoverFillsPageWhenMostUpstreamTitlesHaveNoRussianName(): void
+    {
+        $source = new StubContentSource();
+        $source->discoverMovieResponses[1] = $this->discoverPage(1, [
+            ['id' => 101, 'title' => 'Foreign One'],
+            ['id' => 102, 'title' => 'Иностранный фильм'],
+        ], 4, 80);
+        $source->discoverMovieResponses[2] = $this->discoverPage(2, [
+            ['id' => 103, 'title' => '千と千尋の神隠し'],
+            ['id' => 104, 'title' => 'Another Foreign'],
+        ], 4, 80);
+        $source->discoverMovieResponses[3] = $this->discoverPage(
+            3,
+            $this->russianMovies(1, 15),
+            4,
+            80,
+        );
+        $source->discoverMovieResponses[4] = $this->discoverPage(
+            4,
+            array_map(
+                static fn (int $id): array => ['id' => 200 + $id, 'title' => 'Фильм ' . (200 + $id)],
+                range(1, 10),
+            ),
+            4,
+            80,
+        );
+        $mediaRepository = $this->createMock(MovieRepository::class);
+        $mediaRepository->method('getCachedResponse')->willReturn(null);
+        $mediaRepository->method('saveCachedResponse');
+        $mediaRepository->method('saveMovieSummaries')->willReturn([]);
+        $service = new SearchService($source, new SearchRepository($mediaRepository), $mediaRepository);
+
+        $result = $service->discover([
+            'type' => 'movie',
+            'page' => 1,
+            'per_page' => 20,
+            'sort_by' => 'year.desc',
+        ]);
+
+        self::assertSame([1, 2, 3, 4], array_column($source->discoverMovieRequests, 'page'));
+        self::assertCount(20, $result['results']);
+        self::assertSame(2, $result['total_pages']);
+        self::assertSame(26, $result['total_results']);
+        self::assertSame(102, $result['results'][0]['id']);
+        self::assertSame(1, $result['results'][1]['id']);
+        self::assertSame(201, $result['results'][16]['id']);
+    }
+
+    public function testDiscoverPageTwoContinuesFilteredFeedWithoutDuplicates(): void
+    {
+        $source = new StubContentSource();
+        $source->discoverMovieResponses[1] = $this->discoverPage(1, [
+            ['id' => 1, 'title' => 'Foreign One'],
+            ['id' => 2, 'title' => 'Русский 1'],
+        ], 4, 80);
+        $source->discoverMovieResponses[2] = $this->discoverPage(2, [
+            ['id' => 3, 'title' => 'Foreign'],
+        ], 4, 80);
+        $source->discoverMovieResponses[3] = $this->discoverPage(3, $this->russianMovies(1, 15), 4, 80);
+        $source->discoverMovieResponses[4] = $this->discoverPage(
+            4,
+            array_map(
+                static fn (int $id): array => ['id' => 200 + $id, 'title' => 'Фильм ' . (200 + $id)],
+                range(1, 10),
+            ),
+            4,
+            80,
+        );
+        $cache = [];
+        $mediaRepository = $this->cachingRepository($cache);
+        $service = new SearchService($source, new SearchRepository($mediaRepository), $mediaRepository);
+
+        $first = $service->discover([
+            'type' => 'movie',
+            'page' => 1,
+            'per_page' => 20,
+            'sort_by' => 'year.desc',
+        ]);
+        $second = $service->discover([
+            'type' => 'movie',
+            'page' => 2,
+            'per_page' => 20,
+            'sort_by' => 'year.desc',
+        ]);
+
+        self::assertCount(20, $first['results']);
+        self::assertCount(6, $second['results']);
+        self::assertSame([1, 2, 3, 4], array_column($source->discoverMovieRequests, 'page'));
+        self::assertSame([], array_intersect(
+            array_column($first['results'], 'id'),
+            array_column($second['results'], 'id'),
+        ));
     }
 
     public function testDiscoverFiltersOutTitlesWithoutRussianTitle(): void
@@ -356,8 +510,8 @@ final class SearchServiceTest extends TestCase
                 ['id' => 6, 'title' => '', 'overview' => 'Русское описание'],
                 ['id' => 7, 'name' => 'Игра престолов', 'overview' => ''],
             ],
-            'total_pages' => 5,
-            'total_results' => 100,
+            'total_pages' => 1,
+            'total_results' => 7,
         ];
         $service = new SearchService($source, new SearchRepository(null));
 
@@ -369,8 +523,8 @@ final class SearchServiceTest extends TestCase
         ]);
 
         self::assertSame([1, 4, 7], array_column($result['results'], 'id'));
-        self::assertSame(5, $result['total_pages']);
-        self::assertSame(100, $result['total_results']);
+        self::assertSame(1, $result['total_pages']);
+        self::assertSame(3, $result['total_results']);
         self::assertCount(1, $source->discoverMovieRequests);
     }
 

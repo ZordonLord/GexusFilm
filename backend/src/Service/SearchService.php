@@ -12,6 +12,8 @@ final class SearchService implements SearchServiceInterface
 {
     private const TMDB_RESULTS_PER_PAGE = 20;
     private const TMDB_MAX_PAGES = 500;
+    private const DISCOVER_SCAN_PAGES_PER_REQUEST = 30;
+    private const DISCOVER_DATE_SORT_MIN_VOTES = 10;
 
     public function __construct(
         private ContentSourceInterface $contentSource,
@@ -48,18 +50,26 @@ final class SearchService implements SearchServiceInterface
     {
         $criteria['page'] = $this->clampRequestedPage($criteria['page'], $criteria['per_page']);
         // Каталожный кэш содержит только выдачу источника; старые локальные ответы не переиспользуются.
-        $cacheKey = CacheKeyFactory::searchQuery('discover-tmdb-ru-title-v1', $criteria);
-        $cached = $this->getCached($cacheKey);
+        $pageCacheKey = CacheKeyFactory::searchQuery('discover-tmdb-ru-title-v3', $criteria);
+        $cached = $this->getCached($pageCacheKey);
 
         if ($cached !== null) {
             return $cached;
         }
 
-        $result = $this->sourceDiscover($criteria);
-        $result['results'] = $this->filterRussianTitledResults($result['results'] ?? []);
-        $this->saveSourceResults($result, $criteria['type']);
+        $stateCriteria = $criteria;
+        unset($stateCriteria['page']);
+        $stateKey = CacheKeyFactory::searchQuery('discover-ru-title-state-v2', $stateCriteria);
+        $state = $this->normalizeDiscoverState($this->getCached($stateKey));
+        $built = $this->buildFilteredDiscoverResult($criteria, $state);
+        $result = $built['result'];
 
-        $this->saveCached($cacheKey, $result);
+        $this->saveCached($stateKey, $state);
+        $this->saveSourceResults($result, (string) $criteria['type']);
+
+        if ($built['cacheable']) {
+            $this->saveCached($pageCacheKey, $result);
+        }
 
         return $result;
     }
@@ -221,17 +231,138 @@ final class SearchService implements SearchServiceInterface
         return true;
     }
 
-    /** @param array<string, mixed> $criteria */
-    private function sourceDiscover(array $criteria): array
+    /**
+     * Собирает отфильтрованную ленту каталога: догружает upstream-страницы TMDB,
+     * пока не накопится достаточно тайтлов с русским названием, и сохраняет
+     * курсор в state-кэше, чтобы следующие страницы не дублировали выдачу.
+     *
+     * @param array<string, mixed> $criteria
+     * @param array{items: list<array<string, mixed>>, scanned_pages: int, total_pages: int, total_results: int, exhausted: bool} $state
+     * @return array{result: array<string, mixed>, cacheable: bool}
+     */
+    private function buildFilteredDiscoverResult(array $criteria, array &$state): array
     {
         $perPage = (int) $criteria['per_page'];
         $requestedPage = (int) $criteria['page'];
-        $resultOffset = ($requestedPage - 1) * $perPage;
-        $firstUpstreamPage = intdiv($resultOffset, self::TMDB_RESULTS_PER_PAGE) + 1;
-        $skipFromFirstPage = $resultOffset % self::TMDB_RESULTS_PER_PAGE;
-        $upstreamPages = max(1, (int) ceil(($skipFromFirstPage + $perPage) / self::TMDB_RESULTS_PER_PAGE));
-        $upstreamPages = min($upstreamPages, self::TMDB_MAX_PAGES - $firstUpstreamPage + 1);
+        $neededItems = $requestedPage * $perPage;
+        $params = $this->buildDiscoverParams($criteria);
+        $scannedThisRequest = 0;
 
+        while (
+            !$state['exhausted']
+            && count($state['items']) < $neededItems
+            && $state['scanned_pages'] < self::TMDB_MAX_PAGES
+            && $scannedThisRequest < self::DISCOVER_SCAN_PAGES_PER_REQUEST
+        ) {
+            $nextPage = $state['scanned_pages'] + 1;
+            $response = $this->fetchDiscoverUpstreamPage($criteria, $params, $nextPage);
+            $state['scanned_pages'] = $nextPage;
+            $state['total_pages'] = (int) ($response['total_pages'] ?? 0);
+            $state['total_results'] = (int) ($response['total_results'] ?? 0);
+
+            foreach ($this->filterRussianTitledResults($response['results'] ?? []) as $item) {
+                $state['items'][] = $item;
+            }
+
+            $scannedThisRequest++;
+            $upstreamLimit = $state['total_pages'] > 0
+                ? min($state['total_pages'], self::TMDB_MAX_PAGES)
+                : 0;
+            if ($upstreamLimit === 0 || $nextPage >= $upstreamLimit) {
+                $state['exhausted'] = true;
+            }
+        }
+
+        $allItems = $state['items'];
+        $offset = ($requestedPage - 1) * $perPage;
+        $results = array_slice($allItems, $offset, $perPage);
+
+        $availableUpstreamItems = $state['total_pages'] > 0
+            ? min(
+                $state['total_results'] > 0 ? $state['total_results'] : PHP_INT_MAX,
+                min($state['total_pages'], self::TMDB_MAX_PAGES) * self::TMDB_RESULTS_PER_PAGE,
+            )
+            : ($state['total_results'] > 0
+                ? $state['total_results']
+                : $state['scanned_pages'] * self::TMDB_RESULTS_PER_PAGE);
+        $scannedUpstreamItems = min(
+            max(1, $state['scanned_pages'] * self::TMDB_RESULTS_PER_PAGE),
+            max(1, $availableUpstreamItems),
+        );
+        $retention = $scannedUpstreamItems > 0 ? count($allItems) / $scannedUpstreamItems : 0.0;
+
+        if ($state['exhausted']) {
+            $totalItems = count($allItems);
+        } else {
+            $totalItems = max(count($allItems), (int) round($availableUpstreamItems * $retention));
+        }
+
+        $totalPages = $totalItems > 0
+            ? (int) ceil($totalItems / $perPage)
+            : 0;
+        if ($totalPages === 0 && $state['total_pages'] > 0 && !$state['exhausted']) {
+            $totalPages = 1;
+        }
+
+        $result = [
+            'page' => $requestedPage,
+            'results' => $results,
+            'total_pages' => $totalPages,
+            'total_results' => $totalItems,
+        ];
+
+        return [
+            'result' => $result,
+            'cacheable' => count($results) >= $perPage || $state['exhausted'],
+        ];
+    }
+
+    /**
+     * @param mixed $state
+     * @return array{items: list<array<string, mixed>>, scanned_pages: int, total_pages: int, total_results: int, exhausted: bool}
+     */
+    private function normalizeDiscoverState(mixed $state): array
+    {
+        if (!is_array($state) || !is_array($state['items'] ?? null)) {
+            return [
+                'items' => [],
+                'scanned_pages' => 0,
+                'total_pages' => 0,
+                'total_results' => 0,
+                'exhausted' => false,
+            ];
+        }
+
+        return [
+            'items' => array_values(array_filter($state['items'], 'is_array')),
+            'scanned_pages' => max(0, (int) ($state['scanned_pages'] ?? 0)),
+            'total_pages' => max(0, (int) ($state['total_pages'] ?? 0)),
+            'total_results' => max(0, (int) ($state['total_results'] ?? 0)),
+            'exhausted' => (bool) ($state['exhausted'] ?? false),
+        ];
+    }
+
+    /**
+     * @param array<string, mixed> $criteria
+     * @param array<string, mixed> $params
+     * @return array<string, mixed>
+     */
+    private function fetchDiscoverUpstreamPage(array $criteria, array $params, int $page): array
+    {
+        $params['page'] = $page;
+        $response = $criteria['type'] === 'tv'
+            ? $this->contentSource->discoverTv($params)
+            : $this->contentSource->discoverMovies($params);
+
+        return $this->normalizeResponse($response, $page);
+    }
+
+    /**
+     * @param array<string, mixed> $criteria
+     * @return array<string, mixed>
+     */
+    private function buildDiscoverParams(array $criteria): array
+    {
         $params = [
             'sort_by' => $this->sourceSort($criteria),
         ];
@@ -276,6 +407,9 @@ final class SearchService implements SearchServiceInterface
         }
         if (isset($criteria['vote_count.gte'])) {
             $params['vote_count.gte'] = $criteria['vote_count.gte'];
+        } elseif ($this->isDateSort((string) $params['sort_by'])) {
+            // Без порога новые сортировки TMDB заполнены неоценёнными/непереведёнными релизами.
+            $params['vote_count.gte'] = self::DISCOVER_DATE_SORT_MIN_VOTES;
         }
         if (isset($criteria['language'])) {
             $params['with_original_language'] = $criteria['language'];
@@ -293,30 +427,7 @@ final class SearchService implements SearchServiceInterface
             $params['with_watch_monetization_types'] = implode('|', $criteria['with_watch_monetization_types']);
         }
 
-        $results = [];
-        $totalResults = 0;
-        $totalPages = 0;
-
-        for ($pageOffset = 0; $pageOffset < $upstreamPages; $pageOffset++) {
-            $params['page'] = $firstUpstreamPage + $pageOffset;
-            $response = $criteria['type'] === 'tv'
-                ? $this->contentSource->discoverTv($params)
-                : $this->contentSource->discoverMovies($params);
-            $results = array_merge($results, is_array($response['results'] ?? null) ? $response['results'] : []);
-            $totalResults = (int) ($response['total_results'] ?? $totalResults);
-            $totalPages = (int) ($response['total_pages'] ?? $totalPages);
-
-            if (count($results) >= $skipFromFirstPage + $perPage || $params['page'] >= $totalPages) {
-                break;
-            }
-        }
-
-        return [
-            'page' => $requestedPage,
-            'results' => array_slice($results, $skipFromFirstPage, $perPage),
-            'total_pages' => $this->catalogTotalPages($totalPages, $perPage),
-            'total_results' => $totalResults,
-        ];
+        return $params;
     }
 
     /**
@@ -348,6 +459,18 @@ final class SearchService implements SearchServiceInterface
         }
 
         return preg_match('/\p{Cyrillic}/u', (string) ($item['overview'] ?? '')) === 1;
+    }
+
+    private function isDateSort(string $sort): bool
+    {
+        return in_array($sort, [
+            'primary_release_date.desc',
+            'primary_release_date.asc',
+            'first_air_date.desc',
+            'first_air_date.asc',
+            'release_date.desc',
+            'release_date.asc',
+        ], true);
     }
 
     private function catalogTotalPages(int $upstreamPages, int $perPage): int
