@@ -25,6 +25,12 @@ final class StubContentSource implements ContentSourceInterface
     /** @var array<int, array<string, mixed>> */
     public array $discoverMovieResponses = [];
 
+    /** @var list<array<string, mixed>> */
+    public array $discoverTvRequests = [];
+
+    /** @var array<int, array<string, mixed>> */
+    public array $discoverTvResponses = [];
+
     /** @var list<array{query: string, params: array<string, mixed>}> */
     public array $searchMovieRequests = [];
 
@@ -392,8 +398,10 @@ final class StubContentSource implements ContentSourceInterface
     public function discoverTv(array $params = []): array
     {
         $this->lastDiscoverTvParams = $params;
+        $this->discoverTvRequests[] = $params;
+        $page = (int) ($params['page'] ?? 1);
 
-        return $this->listResponse([['id' => 15, 'name' => 'Discovered TV']]);
+        return $this->discoverTvResponses[$page] ?? $this->listResponse([['id' => 15, 'name' => 'Discovered TV']]);
     }
 
     // ── Helper ──────────────────────────────────────────────

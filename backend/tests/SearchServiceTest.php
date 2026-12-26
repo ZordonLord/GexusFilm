@@ -15,6 +15,12 @@ final class SearchServiceTest extends TestCase
     public function testDiscoverUsesTmdbEvenWhenPostgresHasLocalResults(): void
     {
         $source = new StubContentSource();
+        $source->discoverMovieResponses[1] = [
+            'page' => 1,
+            'results' => [['id' => 5, 'title' => 'Найденный фильм']],
+            'total_pages' => 1,
+            'total_results' => 1,
+        ];
         $mediaRepository = $this->createMock(MovieRepository::class);
         $mediaRepository->expects(self::never())->method('discoverMedia');
         $mediaRepository->method('getCachedResponse')->willReturn(null);
@@ -29,7 +35,7 @@ final class SearchServiceTest extends TestCase
             'sort_by' => 'popularity.desc',
         ]);
 
-        self::assertSame('Discovered Movie', $result['results'][0]['title']);
+        self::assertSame('Найденный фильм', $result['results'][0]['title']);
         self::assertCount(1, $source->discoverMovieRequests);
     }
 
@@ -62,7 +68,7 @@ final class SearchServiceTest extends TestCase
         $source->discoverMovieResponses = [
             2 => [
                 'page' => 2,
-                'results' => [['id' => 42, 'title' => 'Second page movie']],
+                'results' => [['id' => 42, 'title' => 'Фильм со второй страницы']],
                 'total_pages' => 5,
                 'total_results' => 100,
             ],
@@ -81,7 +87,7 @@ final class SearchServiceTest extends TestCase
         ]);
 
         self::assertSame(2, $result['page']);
-        self::assertSame('Second page movie', $result['results'][0]['title']);
+        self::assertSame('Фильм со второй страницы', $result['results'][0]['title']);
         self::assertSame(2, $source->lastDiscoverMovieParams['page']);
     }
 
@@ -90,7 +96,7 @@ final class SearchServiceTest extends TestCase
         $source = new StubContentSource();
         $source->discoverMovieResponses[2] = [
             'page' => 2,
-            'results' => [['id' => 21, 'title' => 'Last page movie']],
+            'results' => [['id' => 21, 'title' => 'Последний фильм']],
             'total_pages' => 2,
             'total_results' => 1000,
         ];
@@ -107,7 +113,7 @@ final class SearchServiceTest extends TestCase
         ]);
 
         self::assertSame(2, $result['total_pages']);
-        self::assertSame('Last page movie', $result['results'][0]['title']);
+        self::assertSame('Последний фильм', $result['results'][0]['title']);
     }
 
     public function testDiscoverMapsTmdbTotalPagesToRequestedPageSize(): void
@@ -117,7 +123,7 @@ final class SearchServiceTest extends TestCase
             $source->discoverMovieResponses[$upstreamPage] = [
                 'page' => $upstreamPage,
                 'results' => array_map(
-                    static fn (int $id): array => ['id' => (($upstreamPage - 1) * 20) + $id],
+                    static fn (int $id): array => ['id' => (($upstreamPage - 1) * 20) + $id, 'title' => 'Фильм ' . $id],
                     range(1, 20),
                 ),
                 'total_pages' => 7,
@@ -153,7 +159,7 @@ final class SearchServiceTest extends TestCase
                 $source->discoverMovieResponses[$upstreamPage] = [
                     'page' => $upstreamPage,
                     'results' => array_map(
-                        static fn (int $item): array => ['id' => (($upstreamPage - 1) * 20) + $item],
+                        static fn (int $item): array => ['id' => (($upstreamPage - 1) * 20) + $item, 'title' => 'Фильм ' . $item],
                         range(1, 20),
                     ),
                     'total_pages' => 1001,
@@ -183,7 +189,7 @@ final class SearchServiceTest extends TestCase
         $source = new StubContentSource();
         $source->discoverMovieResponses[500] = [
             'page' => 500,
-            'results' => [['id' => 10000, 'title' => 'Last supported page']],
+            'results' => [['id' => 10000, 'title' => 'Последняя страница']],
             'total_pages' => 1001,
             'total_results' => 20001,
         ];
@@ -201,7 +207,7 @@ final class SearchServiceTest extends TestCase
 
         self::assertSame(500, $result['page']);
         self::assertSame(500, $source->lastDiscoverMovieParams['page']);
-        self::assertSame('Last supported page', $result['results'][0]['title']);
+        self::assertSame('Последняя страница', $result['results'][0]['title']);
     }
 
     public function testDiscoverFetchesWholeTmdbPagesForMultiplesOfTwenty(): void
@@ -212,7 +218,7 @@ final class SearchServiceTest extends TestCase
                 $source->discoverMovieResponses[$upstreamPage] = [
                     'page' => $upstreamPage,
                     'results' => array_map(
-                        static fn (int $item): array => ['id' => (($upstreamPage - 1) * 20) + $item],
+                        static fn (int $item): array => ['id' => (($upstreamPage - 1) * 20) + $item, 'title' => 'Фильм ' . $item],
                         range(1, 20),
                     ),
                     'total_pages' => 20,
@@ -251,7 +257,7 @@ final class SearchServiceTest extends TestCase
                 $source->discoverMovieResponses[$upstreamPage] = [
                     'page' => $upstreamPage,
                     'results' => array_map(
-                        static fn (int $item): array => ['id' => (($upstreamPage - 1) * 20) + $item],
+                        static fn (int $item): array => ['id' => (($upstreamPage - 1) * 20) + $item, 'title' => 'Фильм ' . $item],
                         range(1, 20),
                     ),
                     'total_pages' => 10,
@@ -280,6 +286,12 @@ final class SearchServiceTest extends TestCase
     public function testDiscoverFallsBackToTmdbWhenPostgresIsUnavailable(): void
     {
         $source = new StubContentSource();
+        $source->discoverMovieResponses[1] = [
+            'page' => 1,
+            'results' => [['id' => 5, 'title' => 'Найденный фильм']],
+            'total_pages' => 1,
+            'total_results' => 1,
+        ];
         $service = new SearchService($source, new SearchRepository(null));
 
         $result = $service->discover([
@@ -289,7 +301,7 @@ final class SearchServiceTest extends TestCase
             'sort_by' => 'popularity.desc',
         ]);
 
-        self::assertSame('Discovered Movie', $result['results'][0]['title']);
+        self::assertSame('Найденный фильм', $result['results'][0]['title']);
         self::assertCount(1, $source->discoverMovieRequests);
     }
 
@@ -325,9 +337,89 @@ final class SearchServiceTest extends TestCase
 
         self::assertCount(3, array_unique($cacheKeys));
         foreach ($cacheKeys as $cacheKey) {
-            self::assertStringStartsWith('cache:discover-tmdb-page-cap-v3:', $cacheKey);
+            self::assertStringStartsWith('cache:discover-tmdb-ru-title-v1:', $cacheKey);
         }
         self::assertCount(3, $source->discoverMovieRequests);
+    }
+
+    public function testDiscoverFiltersOutTitlesWithoutRussianTitle(): void
+    {
+        $source = new StubContentSource();
+        $source->discoverMovieResponses[1] = [
+            'page' => 1,
+            'results' => [
+                ['id' => 1, 'title' => 'Русское название', 'overview' => ''],
+                ['id' => 2, 'title' => '千と千尋の神隠し', 'overview' => ''],
+                ['id' => 3, 'title' => 'Foreign Movie', 'overview' => 'Описание на русском'],
+                ['id' => 4, 'title' => '1917', 'overview' => 'Фильм о Первой мировой войне'],
+                ['id' => 5, 'title' => '506', 'overview' => ''],
+                ['id' => 6, 'title' => '', 'overview' => 'Русское описание'],
+                ['id' => 7, 'name' => 'Игра престолов', 'overview' => ''],
+            ],
+            'total_pages' => 5,
+            'total_results' => 100,
+        ];
+        $service = new SearchService($source, new SearchRepository(null));
+
+        $result = $service->discover([
+            'type' => 'movie',
+            'page' => 1,
+            'per_page' => 20,
+            'sort_by' => 'popularity.desc',
+        ]);
+
+        self::assertSame([1, 4, 7], array_column($result['results'], 'id'));
+        self::assertSame(5, $result['total_pages']);
+        self::assertSame(100, $result['total_results']);
+        self::assertCount(1, $source->discoverMovieRequests);
+    }
+
+    public function testDiscoverFiltersTvTitlesWithoutRussianName(): void
+    {
+        $source = new StubContentSource();
+        $source->discoverTvResponses[1] = [
+            'page' => 1,
+            'results' => [
+                ['id' => 11, 'name' => 'Русский сериал'],
+                ['id' => 12, 'name' => '我的解放日志'],
+                ['id' => 13, 'name' => 'Foreign Show', 'overview' => 'Описание'],
+                ['id' => 14, 'name' => '180', 'overview' => 'Русское описание сериала'],
+            ],
+            'total_pages' => 1,
+            'total_results' => 4,
+        ];
+        $service = new SearchService($source, new SearchRepository(null));
+
+        $result = $service->discover([
+            'type' => 'tv',
+            'page' => 1,
+            'per_page' => 20,
+            'sort_by' => 'popularity.desc',
+        ]);
+
+        self::assertSame([11, 14], array_column($result['results'], 'id'));
+        self::assertCount(1, $source->discoverTvRequests);
+    }
+
+    public function testSearchDoesNotApplyRussianTitleFilter(): void
+    {
+        $source = new StubContentSource();
+        $source->searchMovieResponses[1] = [
+            'page' => 1,
+            'results' => [['id' => 31, 'title' => '千と千尋の神隠し']],
+            'total_pages' => 1,
+            'total_results' => 1,
+        ];
+        $service = new SearchService($source, new SearchRepository(null));
+
+        $result = $service->search('千と千尋', [
+            'type' => 'movie',
+            'page' => 1,
+            'per_page' => 20,
+            'sort_by' => 'popularity.desc',
+        ]);
+
+        self::assertSame('千と千尋の神隠し', $result['results'][0]['title']);
     }
 
     public function testSearchUsesTmdbEvenWhenPostgresHasLocalResults(): void

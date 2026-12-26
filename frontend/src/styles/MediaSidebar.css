@@ -384,6 +384,72 @@ a.media-watch__provider:hover .media-watch__provider-arrow {
   overflow-wrap: anywhere;
 }
 
+/* Эпизоды */
+.media-episodes {
+  display: grid;
+  gap: 10px;
+}
+
+.media-episodes__item {
+  display: grid;
+  gap: 2px;
+  padding: 10px 12px;
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-sm);
+  background: rgba(11, 17, 32, 0.55);
+}
+
+.media-episodes__item--next {
+  border-color: rgba(0, 213, 255, 0.28);
+  background: linear-gradient(135deg, rgba(0, 213, 255, 0.08), rgba(138, 92, 255, 0.06));
+}
+
+.media-episodes__label {
+  color: var(--c-text-muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.media-episodes__code {
+  margin: 0;
+  color: var(--c-text);
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.media-episodes__name {
+  margin: 0;
+  color: #d7deea;
+  font-size: 12px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.media-episodes__date {
+  margin: 0;
+  color: var(--c-text-muted);
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.media-episodes__muted {
+  margin: 0;
+  color: var(--c-text-muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.media-episodes__source {
+  margin: 0;
+  color: var(--c-text-muted);
+  font-size: 10px;
+  line-height: 1.4;
+}
+
 /* Теги */
 .media-tags {
   display: flex;

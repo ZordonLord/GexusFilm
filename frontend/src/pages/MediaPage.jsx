@@ -16,6 +16,7 @@ import MediaHero from "../components/MediaHero";
 import { MediaFactsCard, MediaTagsCard, MediaWatchCard } from "../components/MediaSidebar";
 import DeferredSection from "../components/DeferredSection";
 import EpisodeProgress from "../components/EpisodeProgress";
+import MediaEpisodeCard from "../components/MediaEpisodeCard";
 
 import "../styles/MediaPage.css";
 
@@ -226,6 +227,7 @@ export default function MediaPage() {
 
               <aside className="media-side-column" aria-label="Дополнительная информация">
                 <MediaWatchCard media={media} mediaType={type} />
+                {type === "tv" && <MediaEpisodeCard media={media} />}
                 {type === "tv" && <EpisodeProgress key={`progress-${mediaId}`} media={media} />}
                 <MediaFactsCard media={media} mediaType={type} />
                 <MediaTagsCard media={media} mediaType={type} />

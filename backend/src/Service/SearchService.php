@@ -48,7 +48,7 @@ final class SearchService implements SearchServiceInterface
     {
         $criteria['page'] = $this->clampRequestedPage($criteria['page'], $criteria['per_page']);
         // Каталожный кэш содержит только выдачу источника; старые локальные ответы не переиспользуются.
-        $cacheKey = CacheKeyFactory::searchQuery('discover-tmdb-page-cap-v3', $criteria);
+        $cacheKey = CacheKeyFactory::searchQuery('discover-tmdb-ru-title-v1', $criteria);
         $cached = $this->getCached($cacheKey);
 
         if ($cached !== null) {
@@ -56,6 +56,7 @@ final class SearchService implements SearchServiceInterface
         }
 
         $result = $this->sourceDiscover($criteria);
+        $result['results'] = $this->filterRussianTitledResults($result['results'] ?? []);
         $this->saveSourceResults($result, $criteria['type']);
 
         $this->saveCached($cacheKey, $result);
@@ -316,6 +317,37 @@ final class SearchService implements SearchServiceInterface
             'total_pages' => $this->catalogTotalPages($totalPages, $perPage),
             'total_results' => $totalResults,
         ];
+    }
+
+    /**
+     * @param list<array<string, mixed>> $results
+     * @return list<array<string, mixed>>
+     */
+    private function filterRussianTitledResults(array $results): array
+    {
+        return array_values(array_filter(
+            $results,
+            fn (mixed $item): bool => is_array($item) && $this->hasRussianTitle($item),
+        ));
+    }
+
+    /** @param array<string, mixed> $item */
+    private function hasRussianTitle(array $item): bool
+    {
+        $title = trim((string) ($item['title'] ?? $item['name'] ?? ''));
+        if ($title === '') {
+            return false;
+        }
+
+        if (preg_match('/\p{Cyrillic}/u', $title) === 1) {
+            return true;
+        }
+
+        if (preg_match('/\p{L}/u', $title) === 1) {
+            return false;
+        }
+
+        return preg_match('/\p{Cyrillic}/u', (string) ($item['overview'] ?? '')) === 1;
     }
 
     private function catalogTotalPages(int $upstreamPages, int $perPage): int
