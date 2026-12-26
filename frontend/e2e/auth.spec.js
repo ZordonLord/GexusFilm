@@ -35,6 +35,45 @@ test.describe("auth", () => {
     expectNoPageErrors(errors);
   });
 
+  test("opens verification step from email deep link", async ({ page }) => {
+    const errors = await preparePage(page);
+
+    await page.goto("/auth?mode=verify&email=user%40example.com");
+
+    await expect(page.getByRole("heading", { name: "Подтвердите почту" })).toBeVisible();
+    await expect(page.getByLabel("Код подтверждения")).toBeVisible();
+    await expect(page.getByText(/user@example\.com/)).toBeVisible();
+
+    expectNoPageErrors(errors);
+  });
+
+  test("opens password reset step from email deep link", async ({ page }) => {
+    const errors = await preparePage(page);
+
+    await page.goto("/auth?mode=reset&email=reset%40example.com");
+
+    await expect(page.getByRole("heading", { name: "Новый пароль" })).toBeVisible();
+    await expect(page.getByLabel("Код из письма")).toBeVisible();
+    await expect(page.locator("#reset-password")).toBeVisible();
+    await expect(page.getByText(/reset@example\.com/).first()).toBeVisible();
+
+    expectNoPageErrors(errors);
+  });
+
+  test("prefills email for login and forgot password deep links", async ({ page }) => {
+    const errors = await preparePage(page);
+
+    await page.goto("/auth?mode=login&email=login%40example.com");
+    await expect(page.getByRole("heading", { name: "С возвращением" })).toBeVisible();
+    await expect(page.getByLabel("Электронная почта")).toHaveValue("login@example.com");
+
+    await page.goto("/auth?mode=forgot&email=forgot%40example.com");
+    await expect(page.getByRole("heading", { name: "Восстановить пароль" })).toBeVisible();
+    await expect(page.getByLabel("Электронная почта")).toHaveValue("forgot@example.com");
+
+    expectNoPageErrors(errors);
+  });
+
   test("requires consent before registration", async ({ page }) => {
     const errors = await preparePage(page);
 

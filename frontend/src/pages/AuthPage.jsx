@@ -13,7 +13,18 @@ export default function AuthPage() {
   useAppReady();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const initialMode = searchParams.get("mode") === "register" ? "register" : "login";
+  const modeParam = searchParams.get("mode");
+  const emailParam = (searchParams.get("email") || "").trim().slice(0, 254);
+  let initialMode = modeParam === "register" ? "register" : "login";
+  let initialStep = "form";
+  if (modeParam === "verify") {
+    initialMode = "register";
+    initialStep = "verify";
+  } else if (modeParam === "reset") {
+    initialStep = "reset";
+  } else if (modeParam === "forgot") {
+    initialStep = "forgot";
+  }
   const { user, loading } = useAuth();
   const handledAuthentication = useRef(false);
 
@@ -33,7 +44,7 @@ export default function AuthPage() {
         {loading ? (
           <p role="status">Проверяем сессию…</p>
         ) : (
-          <AuthForm initialMode={initialMode} onAuthenticated={handleAuthenticated} />
+          <AuthForm initialMode={initialMode} initialStep={initialStep} initialEmail={emailParam} onAuthenticated={handleAuthenticated} />
         )}
       </main>
     </div>

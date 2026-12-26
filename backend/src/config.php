@@ -119,6 +119,11 @@ function auth_rate_limit_config(): array
     ];
 }
 
+function app_url(): string
+{
+    return rtrim(env_value('APP_URL', 'https://gexusfilm.net'), '/');
+}
+
 /** @return array{host: string, port: int, username: string, password: string, encryption: string, from_address: string, from_name: string} */
 function email_delivery_config(): array
 {

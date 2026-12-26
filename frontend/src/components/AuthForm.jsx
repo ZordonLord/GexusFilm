@@ -13,18 +13,23 @@ import {
 } from "../services/api";
 import { useAuth } from "../contexts/useAuth";
 
+const AUTH_STEPS = ["form", "verify", "resend", "forgot", "reset"];
+
 export default function AuthForm({
   initialMode = "login",
+  initialStep = "form",
+  initialEmail = "",
   onAuthenticated = () => {},
   onClose = null,
 }) {
-  const [mode, setMode] = useState(initialMode === "register" ? "register" : "login");
+  const resolvedStep = AUTH_STEPS.includes(initialStep) ? initialStep : "form";
+  const [mode, setMode] = useState(initialMode === "register" || resolvedStep === "verify" ? "register" : "login");
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [notice, setNotice] = useState("");
-  const [step, setStep] = useState("form");
-  const [verificationEmail, setVerificationEmail] = useState("");
-  const [resetEmail, setResetEmail] = useState("");
+  const [step, setStep] = useState(resolvedStep);
+  const [verificationEmail, setVerificationEmail] = useState(initialEmail);
+  const [resetEmail, setResetEmail] = useState(resolvedStep === "reset" ? initialEmail : "");
   const [captchaToken, setCaptchaToken] = useState("");
   const [captchaError, setCaptchaError] = useState("");
   const [consentAccepted, setConsentAccepted] = useState(false);

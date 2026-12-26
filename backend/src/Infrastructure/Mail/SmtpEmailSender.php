@@ -12,9 +12,24 @@ use Throwable;
 /** @phpstan-type MailConfig array{host: string, port: int, username: string, password: string, encryption: string, from_address: string, from_name: string} */
 final class SmtpEmailSender implements EmailSenderInterface
 {
+    private const LOGO_CID = 'gexusfilm-logo';
+    private const LOGO_RELATIVE_PATH = '/gexusfilm-logo-assets/gexusfilm-horizontal-600.png';
+
+    private EmailTemplateRenderer $templates;
+    private ?string $logoPath;
+
     /** @param array<string, mixed> $config */
-    public function __construct(private array $config)
-    {
+    public function __construct(
+        private array $config,
+        ?EmailTemplateRenderer $templates = null,
+        ?string $logoPath = null,
+        ?string $siteUrl = null,
+    ) {
+        $siteUrl = rtrim($siteUrl ?? app_url(), '/');
+        $resolvedLogoPath = $logoPath ?? dirname(__DIR__, 4) . '/frontend/dist' . self::LOGO_RELATIVE_PATH;
+        $this->logoPath = is_file($resolvedLogoPath) ? $resolvedLogoPath : null;
+        $logoUrl = $this->logoPath !== null ? 'cid:' . self::LOGO_CID : $siteUrl . self::LOGO_RELATIVE_PATH;
+        $this->templates = $templates ?? new EmailTemplateRenderer($siteUrl, $logoUrl);
     }
 
     public function isAvailable(): bool
@@ -34,32 +49,21 @@ final class SmtpEmailSender implements EmailSenderInterface
 
     public function sendVerificationCode(string $email, string $code): void
     {
-        $this->sendCode(
-            $email,
-            'Код подтверждения GexusFilm',
-            "Ваш код подтверждения: {$code}\n\nКод действует 10 минут. Если вы не создавали аккаунт, проигнорируйте это письмо.",
-        );
+        $this->sendTemplate($email, $this->templates->renderVerificationCode($email, $code));
     }
 
     public function sendPasswordResetCode(string $email, string $code): void
     {
-        $this->sendCode(
-            $email,
-            'Сброс пароля GexusFilm',
-            "Код для сброса пароля: {$code}\n\nКод действует 10 минут. Если вы не запрашивали сброс, проигнорируйте это письмо.",
-        );
+        $this->sendTemplate($email, $this->templates->renderPasswordResetCode($email, $code));
     }
 
     public function sendAlreadyRegisteredNotice(string $email): void
     {
-        $this->sendCode(
-            $email,
-            'Вы уже зарегистрированы на GexusFilm',
-            "Этот адрес уже зарегистрирован на GexusFilm.\n\nВы можете войти в систему, используя пароль, указанный при регистрации. Если вы не помните пароль, восстановите его на странице входа. Если вы не пытались зарегистрироваться, проигнорируйте это письмо.",
-        );
+        $this->sendTemplate($email, $this->templates->renderAlreadyRegisteredNotice($email));
     }
 
-    private function sendCode(string $email, string $subject, string $body): void
+    /** @param array{subject: string, html: string, text: string} $content */
+    private function sendTemplate(string $email, array $content): void
     {
         if (!$this->isAvailable()) {
             throw new ServiceUnavailableException('Email delivery is not configured', 30);
@@ -79,10 +83,25 @@ final class SmtpEmailSender implements EmailSenderInterface
             $mail->Timeout = 5;
             $mail->getSMTPInstance()->Timelimit = 8;
             $mail->CharSet = PHPMailer::CHARSET_UTF8;
+            $mail->Encoding = PHPMailer::ENCODING_QUOTED_PRINTABLE;
             $mail->setFrom((string) $this->config['from_address'], (string) $this->config['from_name']);
             $mail->addAddress($email);
-            $mail->Subject = $subject;
-            $mail->Body = $body;
+            $mail->isHTML(true);
+            $mail->Subject = $content['subject'];
+            $mail->Body = $content['html'];
+            $mail->AltBody = $content['text'];
+
+            if ($this->logoPath !== null) {
+                $mail->addEmbeddedImage(
+                    $this->logoPath,
+                    self::LOGO_CID,
+                    'gexusfilm-logo.png',
+                    'base64',
+                    'image/png',
+                    'inline',
+                );
+            }
+
             $mail->send();
         } catch (Throwable $exception) {
             error_log('Email delivery failed: ' . $exception::class);
