@@ -10,10 +10,12 @@ import { WATCH_TAB_ORDER_OPTIONS, normalizeWatchTabOrder } from "../utils/watchT
 import Header from "../components/Header";
 import Sidebar from "../components/Sidebar";
 import Footer from "../components/Footer";
+import { useAppReady } from "../utils/appReady";
 
 import "../styles/AccountPage.css";
 
 export default function ProfilePage() {
+  useAppReady();
   const { user, loading, clearUser } = useAuth();
   const { isMobile } = useSidebar();
   const navigate = useNavigate();

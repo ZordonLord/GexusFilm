@@ -13,6 +13,7 @@ import { WatchLaterProvider } from "./contexts/WatchLaterContext";
 import { SidebarProvider } from "./components/SidebarProvider";
 import PageMetadata from "./components/PageMetadata";
 import CookieConsent from "./components/CookieConsent";
+import PageSkeleton from "./components/PageSkeleton";
 
 const AdminPage = lazy(() => import("./pages/admin/AdminPage"));
 const SearchPage = lazy(() => import("./pages/SearchPage"));
@@ -47,14 +48,6 @@ function ScrollToTop() {
   useEffect(() => {
     window.scrollTo({ top: 0, left: 0, behavior: "auto" });
   }, [pathname]);
-
-  return null;
-}
-
-function RemoveSeoFallback() {
-  useEffect(() => {
-    document.getElementById("seo-fallback")?.remove();
-  }, []);
 
   return null;
 }
@@ -157,7 +150,6 @@ export default function App() {
     <BrowserRouter>
       <RouteMetadata />
       <ScrollToTop />
-      <RemoveSeoFallback />
       <AuthProvider>
         <FavoritesProvider>
           <WatchLaterProvider>
@@ -165,7 +157,7 @@ export default function App() {
             <a className="seo-content-skip-link" href="#main-content">
               Перейти к основной части страницы
             </a>
-            <Suspense fallback={<main className="loading-state" id="main-content" tabIndex="-1"><p role="status">Загрузка страницы…</p></main>}>
+            <Suspense fallback={<PageSkeleton />}>
               <Routes>
                 <Route path="/" element={<HomePage />} />
                 <Route path="/movies" element={<CatalogPage key="movies-catalog" movieOnly />} />
@@ -186,7 +178,7 @@ export default function App() {
                 <Route
                   path="/admin/*"
                   element={(
-                    <Suspense fallback={<main className="admin-page__loading" id="main-content"><p role="status">Загружаем админку…</p></main>}>
+                    <Suspense fallback={<PageSkeleton label="Загружаем админку…" />}>
                       <AdminPage />
                     </Suspense>
                   )}

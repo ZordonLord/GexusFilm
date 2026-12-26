@@ -20,6 +20,7 @@ import {
   getMediaYear,
 } from "../utils/media";
 import { getTmdbImageUrl } from "../utils/tmdbImage";
+import { useAppReady } from "../utils/appReady";
 
 import {
   getDiscoverMovies,
@@ -79,6 +80,8 @@ export default function HomePage() {
   const [error, setError] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
   const [heroIndex, setHeroIndex] = useState(0);
+
+  useAppReady(!loading);
 
   useEffect(() => {
     let cancelled = false;

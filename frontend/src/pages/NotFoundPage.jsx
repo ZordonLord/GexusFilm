@@ -2,8 +2,11 @@ import { Link } from "react-router-dom";
 
 import Header from "../components/Header";
 import Footer from "../components/Footer";
+import { useAppReady } from "../utils/appReady";
 
 export default function NotFoundPage() {
+  useAppReady();
+
   return (
     <div className="auth-page auth-page--not-found">
       <Header />

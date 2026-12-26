@@ -198,3 +198,17 @@ CREATE TABLE IF NOT EXISTS email_outbox (
 );
 CREATE INDEX IF NOT EXISTS email_outbox_due_idx
     ON email_outbox (status, available_at, id);
+
+CREATE TABLE IF NOT EXISTS remember_tokens (
+    selector VARCHAR(64) PRIMARY KEY,
+    validator_hash CHAR(64) NOT NULL,
+    user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    session_version INTEGER NOT NULL,
+    expires_at TIMESTAMPTZ NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    last_used_at TIMESTAMPTZ
+);
+CREATE INDEX IF NOT EXISTS remember_tokens_user_id_idx
+    ON remember_tokens (user_id);
+CREATE INDEX IF NOT EXISTS remember_tokens_expires_at_idx
+    ON remember_tokens (expires_at);

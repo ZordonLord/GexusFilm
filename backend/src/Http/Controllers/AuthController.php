@@ -75,7 +75,7 @@ final class AuthController
         $user = $this->auth->login($input);
         $sessionVersion = (int) ($user['session_version'] ?? 0);
         unset($user['session_version']);
-        $this->session->authenticate($user['id'], $sessionVersion);
+        $this->session->authenticate($user['id'], $sessionVersion, true);
 
         return ['user' => $user, 'csrf_token' => $this->session->csrfToken()];
     }

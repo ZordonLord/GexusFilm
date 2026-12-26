@@ -8,6 +8,7 @@ require_once __DIR__ . '/../src/config.php';
 use App\Database;
 use App\Infrastructure\Resilience\FileSingleflight;
 use App\Repository\AdminRepository;
+use App\Repository\RememberTokenRepository;
 
 const SINGLEFLIGHT_MAX_AGE_SECONDS = 3600;
 
@@ -41,7 +42,9 @@ foreach ($args as $arg) {
 }
 
 try {
-    $repository = new AdminRepository(Database::connect());
+    $pdo = Database::connect();
+    $repository = new AdminRepository($pdo);
+    $rememberTokens = new RememberTokenRepository($pdo);
     $protection = tmdb_protection_config();
     $singleflight = new FileSingleflight(
         $protection['coordination_directory'],
@@ -52,24 +55,28 @@ try {
     if ($dryRun) {
         $stats = $repository->cacheStats();
         $singleflightStale = $singleflight->pruneStaleFiles(SINGLEFLIGHT_MAX_AGE_SECONDS, true);
+        $rememberExpired = $rememberTokens->countExpired();
         fwrite(STDOUT, sprintf(
-            'cache-prune: dry-run, rows=%d, expired=%d, singleflight_stale=%d' . PHP_EOL,
+            'cache-prune: dry-run, rows=%d, expired=%d, singleflight_stale=%d, remember_expired=%d' . PHP_EOL,
             $stats['total_rows'],
             $stats['expired_rows'],
             $singleflightStale,
+            $rememberExpired,
         ));
         exit(0);
     }
 
     $deleted = $repository->purgeExpiredCacheBatches($batchSize);
     $singleflightDeleted = $singleflight->pruneStaleFiles(SINGLEFLIGHT_MAX_AGE_SECONDS);
+    $rememberDeleted = $rememberTokens->deleteExpired();
     $stats = $repository->cacheStats();
     fwrite(STDOUT, sprintf(
-        'cache-prune: deleted=%d, remaining=%d, expired=%d, singleflight_deleted=%d' . PHP_EOL,
+        'cache-prune: deleted=%d, remaining=%d, expired=%d, singleflight_deleted=%d, remember_deleted=%d' . PHP_EOL,
         $deleted,
         $stats['total_rows'],
         $stats['expired_rows'],
         $singleflightDeleted,
+        $rememberDeleted,
     ));
 } catch (Throwable $exception) {
     fwrite(STDERR, 'cache-prune failed: ' . $exception::class . PHP_EOL);

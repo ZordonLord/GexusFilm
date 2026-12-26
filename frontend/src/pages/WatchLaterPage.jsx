@@ -18,10 +18,12 @@ import {
   buildBookmarkListFilterOptions,
 } from "../utils/bookmarkLists";
 import { getMediaIdentityKey, getMediaTitle } from "../utils/media";
+import { useAppReady } from "../utils/appReady";
 
 import "../styles/UserMediaPage.css";
 
 export default function WatchLaterPage() {
+  useAppReady();
   const { user, loading: authLoading } = useAuth();
   const { isMobile } = useSidebar();
   const {

@@ -26,6 +26,7 @@ import {
   updateCatalogParams,
 } from "../utils/catalogFilters";
 import SearchQueryForm from "../components/SearchQueryForm";
+import { useAppReady } from "../utils/appReady";
 
 import "../styles/SearchPage.css";
 
@@ -43,6 +44,7 @@ function groupSearchResults(items) {
 }
 
 export default function SearchPage() {
+  useAppReady();
   const { isMobile } = useSidebar();
   const [searchParams, setSearchParams] = useSearchParams();
   const urlState = useMemo(() => parseCatalogParams(searchParams), [searchParams]);

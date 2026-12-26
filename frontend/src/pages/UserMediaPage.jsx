@@ -23,9 +23,11 @@ import GuestFavoritesPanel from "../components/GuestFavoritesPanel";
 import GuestFavoritesModal from "../components/GuestFavoritesModal";
 import { useSidebar } from "../components/SidebarContext";
 import { getMediaIdentityKey, getMediaTitle } from "../utils/media";
+import { useAppReady } from "../utils/appReady";
 import "../styles/UserMediaPage.css";
 
 export default function UserMediaPage({ kind }) {
+  useAppReady();
   const { user, loading: authLoading } = useAuth();
   const { isMobile } = useSidebar();
   const [items, setItems] = useState([]);

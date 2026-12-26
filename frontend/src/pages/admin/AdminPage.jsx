@@ -20,6 +20,7 @@ import AdminComments from "./AdminComments";
 import AdminDashboard from "./AdminDashboard";
 import AdminSystem from "./AdminSystem";
 import AdminUsers from "./AdminUsers";
+import { useAppReady } from "../../utils/appReady";
 
 import "../../styles/Admin.css";
 
@@ -66,6 +67,7 @@ function AdminGate({ title, children }) {
 }
 
 export default function AdminPage() {
+  useAppReady();
   const { user, loading, clearUser } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();

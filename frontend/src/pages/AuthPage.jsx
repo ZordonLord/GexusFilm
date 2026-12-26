@@ -5,10 +5,12 @@ import AuthForm from "../components/AuthForm";
 import Header from "../components/Header";
 import { useAuth } from "../contexts/useAuth";
 import { countGuestFavorites } from "../utils/guestFavorites";
+import { useAppReady } from "../utils/appReady";
 
 import "../styles/AuthPage.css";
 
 export default function AuthPage() {
+  useAppReady();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const initialMode = searchParams.get("mode") === "register" ? "register" : "login";

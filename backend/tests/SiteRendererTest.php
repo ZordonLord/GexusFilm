@@ -30,8 +30,14 @@ final class SiteRendererTest extends TestCase
         self::assertSame(1, preg_match_all('/<h1\b/i', $html));
         self::assertStringContainsString('Фильмы и сериалы: каталог, подборки и описания — GexusFilm', $html);
         self::assertStringContainsString('href="https://gexusfilm.net/"', $html);
-        self::assertStringContainsString('href="/movie/42-verified_movie">Verified movie</a>', $html);
-        self::assertStringContainsString('href="/tv/84-verified_tv_show">Verified TV show</a>', $html);
+        self::assertStringContainsString('href="/movie/42-verified_movie"', $html);
+        self::assertStringContainsString('class="seo-card__title">Verified movie</h3>', $html);
+        self::assertStringContainsString('href="/tv/84-verified_tv_show"', $html);
+        self::assertStringContainsString('class="seo-card__title">Verified TV show</h3>', $html);
+        self::assertStringContainsString('class="seo-header"', $html);
+        self::assertStringContainsString('src="/gexusfilm-logo-assets/gexusfilm-horizontal-400.png"', $html);
+        self::assertStringContainsString('class="seo-footer"', $html);
+        self::assertStringContainsString('href="/privacy"', $html);
         self::assertSame(1, substr_count($html, '<h1'));
         self::assertStringContainsString('content="index,follow,max-image-preview:large,max-snippet:-1"', $html);
         self::assertStringContainsString(
@@ -57,8 +63,9 @@ final class SiteRendererTest extends TestCase
         $html = $this->renderer->render('/movies', [], $loader);
 
         self::assertSame(1, $loaderCalls);
-        self::assertStringContainsString('<h1>Фильмы в каталоге GexusFilm</h1>', $html);
-        self::assertStringContainsString('href="/movie/42-matritsa_1999">Матрица</a>', $html);
+        self::assertStringContainsString('<h1 class="seo-hero__title">Фильмы в каталоге GexusFilm</h1>', $html);
+        self::assertStringContainsString('href="/movie/42-matritsa_1999"', $html);
+        self::assertStringContainsString('class="seo-card__title">Матрица</h3>', $html);
         self::assertStringContainsString('content="https://gexusfilm.net/movies"', $html);
         self::assertSame(200, http_response_code());
 
@@ -232,6 +239,39 @@ final class SiteRendererTest extends TestCase
         }
 
         self::assertSame(1, substr_count($this->renderer->render('/search?q=matrix', [], static fn (): array => []), '<meta name="description"'));
+    }
+
+    public function testCatalogCardsRenderPosterAndMetadataFromAvailableFields(): void
+    {
+        $html = $this->renderer->render('/movies', [], static fn (): array => ['results' => [[
+            'id' => 42,
+            'title' => 'Матрица',
+            'release_date' => '1999-03-31',
+            'poster_path' => '/matrix.jpg',
+            'vote_average' => 8.24,
+        ]]]);
+
+        self::assertStringContainsString(
+            '<img src="/tmdb-image/w342/matrix.jpg" alt="" width="342" height="513" fetchpriority="high" decoding="async">',
+            $html,
+        );
+        self::assertStringContainsString('1999 · Фильм · ★ 8.2', $html);
+        self::assertStringNotContainsString('poster_path', $html);
+    }
+
+    public function testNoindexTechnicalPageRendersStyledBootShell(): void
+    {
+        $html = $this->renderer->render('/search', ['q' => 'matrix'], static fn (): array => []);
+
+        self::assertSame(200, http_response_code());
+        self::assertStringContainsString('content="noindex,follow"', $html);
+        self::assertStringContainsString('class="seo-shell"', $html);
+        self::assertStringContainsString('class="seo-header"', $html);
+        self::assertStringContainsString('aria-busy="true"', $html);
+        self::assertStringContainsString('class="seo-boot" aria-hidden="true"', $html);
+        self::assertStringContainsString('class="seo-skeleton seo-skeleton--hero"', $html);
+        self::assertStringContainsString('role="status"', $html);
+        self::assertStringNotContainsString('<h1', $html);
     }
 
     public function testRobotsAndSitemapExposeOnlyCanonicalIndexableRoutes(): void

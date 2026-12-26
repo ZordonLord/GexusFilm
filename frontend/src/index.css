@@ -1,4 +1,5 @@
 @import "./styles/tokens.css";
+@import "./styles/initial-shell.css";
 
 .seo-content-skip-link {
   position: fixed;
@@ -18,27 +19,6 @@
 
 .seo-content-skip-link:focus {
   transform: translateY(0);
-}
-
-#seo-fallback {
-  max-width: 960px;
-  margin: 24px auto;
-  padding: 24px;
-  color: var(--c-text);
-  font: 16px/1.6 var(--font-ui);
-}
-
-#seo-fallback a {
-  color: var(--c-brand-hover);
-}
-
-#seo-fallback nav {
-  display: flex;
-  gap: 20px;
-}
-
-#seo-fallback ul {
-  padding-left: 24px;
 }
 
 .app-layout {

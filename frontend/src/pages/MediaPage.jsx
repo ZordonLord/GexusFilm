@@ -17,6 +17,8 @@ import { MediaFactsCard, MediaTagsCard, MediaWatchCard } from "../components/Med
 import DeferredSection from "../components/DeferredSection";
 import EpisodeProgress from "../components/EpisodeProgress";
 import MediaEpisodeCard from "../components/MediaEpisodeCard";
+import MediaPageSkeleton from "../components/MediaPageSkeleton";
+import { useAppReady } from "../utils/appReady";
 
 import "../styles/MediaPage.css";
 
@@ -51,6 +53,8 @@ export default function MediaPage() {
   const [media, setMedia] = useState(null);
   const [collection, setCollection] = useState(null);
   const [loading, setLoading] = useState(true);
+
+  useAppReady(!loading);
   const backdropUrl = getTmdbImageUrl(media?.backdrop_path, "w1280");
   const title = media?.title || media?.name || "Страница медиа";
   const year = (media?.release_date || media?.first_air_date || "").slice(0, 4);
@@ -149,8 +153,8 @@ export default function MediaPage() {
         <Header />
         <div className="media-page-shell__body">
           <Sidebar />
-          <main className="media-page-shell__main media-page-shell__main--state" id="main-content" tabIndex="-1">
-            <div className="media-loading">Загрузка...</div>
+          <main className="media-page-shell__main" id="main-content" tabIndex="-1" aria-busy="true">
+            <MediaPageSkeleton />
           </main>
         </div>
       </div>

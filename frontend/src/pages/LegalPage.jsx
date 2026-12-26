@@ -3,11 +3,13 @@ import { Link } from "react-router-dom";
 import Header from "../components/Header";
 import Footer from "../components/Footer";
 import { CONTACT_EMAIL, LEGAL_NAV, LEGAL_PAGES } from "../utils/legalContent";
+import { useAppReady } from "../utils/appReady";
 
 import "../styles/LegalPage.css";
 
 export default function LegalPage({ kind }) {
   const page = LEGAL_PAGES[kind];
+  useAppReady();
 
   if (!page) {
     return null;

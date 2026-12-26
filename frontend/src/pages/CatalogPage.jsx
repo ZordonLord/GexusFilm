@@ -31,6 +31,7 @@ import {
   updateCatalogParams,
 } from "../utils/catalogFilters";
 import { getCountryName } from "../utils/countries";
+import { useAppReady } from "../utils/appReady";
 
 import "../styles/CatalogPage.css";
 
@@ -113,6 +114,8 @@ export default function CatalogPage({ movieOnly = false, tvOnly = false }) {
   const [totalPages, setTotalPages] = useState(1);
   const [reloadKey, setReloadKey] = useState(0);
   const [filtersOpen, setFiltersOpen] = useState(false);
+
+  useAppReady(!loading);
   const [draftFilters, setDraftFilters] = useState(() => getFilterDraft({
     type: catalogType,
     sortBy: CATALOG_DEFAULT_SORT,

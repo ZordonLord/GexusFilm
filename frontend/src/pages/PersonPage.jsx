@@ -5,11 +5,13 @@ import Header from "../components/Header";
 import Sidebar from "../components/Sidebar";
 import Footer from "../components/Footer";
 import MediaCard from "../components/MediaCard";
+import MediaPageSkeleton from "../components/MediaPageSkeleton";
 import PageMetadata from "../components/PageMetadata";
 import { getPerson } from "../services/api";
 import { getDepartmentLabel } from "../utils/person";
 import { getTmdbImageSrcSet, getTmdbImageUrl } from "../utils/tmdbImage";
 import { DEFAULT_SOCIAL_IMAGE } from "../utils/brandAssets";
+import { useAppReady } from "../utils/appReady";
 
 import "../styles/PersonPage.css";
 
@@ -90,6 +92,8 @@ export default function PersonPage() {
   const [biographyExpanded, setBiographyExpanded] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
 
+  useAppReady(!loading);
+
   useEffect(() => {
     let active = true;
 
@@ -162,8 +166,8 @@ export default function PersonPage() {
         <Header />
         <div className="media-page-shell__body">
           <Sidebar />
-          <main className="media-page-shell__main media-page-shell__main--state" id="main-content" tabIndex="-1">
-            <div className="media-loading">Загрузка профиля...</div>
+          <main className="media-page-shell__main" id="main-content" tabIndex="-1" aria-busy="true">
+            <MediaPageSkeleton label="Загрузка профиля…" />
           </main>
         </div>
       </div>

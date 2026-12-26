@@ -189,7 +189,8 @@ final class SiteRenderer
                 }
 
                 $results = is_array($data['results'] ?? null) ? $data['results'] : [];
-                $feeds[] = '<section><h2>' . $this->escape($title) . '</h2>'
+                $feeds[] = '<section class="seo-section"><div class="seo-section__head"><h2>'
+                    . $this->escape($title) . '</h2></div>'
                     . $this->renderMediaList($results) . '</section>';
             }
 
@@ -240,8 +241,11 @@ final class SiteRenderer
                 'canonical' => self::SITE_URL . $path,
                 'type' => 'website',
                 'image' => self::SITE_URL . self::DEFAULT_IMAGE_PATH,
-            ], '<main><section><h1>' . $this->escape($page['heading']) . '</h1><p>'
-                . $this->escape($page['description']) . '</p></section></main>', 200];
+            ], $this->renderShell(
+                '<main class="seo-main" id="seo-content"><article class="seo-prose"><h1>'
+                . $this->escape($page['heading']) . '</h1><p>'
+                . $this->escape($page['description']) . '</p></article></main>',
+            ), 200];
         }
 
         if (
@@ -255,7 +259,7 @@ final class SiteRenderer
                 'robots' => 'noindex,follow',
                 'type' => 'website',
                 'image' => self::SITE_URL . self::DEFAULT_IMAGE_PATH,
-            ], '', 200];
+            ], $this->renderBootShell(), 200];
         }
 
         if ($path === '/movie' || $path === '/tv') {
@@ -299,8 +303,8 @@ final class SiteRenderer
                 ? self::SITE_URL . '/tmdb-image/w500/' . substr($imagePath, 1)
                 : self::SITE_URL . self::DEFAULT_IMAGE_PATH;
             $canonical = self::SITE_URL . '/person/' . $id;
-            $content = $this->renderNavigation()
-                . '<main id="seo-content"><article><h1>' . $this->escape($name) . '</h1>';
+            $content = '<main class="seo-main" id="seo-content"><article class="seo-prose"><h1>'
+                . $this->escape($name) . '</h1>';
 
             if ($department !== '') {
                 $content .= '<p>' . $this->escape($department) . '</p>';
@@ -331,7 +335,7 @@ final class SiteRenderer
                     'image' => $image,
                     'description' => $description,
                 ]],
-            ], $content, 200];
+            ], $this->renderShell($content), 200];
         }
 
         if (preg_match('#^/(movie|tv)/([^/]+)$#', $path, $matches) === 1) {
@@ -445,34 +449,56 @@ final class SiteRenderer
                     $schema['numberOfEpisodes'] = (int) $media['number_of_episodes'];
                 }
             }
-            $content = $this->renderNavigation()
-                . '<main id="seo-content"><article><h1>' . $this->escape($title)
+            $posterUrl = preg_match('#^/[A-Za-z0-9_-]+\.(?:jpe?g|png|webp)$#i', $imagePath) === 1
+                ? '/tmdb-image/w342/' . substr($imagePath, 1)
+                : (preg_match('#^/[A-Za-z0-9_-]+\.(?:jpe?g|png|webp)$#i', $backdropPath) === 1
+                    ? '/tmdb-image/w780/' . substr($backdropPath, 1)
+                    : '');
+            $content = '<main class="seo-main" id="seo-content"><article class="seo-media">'
+                . '<div class="seo-media__poster">'
+                . ($posterUrl !== ''
+                    ? '<img src="' . $this->escape($posterUrl) . '" alt="Постер: '
+                        . $this->escape($title) . '" width="342" height="513" fetchpriority="high" decoding="async">'
+                    : '')
+                . '</div><div class="seo-media__body">'
+                . '<p class="seo-hero__eyebrow">' . $mediaType
+                . ($year !== '' ? ' · ' . $this->escape($year) : '') . '</p>'
+                . '<h1 class="seo-media__title">' . $this->escape($title)
                 . ($year !== '' ? ' (' . $this->escape($year) . ')' : '')
-                . '</h1>';
-            $content .= '<p>' . $mediaType
+                . '</h1>'
+                . '<p class="seo-media__meta">' . $mediaType
                 . ($year !== '' ? ' · ' . $this->escape($year) : '') . '</p>';
 
             if ($originalTitle !== '' && $originalTitle !== $title) {
-                $content .= '<p>Оригинальное название: ' . $this->escape($originalTitle) . '</p>';
+                $content .= '<p class="seo-media__meta">Оригинальное название: '
+                    . $this->escape($originalTitle) . '</p>';
             }
 
+            $metaRows = '';
             if ($rating > 0) {
-                $content .= '<p>Рейтинг TMDB: ' . $this->escape(number_format($rating, 1, '.', ''))
-                    . ($votes > 0 ? ' (' . $votes . ' голосов)' : '') . '</p>';
+                $metaRows .= '<div><dt>Рейтинг TMDB</dt><dd>'
+                    . $this->escape(number_format($rating, 1, '.', ''))
+                    . ($votes > 0 ? ' (' . $votes . ' голосов)' : '') . '</dd></div>';
             }
             if ($genreNames !== []) {
-                $content .= '<p>Жанры: ' . $this->escape(implode(', ', $genreNames)) . '</p>';
+                $metaRows .= '<div><dt>Жанры</dt><dd>' . $this->escape(implode(', ', $genreNames)) . '</dd></div>';
             }
             if ($runtimeMinutes > 0) {
-                $content .= '<p>Продолжительность: ' . $runtimeMinutes . ' мин</p>';
+                $metaRows .= '<div><dt>Продолжительность</dt><dd>' . $runtimeMinutes . ' мин</dd></div>';
             }
             if ($type === 'tv') {
                 $seasons = (int) ($media['number_of_seasons'] ?? 0);
                 $episodes = (int) ($media['number_of_episodes'] ?? 0);
                 if ($seasons > 0 || $episodes > 0) {
-                    $content .= '<p>Сезонов: ' . $seasons . ', эпизодов: ' . $episodes . '</p>';
+                    $metaRows .= '<div><dt>Сезоны и эпизоды</dt><dd>Сезонов: ' . $seasons
+                        . ', эпизодов: ' . $episodes . '</dd></div>';
                 }
             }
+            if ($metaRows !== '') {
+                $content .= '<dl class="seo-meta-list">' . $metaRows . '</dl>';
+            }
+
+            $content .= '<div class="seo-prose">';
             if ($directors !== []) {
                 $content .= '<h2>Режиссёр</h2><p>' . $this->escape(implode(', ', array_column($directors, 'name'))) . '</p>';
             }
@@ -489,7 +515,7 @@ final class SiteRenderer
             }
             $content .= '<h2>Описание</h2><p>'
                 . $this->escape($overview !== '' ? $overview : 'Описание пока недоступно.')
-                . '</p></article></main>';
+                . '</p></div></div></article></main>';
 
             return [[
                 'title' => $this->truncate(
@@ -504,7 +530,7 @@ final class SiteRenderer
                 'image' => $image,
                 'canonical' => $canonical,
                 'schema' => [$schema],
-            ], $content, 200];
+            ], $this->renderShell($content), 200];
         }
 
         return $this->errorPage(
@@ -517,28 +543,75 @@ final class SiteRenderer
 
     private function renderHomeContent(array $feeds): string
     {
-        return $this->renderNavigation()
-            . '<main id="seo-content"><h1>Фильмы и сериалы: каталог, подборки и описания — GexusFilm</h1>'
-            . '<p>Находите фильмы и сериалы по жанрам и подборкам. Знакомьтесь с описаниями, рейтингами и датами выхода.</p>'
+        $content = '<main class="seo-main" id="seo-content">'
+            . '<section class="seo-hero"><p class="seo-hero__eyebrow">GexusFilm — каталог</p>'
+            . '<h1 class="seo-hero__title">Фильмы и сериалы: каталог, подборки и описания — GexusFilm</h1>'
+            . '<p class="seo-hero__lead">Находите фильмы и сериалы по жанрам и подборкам. '
+            . 'Знакомьтесь с описаниями, рейтингами и датами выхода.</p></section>'
             . implode('', $feeds)
-            . '<p><a href="/movies">Перейти к каталогу фильмов</a></p>'
-            . '<p><a href="/tv">Перейти к каталогу сериалов</a></p></main>';
+            . '<section class="seo-section"><p><a href="/movies">Перейти к каталогу фильмов</a></p>'
+            . '<p><a href="/tv">Перейти к каталогу сериалов</a></p></section></main>';
+
+        return $this->renderShell($content);
     }
 
     private function renderCatalogContent(string $title, string $label, array $items): string
     {
-        return $this->renderNavigation()
-            . '<main id="seo-content"><h1>' . $this->escape($title) . ' в каталоге GexusFilm</h1>'
-            . '<p>Ищите ' . $label . ' по жанрам и знакомьтесь с описаниями, рейтингами и датами выхода.</p>'
+        $content = '<main class="seo-main" id="seo-content">'
+            . '<section class="seo-hero"><p class="seo-hero__eyebrow">Каталог GexusFilm</p>'
+            . '<h1 class="seo-hero__title">' . $this->escape($title) . ' в каталоге GexusFilm</h1>'
+            . '<p class="seo-hero__lead">Ищите ' . $label
+            . ' по жанрам и знакомьтесь с описаниями, рейтингами и датами выхода.</p></section>'
             . $this->renderMediaList($items)
             . '</main>';
+
+        return $this->renderShell($content);
     }
 
-    private function renderNavigation(): string
+    private function renderShell(string $content): string
     {
-        return '<header><a href="/" aria-label="GexusFilm — главная">GexusFilm</a><nav aria-label="Основная навигация">'
-            . '<a href="/movies">Фильмы</a> <a href="/tv">Сериалы</a>'
-            . '</nav></header>';
+        return '<div class="seo-shell">' . $this->renderHeader() . $content . $this->renderFooter() . '</div>';
+    }
+
+    private function renderHeader(): string
+    {
+        return '<header class="seo-header"><div class="seo-header__inner">'
+            . '<a class="seo-logo" href="/" aria-label="GexusFilm — главная">'
+            . '<img src="/gexusfilm-logo-assets/gexusfilm-horizontal-400.png" '
+            . 'srcset="/gexusfilm-logo-assets/gexusfilm-horizontal-400.png 400w, '
+            . '/gexusfilm-logo-assets/gexusfilm-horizontal-600.png 600w, '
+            . '/gexusfilm-logo-assets/gexusfilm-horizontal-800.png 800w" '
+            . 'sizes="(max-width: 767px) 140px, 200px" width="400" height="128" alt="GexusFilm" '
+            . 'decoding="async"></a>'
+            . '<nav class="seo-nav" aria-label="Основная навигация">'
+            . '<a href="/movies">Фильмы</a><a href="/tv">Сериалы</a>'
+            . '<a href="/discover">Подборки</a><a href="/search?type=person">Люди</a>'
+            . '</nav></div></header>';
+    }
+
+    private function renderFooter(): string
+    {
+        return '<footer class="seo-footer"><div class="seo-footer__inner">'
+            . '<p>GexusFilm — каталог фильмов и сериалов. Данные и изображения предоставлены TMDB.</p>'
+            . '<nav aria-label="Правовая информация">'
+            . '<a href="/privacy">Политика конфиденциальности</a>'
+            . '<a href="/terms">Пользовательское соглашение</a>'
+            . '<a href="/copyright">Правообладателям</a>'
+            . '<a href="/contacts">Контакты</a></nav></div></footer>';
+    }
+
+    private function renderBootShell(): string
+    {
+        $cards = str_repeat('<div class="seo-skeleton seo-skeleton--card"></div>', 12);
+        $content = '<main class="seo-main" id="seo-content" aria-busy="true">'
+            . '<span class="seo-boot__status" role="status">Загрузка страницы…</span>'
+            . '<div class="seo-boot" aria-hidden="true">'
+            . '<div class="seo-skeleton seo-skeleton--hero"></div>'
+            . '<div class="seo-skeleton seo-skeleton--filter"></div>'
+            . '<div class="seo-skeleton seo-skeleton--line"></div>'
+            . '<div class="seo-grid">' . $cards . '</div></div></main>';
+
+        return $this->renderShell($content);
     }
 
     private function renderMediaList(array $items): string
@@ -547,7 +620,8 @@ final class SiteRenderer
             return '';
         }
 
-        $html = '<ul>';
+        $cards = '';
+        $index = 0;
         foreach (array_slice($items, 0, 20) as $item) {
             $id = filter_var($item['id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
             $type = ($item['media_type'] ?? '') === 'tv' || (isset($item['name']) && !isset($item['title']))
@@ -560,13 +634,37 @@ final class SiteRenderer
 
             $releaseDate = (string) ($item['release_date'] ?? $item['first_air_date'] ?? '');
             $year = preg_match('/^\d{4}/', $releaseDate) === 1 ? substr($releaseDate, 0, 4) : '';
-            $html .= '<li><a href="' . $this->escape($this->mediaUrl($type, $id, $item)) . '">'
-                . $this->escape($title) . '</a>'
-                . ($year !== '' ? ' <span>' . $this->escape($year) . '</span>' : '')
-                . '</li>';
+            $rating = (float) ($item['vote_average'] ?? 0);
+            $meta = array_values(array_filter([
+                $year,
+                $type === 'tv' ? 'Сериал' : 'Фильм',
+                $rating > 0 ? '★ ' . number_format($rating, 1, '.', '') : '',
+            ], static fn (string $part): bool => $part !== ''));
+            $posterPath = (string) ($item['poster_path'] ?? '');
+            $posterUrl = preg_match('#^/[A-Za-z0-9_-]+\.(?:jpe?g|png|webp)$#i', $posterPath) === 1
+                ? '/tmdb-image/w342/' . substr($posterPath, 1)
+                : '';
+            $imageLoading = $index < 4
+                ? ' fetchpriority="high" decoding="async"'
+                : ' loading="lazy" decoding="async"';
+
+            $cards .= '<article class="seo-card"><a class="seo-card__link" href="'
+                . $this->escape($this->mediaUrl($type, $id, $item)) . '">'
+                . '<div class="seo-card__poster">'
+                . ($posterUrl !== ''
+                    ? '<img src="' . $this->escape($posterUrl) . '" alt="" width="342" height="513"'
+                        . $imageLoading . '>'
+                    : '')
+                . '</div><div class="seo-card__body"><h3 class="seo-card__title">'
+                . $this->escape($title) . '</h3>'
+                . ($meta !== []
+                    ? '<p class="seo-card__meta">' . $this->escape(implode(' · ', $meta)) . '</p>'
+                    : '')
+                . '</div></a></article>';
+            $index++;
         }
 
-        return $html . '</ul>';
+        return $cards === '' ? '' : '<div class="seo-grid">' . $cards . '</div>';
     }
 
     private function renderPersonCredits(array $person): string
@@ -716,7 +814,10 @@ final class SiteRenderer
             'robots' => 'noindex,nofollow',
             'type' => 'website',
             'image' => self::SITE_URL . self::DEFAULT_IMAGE_PATH,
-        ], '<main id="seo-content"><h1>' . $this->escape($heading) . '</h1></main>', $status];
+        ], $this->renderShell(
+            '<main class="seo-main" id="seo-content"><article class="seo-prose"><h1>'
+            . $this->escape($heading) . '</h1></article></main>',
+        ), $status];
     }
 
     private function renderHead(array $metadata): string

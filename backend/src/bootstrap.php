@@ -24,6 +24,7 @@ use App\Repository\UserRepository;
 use App\Repository\EmailVerificationRepository;
 use App\Repository\PasswordResetRepository;
 use App\Repository\EmailOutboxRepository;
+use App\Repository\RememberTokenRepository;
 use App\Repository\UserMediaRepository;
 use App\Repository\CommentRepository;
 use App\Service\CommentSanitizer;
@@ -191,7 +192,7 @@ function auth_controller(): AuthController
             $turnstile,
             app_environment() !== 'development',
         ),
-        new AuthSession($users),
+        new AuthSession($users, new RememberTokenRepository($pdo)),
     );
 
     return $controller;
@@ -206,9 +207,10 @@ function user_media_controller(): UserMediaController
     }
 
     $pdo = Database::connect();
+    $users = new UserRepository($pdo);
     $controller = new UserMediaController(
         new UserMediaService(new UserMediaRepository($pdo)),
-        new AuthSession(new UserRepository($pdo)),
+        new AuthSession($users, new RememberTokenRepository($pdo)),
     );
 
     return $controller;
@@ -260,7 +262,7 @@ function comment_controller(): CommentController
             $turnstile,
             $captchaRequired,
         ),
-        new AuthSession($users),
+        new AuthSession($users, new RememberTokenRepository($pdo)),
     );
 
     return $controller;
@@ -279,11 +281,12 @@ function admin_pdo(): PDO
 
 function admin_guard(): AdminGuard
 {
-    $users = new UserRepository(admin_pdo());
+    $pdo = admin_pdo();
+    $users = new UserRepository($pdo);
 
     return new AdminGuard(
-        new AuthSession($users),
-        new AdminRepository(admin_pdo()),
+        new AuthSession($users, new RememberTokenRepository($pdo)),
+        new AdminRepository($pdo),
         $users,
     );
 }
