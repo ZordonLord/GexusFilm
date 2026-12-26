@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Infrastructure\Resilience;
 
+use App\Exception\UpstreamDataException;
 use App\Exception\UpstreamException;
 use App\Service\ContentSourceInterface;
 use Closure;
@@ -163,7 +164,7 @@ final class ProtectedContentSource implements ContentSourceInterface
 
                 return $result;
             } catch (Throwable $exception) {
-                if ($exception instanceof UpstreamException) {
+                if ($exception instanceof UpstreamException && !$exception instanceof UpstreamDataException) {
                     $this->circuitBreaker->recordFailure();
                 }
 

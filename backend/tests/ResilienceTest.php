@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests;
 
 use App\Exception\ServiceUnavailableException;
+use App\Exception\UpstreamDataException;
 use App\Exception\UpstreamException;
 use App\Exception\UpstreamTimeoutException;
 use App\Exception\NotFoundException;
@@ -161,6 +162,31 @@ final class ResilienceTest extends TestCase
 
         self::assertSame(42, $protected->getMovie(42)['id']);
         self::assertSame(42, $protected->getMovie(42)['id']);
+        self::assertSame(900, $protected->getMovieCollection(900)['id']);
+        $this->removeDirectory($directory);
+    }
+
+    public function testCircuitBreakerIgnoresUpstreamDataErrors(): void
+    {
+        $directory = $this->temporaryDirectory();
+        $source = $this->createMock(\App\Service\ContentSourceInterface::class);
+        $source->method('getMovie')->willThrowException(new UpstreamDataException('invalid json'));
+        $source->method('getMovieCollection')->willReturn(['id' => 900]);
+        $protected = new ProtectedContentSource(
+            $source,
+            new FileSingleflight($directory, 100, 10),
+            new FileRequestLimiter($directory, 10, 1, 100),
+            new CircuitBreaker($directory, 2, 10),
+        );
+
+        for ($attempt = 0; $attempt < 4; $attempt++) {
+            try {
+                $protected->getMovie(42);
+                self::fail('Expected UpstreamDataException');
+            } catch (UpstreamDataException) {
+            }
+        }
+
         self::assertSame(900, $protected->getMovieCollection(900)['id']);
         $this->removeDirectory($directory);
     }

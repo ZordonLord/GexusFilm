@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App;
 
 use App\Service\ContentSourceInterface;
+use App\Exception\UpstreamDataException;
 use App\Exception\UpstreamException;
 use App\Exception\UpstreamTimeoutException;
 use JsonException;
@@ -79,11 +80,11 @@ class TmdbClient implements ContentSourceInterface
         try {
             $data = json_decode($response, true, 512, JSON_THROW_ON_ERROR);
         } catch (JsonException $exception) {
-            throw new UpstreamException('TMDB returned invalid data.', 0, $exception);
+            throw new UpstreamDataException('TMDB returned invalid data.', 0, $exception);
         }
 
         if (!is_array($data)) {
-            throw new UpstreamException('TMDB response has an invalid structure.');
+            throw new UpstreamDataException('TMDB response has an invalid structure.');
         }
 
         return $data;
