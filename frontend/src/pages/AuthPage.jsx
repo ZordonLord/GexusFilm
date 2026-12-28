@@ -7,8 +7,6 @@ import { useAuth } from "../contexts/useAuth";
 import { countGuestFavorites } from "../utils/guestFavorites";
 import { useAppReady } from "../utils/appReady";
 
-import "../styles/AuthPage.css";
-
 export default function AuthPage() {
   useAppReady();
   const navigate = useNavigate();

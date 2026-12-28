@@ -237,6 +237,7 @@ test.describe("media details", () => {
     await page.getByRole("button", { name: "Оценить на 5 из 5" }).click();
 
     await expect(page.getByRole("heading", { name: "С возвращением" })).toBeVisible();
+    await expect(page.locator("#auth-email")).toHaveCSS("min-height", "48px");
 
     expectNoPageErrors(errors);
   });

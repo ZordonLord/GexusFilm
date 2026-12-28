@@ -13,6 +13,9 @@ import {
 } from "../services/api";
 import { useAuth } from "../contexts/useAuth";
 
+// Стили общие для страницы /auth и модалки: импорт из формы не теряет CSS в lazy-чанке модалки.
+import "../styles/AuthPage.css";
+
 const AUTH_STEPS = ["form", "verify", "resend", "forgot", "reset"];
 
 export default function AuthForm({
