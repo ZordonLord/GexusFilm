@@ -68,12 +68,24 @@ test("every source uses HTTPS and a unique id", () => {
   assert.ok(links.every((link) => link.href.startsWith("https://")));
 });
 
-test("every source has a local logo file", () => {
+test("every source has a local logo file or a monogram fallback", () => {
   const links = [...getWatchSearchLinks(movie, "movie"), ...getLegalCatalogLinks(movie, "movie")];
 
   for (const link of links) {
-    assert.ok(link.logo, `${link.id} has no logo path`);
-    const logoPath = path.join(publicDir, link.logo.replace(/^\//, ""));
-    assert.ok(existsSync(logoPath), `${link.id} logo is missing: ${logoPath}`);
+    if (link.logo) {
+      const logoPath = path.join(publicDir, link.logo.replace(/^\//, ""));
+      assert.ok(existsSync(logoPath), `${link.id} logo is missing: ${logoPath}`);
+    } else {
+      assert.ok(link.monogram, `${link.id} has neither logo nor monogram`);
+    }
+  }
+});
+
+test("expands the legal catalog list with Russian streaming services", () => {
+  const links = getLegalCatalogLinks(movie, "movie");
+  const ids = new Set(links.map((link) => link.id));
+
+  for (const id of ["amediateka", "viju", "tvoe", "movix", "smotreshka", "tricolor", "kino1tv"]) {
+    assert.ok(ids.has(id), `missing source: ${id}`);
   }
 });

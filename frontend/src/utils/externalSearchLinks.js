@@ -21,6 +21,13 @@ const SOURCE_LOGOS = {
   kion: "/logos/kion.png",
   start: "/logos/start.png",
   premier: "/logos/premier.png",
+  amediateka: "/logos/amediateka.png",
+  viju: "/logos/viju.png",
+  tvoe: "/logos/tvoe.png",
+  movix: "/logos/movix.png",
+  smotreshka: "/logos/smotreshka.png",
+  tricolor: "/logos/tricolor.png",
+  kino1tv: "/logos/kino1tv.png",
 };
 
 // Порядок источников задаёт визуальную иерархию: сначала видео, затем веб-поиск.
@@ -147,7 +154,7 @@ const LEGAL_CATALOG_SOURCES = [
   },
   {
     id: "kion",
-    label: "Kion",
+    label: "KION",
     description: "Онлайн-кинотеатр",
     monogram: "K",
     accent: "#ff5a1f",
@@ -156,7 +163,7 @@ const LEGAL_CATALOG_SOURCES = [
   },
   {
     id: "start",
-    label: "Start",
+    label: "START",
     description: "Онлайн-кинотеатр",
     monogram: "S",
     accent: "#00b3ff",
@@ -165,11 +172,74 @@ const LEGAL_CATALOG_SOURCES = [
   },
   {
     id: "premier",
-    label: "Premier",
+    label: "PREMIER",
     description: "Онлайн-кинотеатр",
     monogram: "P",
     accent: "#ff2d55",
     baseUrl: "https://premier.one/search",
+    queryParam: "query",
+  },
+  {
+    id: "amediateka",
+    label: "Амедиатека",
+    description: "Онлайн-кинотеатр",
+    monogram: "A",
+    accent: "#7c3aed",
+    baseUrl: "https://www.amediateka.ru/search",
+    queryParam: "query",
+  },
+  {
+    id: "viju",
+    label: "viju",
+    description: "Онлайн-кинотеатр",
+    monogram: "V",
+    accent: "#6d28d9",
+    baseUrl: "https://viju.ru/search/",
+    queryParam: "q",
+  },
+  {
+    id: "tvoe",
+    label: "TVOЁ",
+    description: "Онлайн-кинотеатр",
+    monogram: "T",
+    accent: "#00a3ff",
+    baseUrl: "https://tvoe.live/search",
+    queryParam: "query",
+  },
+  {
+    id: "movix",
+    label: "Movix",
+    description: "Онлайн-кинотеатр",
+    monogram: "M",
+    accent: "#e11d48",
+    baseUrl: "https://movix.ru/search/",
+    queryParam: "q",
+  },
+  {
+    id: "smotreshka",
+    label: "Смотрёшка",
+    description: "Онлайн-кинотеатр",
+    monogram: "С",
+    accent: "#14b8a6",
+    baseUrl: "https://smotreshka.tv/search",
+    queryParam: "query",
+  },
+  {
+    id: "tricolor",
+    label: "Триколор Кино и ТВ",
+    description: "Онлайн-кинотеатр",
+    monogram: "Т",
+    accent: "#1d4ed8",
+    baseUrl: "https://kino.tricolor.ru/search",
+    queryParam: "query",
+  },
+  {
+    id: "kino1tv",
+    label: "КИНО1ТВ",
+    description: "Онлайн-кинотеатр",
+    monogram: "1ТВ",
+    accent: "#e11d48",
+    baseUrl: "https://kino.1tv.ru/search",
     queryParam: "query",
   },
 ];
@@ -214,6 +284,13 @@ function buildLinks(sources, media, mediaType, mode) {
     ...source,
     logo: SOURCE_LOGOS[source.id] || null,
     href: buildSearchUrl(source, query),
+  }));
+}
+
+export function getCatalogSources() {
+  return LEGAL_CATALOG_SOURCES.map((source) => ({
+    ...source,
+    logo: SOURCE_LOGOS[source.id] || null,
   }));
 }
 

@@ -14,6 +14,9 @@ use App\Http\Controllers\MovieController;
 use App\Http\Controllers\TvController;
 use App\Http\Controllers\PersonController;
 use App\Repository\MovieRepository;
+use App\Repository\WatchAvailabilityRepository;
+use App\Service\WatchAvailabilityService;
+use App\Http\Controllers\WatchAvailabilityController;
 use App\Service\RateLimitCheckerInterface;
 use App\Service\SearchService;
 use App\Repository\SearchRepository;
@@ -120,6 +123,33 @@ function tv_service(): TvService
 function tv_controller(): TvController
 {
     return new TvController(tv_service());
+}
+
+function watch_availability_repository(): ?WatchAvailabilityRepository
+{
+    try {
+        return new WatchAvailabilityRepository(Database::connect());
+    } catch (Throwable $exception) {
+        error_log('Watch availability database unavailable: ' . $exception->getMessage());
+
+        return null;
+    }
+}
+
+function watch_availability_service(): WatchAvailabilityService
+{
+    $config = watch_availability_config();
+
+    return new WatchAvailabilityService(
+        watch_availability_repository(),
+        $config['enabled_providers'],
+        $config['max_pending'],
+    );
+}
+
+function watch_availability_controller(): WatchAvailabilityController
+{
+    return new WatchAvailabilityController(watch_availability_service());
 }
 
 function person_service(): PersonService

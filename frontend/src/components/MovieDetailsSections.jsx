@@ -2,18 +2,10 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { getMediaId, getMediaTitle } from "../utils/media";
 import { getFranchiseParts, getCollectionPosition } from "../utils/movieCollection";
-import { getTmdbWatchLink } from "../utils/tmdbWatchLink";
 import { getTmdbImageUrl } from "../utils/tmdbImage";
-import { getLegalCatalogLinks } from "../utils/externalSearchLinks";
-import { getWatchTabSequence } from "../utils/watchTabOrder";
-import { useAuth } from "../contexts/useAuth";
 import MediaCard from "./MediaCard";
-import MediaSearchLinks from "./MediaSearchLinks";
-import SourceLinkCard from "./SourceLinkCard";
 
 import "../styles/MovieDetailsSections.css";
-
-const PROVIDER_TYPE_ORDER = ["flatrate", "free", "ads", "rent", "buy"];
 
 function Section({ title, children, className = "", id, collapsible = false }) {
   const [isDesktop, setIsDesktop] = useState(() => (
@@ -364,209 +356,6 @@ function GallerySection({ images, mediaType }) {
   );
 }
 
-function getUniqueProviders(region) {
-  const providers = [];
-  const seen = new Set();
-
-  for (const type of PROVIDER_TYPE_ORDER) {
-    for (const provider of Array.isArray(region?.[type]) ? region[type] : []) {
-      const key = String(provider.provider_id ?? provider.provider_name ?? "");
-      if (!key || !provider.provider_name || seen.has(key)) continue;
-      seen.add(key);
-      providers.push(provider);
-    }
-  }
-
-  return providers;
-}
-
-function ProviderCard({ provider, link }) {
-  const logo = getTmdbImageUrl(provider.logo_path, "w92");
-  const icon = logo
-    ? <img src={logo} alt="" width="36" height="36" loading="lazy" />
-    : provider.provider_name.slice(0, 2).toUpperCase();
-
-  if (!link) {
-    return (
-      <div className="source-link source-link--compact source-link--static">
-        <span className="source-link__icon" aria-hidden="true">{icon}</span>
-        <span className="source-link__body">
-          <strong>{provider.provider_name}</strong>
-        </span>
-      </div>
-    );
-  }
-
-  return (
-    <SourceLinkCard
-      href={link}
-      label={provider.provider_name}
-      icon={icon}
-      compact
-      ariaLabel={`${provider.provider_name} — открыть варианты просмотра на TMDB в новой вкладке`}
-    />
-  );
-}
-
-function ProviderList({ providers, regionName, link }) {
-  return (
-    <div className="movie-details__watch-region">
-      <div className="movie-details__watch-region-heading">
-        <h3>{regionName}</h3>
-        {link && (
-          <a href={link} target="_blank" rel="noopener noreferrer">
-            Все варианты <span aria-hidden="true">↗</span>
-          </a>
-        )}
-      </div>
-      {providers.length > 0 ? (
-        <>
-          <ul className="source-link-grid">
-            {providers.map((provider) => (
-              <li key={provider.provider_id ?? provider.provider_name}>
-                <ProviderCard provider={provider} link={link} />
-              </li>
-            ))}
-          </ul>
-          <p className="movie-details__attribution">
-            Данные о доступности предоставлены JustWatch.
-            {link ? " Ссылки открываются на TMDB." : ""}
-          </p>
-        </>
-      ) : (
-        <p className="movie-details__muted">Данные о доступности пока не указаны в TMDB.</p>
-      )}
-    </div>
-  );
-}
-
-function LegalCatalogSection({ media, mediaType }) {
-  const links = getLegalCatalogLinks(media, mediaType);
-  if (links.length === 0) return null;
-
-  return (
-    <div className="movie-details__catalog-search">
-      <div className="movie-details__watch-region-heading">
-        <h3>Поиск в легальных каталогах</h3>
-      </div>
-      <p className="movie-details__catalog-hint">
-        Проверьте, есть ли {mediaType === "tv" ? "сериал" : "фильм"} в каталоге онлайн-кинотеатра.
-      </p>
-      <ul className="source-link-grid">
-        {links.map((link) => (
-          <li key={link.id}>
-            <SourceLinkCard
-              href={link.href}
-              label={link.label}
-              description={link.description}
-              icon={link.monogram}
-              logoSrc={link.logo}
-              accent={link.accent}
-              ariaLabel={`${link.label} — искать в каталоге в новой вкладке`}
-            />
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
-function WatchSection({ media, mediaType }) {
-  const { user } = useAuth();
-  const tabSequence = getWatchTabSequence(user?.watch_tab_order);
-  const [selectedTab, setSelectedTab] = useState(null);
-  const activeTab = selectedTab ?? tabSequence[0];
-  const watchProviders = media["watch/providers"];
-  const russianRegion = watchProviders?.results?.RU;
-  const russianProviders = getUniqueProviders(russianRegion);
-  const russianLink = getTmdbWatchLink(russianRegion?.link, mediaType);
-  const productionCountries = Array.isArray(media.production_countries)
-    ? media.production_countries
-    : (Array.isArray(media.origin_country) ? media.origin_country : []).map((iso_3166_1) => ({ iso_3166_1 }));
-  const originalRegion = productionCountries
-    .map((country) => ({ ...country, providers: watchProviders?.results?.[country.iso_3166_1] }))
-    .find((country) => country.providers && country.iso_3166_1 !== "RU");
-  const originalProviders = getUniqueProviders(originalRegion?.providers);
-  const originalLink = getTmdbWatchLink(originalRegion?.providers?.link, mediaType);
-
-  function handleTabKeyDown(event) {
-    const tabButtons = Array.from(event.currentTarget.querySelectorAll('[role="tab"]'));
-    const currentIndex = tabButtons.indexOf(event.target);
-    let nextIndex = currentIndex;
-
-    if (event.key === "ArrowRight") nextIndex = (currentIndex + 1) % tabButtons.length;
-    if (event.key === "ArrowLeft") nextIndex = (currentIndex - 1 + tabButtons.length) % tabButtons.length;
-    if (event.key === "Home") nextIndex = 0;
-    if (event.key === "End") nextIndex = tabButtons.length - 1;
-    if (nextIndex === currentIndex) return;
-
-    event.preventDefault();
-    const nextTab = tabButtons[nextIndex].id.endsWith("search") ? "search" : "official";
-    setSelectedTab(nextTab);
-    tabButtons[nextIndex].focus();
-  }
-
-  return (
-      <Section title="Смотреть" className="movie-details__section--watch" id="watch-section">
-      <div className="movie-details__watch-panel">
-        <div className="movie-details__tabs" role="tablist" aria-label="Источники просмотра" onKeyDown={handleTabKeyDown}>
-          {tabSequence.map((tab) => tab === "official" ? (
-            <button
-              key="official"
-              id="watch-tab-official"
-              className="movie-details__tab"
-              type="button"
-              role="tab"
-              aria-selected={activeTab === "official"}
-              aria-controls="watch-panel-official"
-              tabIndex={activeTab === "official" ? 0 : -1}
-              onClick={() => setSelectedTab("official")}
-            >
-              Официальные источники
-            </button>
-          ) : (
-            <button
-              key="search"
-              id="watch-tab-search"
-              className="movie-details__tab movie-details__tab--accent"
-              type="button"
-              role="tab"
-              aria-selected={activeTab === "search"}
-              aria-controls="watch-panel-search"
-              tabIndex={activeTab === "search" ? 0 : -1}
-              onClick={() => setSelectedTab("search")}
-            >
-              Искать в интернете бесплатно
-            </button>
-          ))}
-        </div>
-        {activeTab === "official" ? (
-          <div id="watch-panel-official" className="movie-details__watch-content" role="tabpanel" aria-labelledby="watch-tab-official">
-            <LegalCatalogSection media={media} mediaType={mediaType} />
-            <div className="movie-details__watch-columns">
-              <ProviderList providers={russianProviders} regionName="В России" link={russianLink} />
-              {originalRegion && (
-                <ProviderList
-                  providers={originalProviders}
-                  regionName={`${mediaType === "tv" ? "В стране производства" : "В оригинале"} · ${originalRegion.name || originalRegion.native_name || originalRegion.english_name || originalRegion.iso_3166_1}`}
-                  link={originalLink}
-                />
-              )}
-            </div>
-            <p className="movie-details__muted movie-details__watch-note">
-              Доступность зависит от региона и может меняться.
-            </p>
-          </div>
-        ) : (
-          <div id="watch-panel-search" className="movie-details__watch-content" role="tabpanel" aria-labelledby="watch-tab-search">
-            <MediaSearchLinks media={media} mediaType={mediaType} />
-          </div>
-        )}
-      </div>
-    </Section>
-  );
-}
-
 function FranchiseSection({ media, collection }) {
   const currentMovieId = getMediaId(media);
   const parts = getFranchiseParts(collection, currentMovieId);
@@ -619,13 +408,12 @@ function RecommendationsSection({ recommendations, mediaType }) {
   );
 }
 
-export function MediaDetailsSections({ media, collection, mediaType = "movie", children, showWatch = false }) {
+export function MediaDetailsSections({ media, collection, mediaType = "movie", children }) {
   const hasTrailer = Boolean(getTrailer(media.videos));
   const hasBackdrops = Array.isArray(media.images?.backdrops) && media.images.backdrops.length > 0;
 
   return (
     <div className="movie-details movie-details--cast-first">
-      {showWatch && <WatchSection media={media} mediaType={mediaType} />}
       {(hasTrailer || hasBackdrops) && (
         <div className={`movie-details__media-row${hasTrailer && hasBackdrops ? " movie-details__media-row--split" : ""}`}>
           <TrailerSection videos={media.videos} mediaType={mediaType} />

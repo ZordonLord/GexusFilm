@@ -90,6 +90,101 @@ test.describe("media details", () => {
     expectNoPageErrors(errors);
   });
 
+  test("highlights site-confirmed providers and links directly to the cinema", async ({ page }) => {
+    const errors = await preparePage(page);
+
+    await page.goto("/movie/550-fight_club_1999");
+    const watchCard = page.locator("#watch-section");
+    await watchCard.scrollIntoViewIfNeeded();
+
+    await expect(watchCard.getByText("Россия", { exact: true })).toBeVisible();
+    const winkLink = watchCard.getByRole("link", { name: /Wink — Есть на сайте/ });
+    await expect(winkLink).toBeVisible();
+    await expect(winkLink).toHaveAttribute("href", "https://wink.ru/film/123");
+    await expect(winkLink).toContainText("Есть");
+    await expect(watchCard.locator('a[href*="themoviedb.org"]')).toHaveCount(0);
+    expectNoPageErrors(errors);
+  });
+
+  test("polls background availability and highlights after confirmation", async ({ page }) => {
+    const errors = await preparePage(page);
+    let calls = 0;
+
+    await page.route("**/api/media/movie/550/watch-availability*", (route) => {
+      calls += 1;
+      const confirmed = calls > 1;
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json; charset=utf-8",
+        body: JSON.stringify({
+          region: "RU",
+          status: confirmed ? "ready" : "pending",
+          checked_at: confirmed ? "2026-12-29T12:00:00+00:00" : null,
+          pending: confirmed ? [] : ["wink"],
+          providers: [{
+            key: "wink",
+            name: "Wink",
+            site_url: "https://wink.ru/",
+            search_url: "https://wink.ru/search",
+            search_query_param: "query",
+            monogram: "W",
+            accent: "#ff1a5e",
+            availability: confirmed ? "confirmed" : "pending",
+            href: confirmed ? "https://wink.ru/film/123" : null,
+            link_kind: confirmed ? "found" : "search",
+            checked_at: confirmed ? "2026-12-29T12:00:00+00:00" : null,
+            source: "site_search",
+            probe_enabled: true,
+          }],
+        }),
+      });
+    });
+
+    await page.goto("/movie/550-fight_club_1999");
+    const watchCard = page.locator("#watch-section");
+    await watchCard.scrollIntoViewIfNeeded();
+
+    await expect(watchCard.getByText("Проверяем сайты…")).toBeVisible();
+    await expect(watchCard.getByRole("link", { name: /Wink — Есть на сайте/ })).toBeVisible({ timeout: 6000 });
+    expect(calls).toBeGreaterThanOrEqual(2);
+    expectNoPageErrors(errors);
+  });
+
+  test("does not highlight a source when the site check is blocked", async ({ page }) => {
+    const errors = await preparePage(page, {
+      watchAvailability: {
+        region: "RU",
+        status: "ready",
+        checked_at: "2026-12-29T12:00:00+00:00",
+        pending: [],
+        providers: [{
+          key: "wink",
+          name: "Wink",
+          site_url: "https://wink.ru/",
+          search_url: "https://wink.ru/search",
+          search_query_param: "query",
+          monogram: "W",
+          accent: "#ff1a5e",
+          availability: "blocked",
+          href: null,
+          link_kind: "search",
+          checked_at: "2026-12-29T12:00:00+00:00",
+          source: "site_search",
+          probe_enabled: true,
+        }],
+      },
+    });
+
+    await page.goto("/movie/550-fight_club_1999");
+    const watchCard = page.locator("#watch-section");
+    await watchCard.scrollIntoViewIfNeeded();
+
+    await expect(watchCard.getByText("Данные о доступности пока не указаны в TMDB.")).toBeVisible();
+    await expect(watchCard.locator(".media-watch__provider-status--confirmed")).toHaveCount(0);
+    await expect(watchCard.locator(".media-watch__catalog-link--confirmed")).toHaveCount(0);
+    expectNoPageErrors(errors);
+  });
+
   test("scrolls to the watch block with its heading visible and highlights it", async ({ page }) => {
     const errors = await preparePage(page);
 

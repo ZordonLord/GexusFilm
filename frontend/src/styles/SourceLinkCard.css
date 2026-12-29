@@ -2,6 +2,9 @@
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
   gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
 .source-link {
@@ -12,7 +15,7 @@
   padding: 12px 14px;
   border: 1px solid var(--c-border);
   border-radius: var(--r-md);
-  background: var(--c-surface);
+  background: linear-gradient(180deg, rgba(21, 31, 52, 0.86), rgba(11, 17, 32, 0.72));
   color: var(--c-text);
   text-decoration: none;
   transition: border-color var(--duration-fast) var(--ease-standard),

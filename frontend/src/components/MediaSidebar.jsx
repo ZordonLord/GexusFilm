@@ -1,16 +1,23 @@
 // Правая колонка страницы медиа: где смотреть, факты и теги.
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 
 import { useAuth } from "../contexts/useAuth";
+import { getWatchAvailability } from "../services/api";
 import { getTmdbImageUrl } from "../utils/tmdbImage";
-import { getTmdbWatchLink } from "../utils/tmdbWatchLink";
-import { getLegalCatalogLinks } from "../utils/externalSearchLinks";
+import { getCatalogSources } from "../utils/externalSearchLinks";
 import { getWatchTabSequence } from "../utils/watchTabOrder";
 import { getCrewGroups } from "../utils/crew";
 import { getMediaCountries } from "../utils/countries";
 import MediaSearchLinks from "./MediaSearchLinks";
+import {
+  buildCatalogLinks,
+  getProviderStatusLabel,
+  isHighlightedStatus,
+  mergeWatchAvailability,
+  resolveCatalogSources,
+} from "../utils/watchAvailability";
 import {
   formatRating,
   getMediaGenres,
@@ -23,19 +30,20 @@ import "../styles/MediaSidebar.css";
 const PROVIDER_TYPE_ORDER = ["flatrate", "free", "ads", "rent", "buy"];
 
 function getUniqueProviders(region) {
-  const providers = [];
-  const seen = new Set();
+  const providers = new Map();
 
   for (const type of PROVIDER_TYPE_ORDER) {
     for (const provider of Array.isArray(region?.[type]) ? region[type] : []) {
       const key = String(provider.provider_id ?? provider.provider_name ?? "");
-      if (!key || !provider.provider_name || seen.has(key)) continue;
-      seen.add(key);
-      providers.push(provider);
+      if (!key || !provider.provider_name) continue;
+      if (!providers.has(key)) {
+        providers.set(key, { ...provider, access_types: [] });
+      }
+      providers.get(key).access_types.push(type);
     }
   }
 
-  return providers;
+  return Array.from(providers.values());
 }
 
 function formatFactDate(value) {
@@ -74,22 +82,40 @@ function ratingsWord(count) {
   return "оценок";
 }
 
-function WatchProviderList({ providers, link }) {
+function WatchProviderList({ providers }) {
   return (
     <ul className="media-watch__providers">
-      {providers.slice(0, 6).map((provider) => {
-        const logo = getTmdbImageUrl(provider.logo_path, "w92");
+      {providers.slice(0, 8).map((provider) => {
+        const name = provider.name || provider.provider_name || "";
+        const logo = provider.logo || getTmdbImageUrl(provider.logo_path, "w92");
+        const monogram = (provider.monogram || name.slice(0, 2)).toUpperCase();
+        const statusLabel = provider.status_label || getProviderStatusLabel(provider.availability);
+        const statusLong = getProviderStatusLabel(provider.availability, true);
+        const availability = provider.availability || "unverified";
+        const href = provider.href || null;
         const content = (
           <>
-            <span className="media-watch__provider-logo" aria-hidden="true">
+            <span
+              className={`media-watch__provider-logo${provider.logo ? " media-watch__provider-logo--local" : ""}`}
+              aria-hidden="true"
+              style={!logo && provider.accent ? { color: provider.accent } : undefined}
+            >
               {logo ? (
                 <img src={logo} alt="" width="34" height="34" loading="lazy" />
               ) : (
-                provider.provider_name.slice(0, 2).toUpperCase()
+                monogram
               )}
             </span>
-            <span className="media-watch__provider-name">{provider.provider_name}</span>
-            {link && (
+            <span className="media-watch__provider-name">{name}</span>
+            {statusLabel && (
+              <span
+                className={`media-watch__provider-status media-watch__provider-status--${availability}`}
+                title={statusLong}
+              >
+                {statusLabel}
+              </span>
+            )}
+            {href && (
               <svg className="media-watch__provider-arrow" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M7 17 17 7m0 0H8m9 0v9" />
               </svg>
@@ -97,22 +123,64 @@ function WatchProviderList({ providers, link }) {
           </>
         );
 
-        const key = provider.provider_id ?? provider.provider_name;
+        const key = provider.key ?? provider.provider_id ?? name;
+        const className = `media-watch__provider media-watch__provider--${availability}`;
+        const ariaLabel = `${name} — ${statusLong}${href ? ` — открыть на сайте ${name} в новой вкладке` : ""}`;
+
         return (
           <li key={key}>
-            {link ? (
+            {href ? (
               <a
-                href={link}
+                href={href}
                 target="_blank"
-                rel="noopener noreferrer"
-                className="media-watch__provider"
-                aria-label={`${provider.provider_name} — открыть варианты просмотра на TMDB в новой вкладке`}
+                rel="noopener noreferrer nofollow"
+                className={className}
+                aria-label={ariaLabel}
               >
                 {content}
               </a>
             ) : (
-              <span className="media-watch__provider media-watch__provider--static">{content}</span>
+              <span className={`${className} media-watch__provider--static`} aria-label={ariaLabel}>
+                {content}
+              </span>
             )}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+function CatalogChipList({ links }) {
+  return (
+    <ul>
+      {links.map((link) => {
+        const highlighted = link.confirmed || link.possible;
+        const label = link.confirmed
+          ? `${link.label} — есть на сайте`
+          : link.possible
+            ? `${link.label} — возможно, есть`
+            : link.label;
+        return (
+          <li key={link.id}>
+            <a
+              href={link.href}
+              target="_blank"
+              rel="noopener noreferrer nofollow"
+              title={link.description}
+              className={highlighted ? `media-watch__catalog-link--${link.confirmed ? "confirmed" : "possible"}` : undefined}
+              aria-label={label}
+            >
+              <span className="media-watch__catalog-logo" aria-hidden="true">
+                {link.logo ? (
+                  <img src={link.logo} alt="" width="22" height="22" loading="lazy" />
+                ) : (
+                  (link.monogram || link.label.slice(0, 2)).toUpperCase()
+                )}
+              </span>
+              <span className="media-watch__catalog-name">{link.label}</span>
+              <span className="media-watch__catalog-arrow" aria-hidden="true">↗</span>
+            </a>
           </li>
         );
       })}
@@ -124,38 +192,116 @@ export function MediaWatchCard({ media, mediaType = "movie" }) {
   const { user } = useAuth();
   const tabSequence = getWatchTabSequence(user?.watch_tab_order);
   const [selectedTab, setSelectedTab] = useState(null);
+  const [availabilityState, setAvailabilityState] = useState(null);
+  const [isVisible, setIsVisible] = useState(() => typeof IntersectionObserver === "undefined");
+  const sectionRef = useRef(null);
   const activeTab = selectedTab ?? tabSequence[0];
+  const mediaId = media?.id;
+  const availability = availabilityState?.mediaId === mediaId ? availabilityState.data : null;
   const watchProviders = media["watch/providers"];
   const russianRegion = watchProviders?.results?.RU;
-  const russianProviders = getUniqueProviders(russianRegion);
-  const russianLink = getTmdbWatchLink(russianRegion?.link, mediaType);
+  const russianTmdbProviders = getUniqueProviders(russianRegion);
   const productionCountries = Array.isArray(media.production_countries)
     ? media.production_countries
     : (Array.isArray(media.origin_country) ? media.origin_country : []).map((iso_3166_1) => ({ iso_3166_1 }));
   const originalRegion = productionCountries
     .map((country) => ({ ...country, providers: watchProviders?.results?.[country.iso_3166_1] }))
     .find((country) => country.providers && country.iso_3166_1 !== "RU");
-  const originalProviders = getUniqueProviders(originalRegion?.providers);
-  const originalLink = getTmdbWatchLink(originalRegion?.providers?.link, mediaType);
-  const legalLinks = getLegalCatalogLinks(media, mediaType);
+  const originalTmdbProviders = getUniqueProviders(originalRegion?.providers);
 
-  const hasRussian = russianProviders.length > 0;
+  useEffect(() => {
+    const node = sectionRef.current;
+    if (!node || typeof IntersectionObserver === "undefined") return undefined;
+
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) {
+        setIsVisible(true);
+        observer.disconnect();
+      }
+    }, { rootMargin: "120px" });
+
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [mediaId]);
+
+  useEffect(() => {
+    if (!isVisible || activeTab !== "official" || !mediaId) return undefined;
+
+    const controller = new AbortController();
+    let cancelled = false;
+    let timer = null;
+
+    async function load() {
+      let attempts = 0;
+      while (!cancelled && attempts < 16) {
+        try {
+          const data = await getWatchAvailability(mediaType, mediaId, "RU", { signal: controller.signal });
+          if (cancelled) return;
+          setAvailabilityState({ mediaId, data });
+          if (!Array.isArray(data?.pending) || data.pending.length === 0) return;
+        } catch {
+          if (controller.signal.aborted) return;
+          return;
+        }
+
+        attempts += 1;
+        await new Promise((resolve) => {
+          timer = setTimeout(resolve, 2000);
+        });
+      }
+    }
+
+    load();
+    return () => {
+      cancelled = true;
+      controller.abort();
+      if (timer) clearTimeout(timer);
+    };
+  }, [isVisible, activeTab, mediaId, mediaType]);
+
+  const availabilityProviders = Array.isArray(availability?.providers) ? availability.providers : [];
+  const catalogSources = resolveCatalogSources(getCatalogSources(), availabilityProviders);
+  const catalogLinks = buildCatalogLinks(catalogSources, availabilityProviders, media, mediaType);
+  const sortedCatalogLinks = [...catalogLinks].sort((left, right) => {
+    const score = (link) => (link.confirmed ? 0 : link.possible ? 1 : 2);
+    return score(left) - score(right);
+  });
+  const primaryCatalogLinks = sortedCatalogLinks.slice(0, 6);
+  const extraCatalogLinks = sortedCatalogLinks.slice(6);
+  const russianProviders = mergeWatchAvailability({
+    tmdbProviders: russianTmdbProviders,
+    availabilityProviders,
+    catalogSources,
+    media,
+    mediaType,
+  });
+  const originalProviders = mergeWatchAvailability({
+    tmdbProviders: originalTmdbProviders,
+    availabilityProviders: [],
+    catalogSources,
+    media,
+    mediaType,
+  });
+
+  const hasRussian = russianTmdbProviders.length > 0
+    || russianProviders.some((provider) => ["confirmed", "possible", "pending"].includes(provider.availability));
   const activeRegion = hasRussian
-    ? { name: "Россия", providers: russianProviders, link: russianLink }
+    ? { name: "Россия", providers: russianProviders, isRussian: true }
     : originalProviders.length > 0 && originalRegion
       ? {
         name: originalRegion.name || originalRegion.native_name || originalRegion.english_name || originalRegion.iso_3166_1,
         providers: originalProviders,
-        link: originalLink,
+        isRussian: false,
       }
       : null;
   const secondaryRegion = hasRussian && originalProviders.length > 0 && originalRegion
     ? {
       name: originalRegion.name || originalRegion.native_name || originalRegion.english_name || originalRegion.iso_3166_1,
       providers: originalProviders,
-      link: originalLink,
     }
     : null;
+  const isChecking = availabilityProviders.some((provider) => provider.availability === "pending");
+  const hasHighlighted = Boolean(activeRegion?.providers.some((provider) => isHighlightedStatus(provider.availability)));
 
   function handleTabKeyDown(event) {
     const tabButtons = Array.from(event.currentTarget.querySelectorAll('[role="tab"]'));
@@ -176,7 +322,12 @@ export function MediaWatchCard({ media, mediaType = "movie" }) {
   }
 
   return (
-    <section id="watch-section" className="media-side-card media-watch-card" aria-labelledby="media-watch-title">
+    <section
+      ref={sectionRef}
+      id="watch-section"
+      className="media-side-card media-watch-card"
+      aria-labelledby="media-watch-title"
+    >
       <div className="media-side-card__head">
         <h2 id="media-watch-title">Где смотреть</h2>
       </div>
@@ -219,41 +370,41 @@ export function MediaWatchCard({ media, mediaType = "movie" }) {
             <>
               <div className="media-watch__region-head">
                 <p className="media-watch__region">{activeRegion.name}</p>
-                {activeRegion.link && (
-                  <a href={activeRegion.link} target="_blank" rel="noopener noreferrer">
-                    Все варианты <span aria-hidden="true">↗</span>
-                  </a>
+                {activeRegion.isRussian && isChecking && (
+                  <span className="media-watch__region-status">Проверяем сайты…</span>
                 )}
               </div>
-              <WatchProviderList providers={activeRegion.providers} link={activeRegion.link} />
+              <WatchProviderList providers={activeRegion.providers} />
               {secondaryRegion && (
                 <details className="media-watch__more-region">
                   <summary>В оригинале · {secondaryRegion.name}</summary>
-                  <WatchProviderList providers={secondaryRegion.providers} link={secondaryRegion.link} />
+                  <WatchProviderList providers={secondaryRegion.providers} />
                 </details>
               )}
             </>
+          ) : isChecking ? (
+            <p className="media-watch__muted">Проверяем наличие на сайтах онлайн-кинотеатров…</p>
           ) : (
             <p className="media-watch__muted">Данные о доступности пока не указаны в TMDB.</p>
           )}
 
-          {legalLinks.length > 0 && (
+          {sortedCatalogLinks.length > 0 && (
             <div className="media-watch__catalogs">
-              <p className="media-watch__label">Поиск в онлайн-кинотеатрах</p>
-              <ul>
-                {legalLinks.slice(0, 6).map((link) => (
-                  <li key={link.id}>
-                    <a href={link.href} target="_blank" rel="noopener noreferrer" title={link.description}>
-                      {link.label}
-                      <span aria-hidden="true">↗</span>
-                    </a>
-                  </li>
-                ))}
-              </ul>
+              <p className="media-watch__label">Проверить в онлайн-кинотеатрах</p>
+              <CatalogChipList links={primaryCatalogLinks} />
+              {extraCatalogLinks.length > 0 && (
+                <details className="media-watch__more-catalogs">
+                  <summary>Ещё сервисы · {extraCatalogLinks.length}</summary>
+                  <CatalogChipList links={extraCatalogLinks} />
+                </details>
+              )}
             </div>
           )}
 
-          <p className="media-watch__attribution">Данные о доступности предоставлены JustWatch.</p>
+          <p className="media-watch__attribution">
+            Данные о доступности предоставлены JustWatch.
+            {hasHighlighted && " Отметка «Есть» — фильм найден в поиске онлайн-кинотеатра."}
+          </p>
         </div>
       ) : (
         <div id="watch-panel-search" className="media-watch__panel" role="tabpanel" aria-labelledby="watch-tab-search">

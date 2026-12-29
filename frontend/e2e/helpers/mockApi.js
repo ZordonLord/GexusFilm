@@ -196,6 +196,31 @@ export async function installApiMocks(page, options = {}) {
       return json(route, { ok: true });
     }
 
+    const watchAvailabilityMatch = pathname.match(/^\/api\/media\/(movie|tv)\/(\d+)\/watch-availability$/);
+    if (watchAvailabilityMatch) {
+      return json(route, options.watchAvailability || {
+        region: "RU",
+        status: "ready",
+        checked_at: "2026-12-29T12:00:00+00:00",
+        pending: [],
+        providers: [{
+          key: "wink",
+          name: "Wink",
+          site_url: "https://wink.ru/",
+          search_url: "https://wink.ru/search",
+          search_query_param: "query",
+          monogram: "W",
+          accent: "#ff1a5e",
+          availability: "confirmed",
+          href: "https://wink.ru/film/123",
+          link_kind: "found",
+          checked_at: "2026-12-29T12:00:00+00:00",
+          source: "site_search",
+          probe_enabled: true,
+        }],
+      });
+    }
+
     const mediaMatch = pathname.match(/^\/api\/media\/(movie|tv)\/(\d+)\/(list-stats|ratings|comments)$/);
     if (mediaMatch) {
       const [, type, id, action] = mediaMatch;

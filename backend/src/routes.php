@@ -277,6 +277,10 @@ function createRouter(bool $withCatalogControllers = true): Router
         ));
     });
 
+    $router->get('/api/media/{media_type}/{source_id}/watch-availability', static function (array $params): void {
+        json_response(watch_availability_controller()->get($params));
+    });
+
     $router->get('/api/analytics/public', static function (array $params): void {
         json_response(analytics_controller()->getPublicStats());
     });

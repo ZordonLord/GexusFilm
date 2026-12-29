@@ -176,6 +176,9 @@ export const setFavorite = async (mediaType, sourceId, isFavorite) =>
 export const getMediaListStats = (mediaType, sourceId) =>
   request(`/media/${mediaType}/${sourceId}/list-stats`);
 
+export const getWatchAvailability = (mediaType, sourceId, region = "RU", options = {}) =>
+  request(`/media/${mediaType}/${sourceId}/watch-availability`, { region }, options);
+
 export const getWatchLater = async () => (await api.get("/me/watch-later")).data.results;
 
 export const getWatchLaterCount = async () => (await api.get("/me/watch-later/count")).data.watch_later;

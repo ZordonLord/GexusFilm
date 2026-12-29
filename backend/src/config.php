@@ -228,6 +228,24 @@ function session_cookie_secure(): bool
     return !in_array($host, ['localhost', '127.0.0.1', '[::1]'], true);
 }
 
+/** @return array{enabled_providers: list<string>, max_pending: int, request_timeout_seconds: int} */
+function watch_availability_config(): array
+{
+    $enabled = array_values(array_unique(array_filter(
+        array_map(
+            static fn (string $value): string => strtolower(trim($value)),
+            explode(',', env_value('WATCH_PROBE_PROVIDERS')),
+        ),
+        static fn (string $value): bool => $value !== '',
+    )));
+
+    return [
+        'enabled_providers' => $enabled,
+        'max_pending' => max(1, (int) env_value('WATCH_PROBE_MAX_PENDING', '300')),
+        'request_timeout_seconds' => max(1, (int) env_value('WATCH_PROBE_TIMEOUT_SECONDS', '5')),
+    ];
+}
+
 function tmdb_protection_config(): array
 {
     return [
